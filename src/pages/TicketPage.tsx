@@ -217,6 +217,20 @@ export default function TicketPage() {
                 <ArrowRight className="w-4 h-4" />
               </a>
 
+            {/^https?:\/\//i.test(calendly ?? '') && (
+              <a
+                href={calendly as string}
+                onClick={() => { void trackPublicMeta('SchedulingClick'); }}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-[14px] font-semibold transition-colors"
+                style={{ color: GOLD, border: `1px solid ${GOLD}55`, background: 'rgba(212,175,55,0.05)' }}
+              >
+                Book a time
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            )}
+
             <Link
               to="/recruiting"
               className="mt-5 inline-block text-[13px] font-medium text-white/45 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white/70"

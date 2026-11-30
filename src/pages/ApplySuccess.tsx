@@ -79,6 +79,16 @@ const ApplySuccess = () => {
             </a>
           </>
         )}
+        {!loadingCall && schedulingUrl && /^https?:\/\//i.test(schedulingUrl) && (
+          <a
+            href={schedulingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex min-h-14 w-full items-center justify-center rounded-xl border border-border-strong px-6 text-base font-bold text-foreground transition-colors hover:border-foreground"
+          >
+            Book a time
+          </a>
+        )}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <button
             onClick={() => navigate("/")}
