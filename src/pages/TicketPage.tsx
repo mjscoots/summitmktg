@@ -39,7 +39,7 @@ export default function TicketPage() {
   const [done, setDone] = useState(false);
   // Pass 231 - the booking path exists even when the ticket setting is empty,
   // so a hot lead always has a way to book. A returned calendly_url still wins.
-  const [, setCalendly] = useState(SCHEDULING_FALLBACK);
+  const [calendly, setCalendly] = useState(SCHEDULING_FALLBACK);
   const [claimed, setClaimed] = useState<number | null>(null);
   const [seriesTotal, setSeriesTotal] = useState(100);
   const [source, setSource] = useState<SourceAttribution>(ORGANIC);
