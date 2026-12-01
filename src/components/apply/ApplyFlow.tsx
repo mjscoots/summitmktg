@@ -71,9 +71,8 @@ function buildSteps(kind: 'rookie' | 'vet'): Step[] {
     { id: 'contact', kind: 'contact', title: 'How do we reach you?' },
     {
       id: 'interests',
-      kind: 'multi',
+      kind: 'single',
       title: 'What are you most interested in?',
-      helper: 'Choose one or more.',
       options: INTEREST_OPTIONS,
     },
     { id: 'experience', kind: 'single', title: 'What have you done before?', options: EXPERIENCE_OPTIONS },
@@ -214,7 +213,10 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   const valid = (() => {
     if (!step) return false;
     if (step.kind === 'multi') return interests.length > 0;
-    if (step.kind === 'single') return step.id === 'experience' ? Boolean(experience) : Boolean(style);
+    if (step.kind === 'single') {
+      if (step.id === 'interests') return interests.length === 1;
+      return step.id === 'experience' ? Boolean(experience) : Boolean(style);
+    }
     // Pass 223: the row is written here, so the two things a human can be
     // called with are all that gate the step. Email is asked for here too and
     // required before the application itself is submitted.
@@ -315,7 +317,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   };
 
   const pickSingle = (id: string, value: string) => {
-    if (id === 'experience') setExperience(value);
+    if (id === 'interests') setInterests([value]);
+    else if (id === 'experience') setExperience(value);
     else setStyle(value);
     window.clearTimeout(advanceTimer.current);
     advanceTimer.current = window.setTimeout(goNext, 280);
@@ -526,7 +529,9 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
 
               {step.kind === 'single' &&
                 step.options?.map((option) => {
-                  const on = (step.id === 'experience' ? experience : style) === option;
+                  const on = step.id === 'interests'
+                    ? interests[0] === option
+                    : (step.id === 'experience' ? experience : style) === option;
                   return (
                     <button
                       key={option}
