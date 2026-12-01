@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useRecruitingContent } from '@/hooks/usePublicRecruiting';
 import { setPageMeta } from '@/lib/pageMeta';
+import { PublicContactActions, usePublicSchedulingUrl } from '@/components/recruiting/PublicContactActions';
 
 interface Section {
   key: string;
@@ -16,8 +16,7 @@ const INSTAGRAM_URL = 'https://instagram.com/trntyhq';
  * action becomes a link there, since that fallback tells parents to reach out
  * that way. Every other section renders its text exactly as before.
  */
-function renderSectionBody(section: Section, override?: string) {
-  if (override) return override;
+function renderSectionBody(section: Section) {
   if (section.key !== 'parents_questions') return section.fallback;
   return section.fallback.split(/(DM SUMMIT on @trntyhq)/).map((part, i) =>
     part === 'DM SUMMIT on @trntyhq' ? (
@@ -77,19 +76,35 @@ export const PARENT_SECTIONS: Section[] = [
   },
 ];
 
+const PUBLIC_PARENT_SECTIONS: Section[] = [
+  {
+    key: 'parents_what_it_is',
+    heading: 'What the work is',
+    fallback: 'Summit Trinity is a sales organization run by Mathew. We train and field sales reps in pest control, fiber internet, and life insurance. Reps work an assigned area and sell to residents.\n\nThe main season runs May 1 to August 31. Fiber internet also runs in the winter. Life insurance is its own lane and requires a state license.',
+  },
+  {
+    key: 'parents_safety',
+    heading: 'Supervision',
+    fallback: 'Every rep has a direct manager, meets with that manager weekly, and can reach a manager by phone while they are in the field. Weekly team meetings are part of the season.\n\nWe expect a full summer commitment and honesty with customers.',
+  },
+  {
+    key: 'parents_questions',
+    heading: 'Questions',
+    fallback: 'Questions? DM SUMMIT on @trntyhq.',
+  },
+];
+
 export default function Parents() {
-  const content = useRecruitingContent();
+  const bookingUrl = usePublicSchedulingUrl();
 
   useEffect(() => {
     setPageMeta({
-      title: 'Information for Parents - Trinity Sales',
+      title: 'Information for parents | Summit Trinity',
       description:
-        'A plain explanation of the summer sales job, housing, safety and how pay works at Trinity.',
+        'What your student would actually do on a Summit Trinity season, how they are supervised, and how to reach the team.',
       path: '/parents',
     });
   }, []);
-
-  const copy = content?.parents || {};
 
   return (
     <div className="gold-world min-h-screen bg-background">
@@ -102,22 +117,22 @@ export default function Parents() {
             Information for parents
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-            {copy.parents_intro ||
-              'This page explains what your student would be doing, where they would live, how they are supervised, and how they get paid. No pitch - just the facts, so you can ask better questions.'}
+            This page is the facts on the work and how your student is looked after. Questions belong on a call, or DM SUMMIT on @trntyhq.
           </p>
         </div>
       </header>
 
       <main className="py-12">
         <div className="mx-auto max-w-3xl space-y-4 px-6">
-          {PARENT_SECTIONS.map((s) => (
+          {PUBLIC_PARENT_SECTIONS.map((s) => (
             <section key={s.key} className="rounded-xl border border-border bg-card/60 p-6">
               <h2 className="text-lg font-bold text-foreground">{s.heading}</h2>
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                {renderSectionBody(s, copy[s.key])}
+                {renderSectionBody(s)}
               </p>
             </section>
           ))}
+          <PublicContactActions bookingUrl={bookingUrl} />
         </div>
       </main>
 
@@ -143,7 +158,7 @@ export default function Parents() {
               to="/recruiting"
               className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:text-primary"
             >
-              Back to summer jobs
+              Back to the season page
             </Link>
             <Link
               to="/privacy"

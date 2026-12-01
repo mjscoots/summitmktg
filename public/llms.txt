@@ -1,15 +1,15 @@
-# Summit Marketing
+# Summit Trinity
 
-> We train and field door-to-door sales reps. You knock, you close, you get paid on what you close.
+> Summit Trinity is a sales organization run by Mathew, in pest control, fiber internet, and life insurance. Request a seat for summer 2027. Roster closes once seats fill.
 
 ## Pages
 
-- [Home](/): Overview of Summit Marketing and the earnings calculator.
-- [Recruiting](/recruiting): What the role looks like, and how to apply.
-- [Rookie Application](/apply/rookie): Apply as a first-time sales rep.
-- [Veteran Application](/apply/veteran): Apply as an experienced sales professional.
-- [Parents](/parents): A plain explanation of the summer sales job, housing, safety and how pay works.
-- [Golden Ticket](/ticket): You were handed a Trinity ticket. Leave your details and a manager will reach out.
-- [Pest Control](/industries/pest): Door-to-door pest control. The summer product. You close, you get paid on what you close.
-- [Fiber Internet](/industries/fiber): Door-to-door fiber internet. The winter product. Paid per install. Sells year-round.
-- [Life Insurance](/industries/life): Life insurance. One of our three industries, alongside pest control and fiber internet. Requires a state license to sell.
+- [Home](/): Summit Trinity.
+- [Recruiting](/recruiting): Request a seat for summer 2027. Roster closes once seats fill.
+- [Rookie Application](/apply/rookie): Request a seat. A short form, then a call with the team. No experience needed.
+- [Veteran Application](/apply/veteran): Already sold a season? Request a veteran seat and talk with Mathew's team.
+- [Parents](/parents): What your student would actually do on a season, how they are supervised, and how to reach the team.
+- [Golden Ticket](/ticket): You've been scouted. Leave your details and a manager will call you. Or book a time.
+- [Pest Control](/industries/pest): The summer product. Homes and businesses. Season starts May 1, 2027. Request a seat.
+- [Fiber Internet](/industries/fiber): The winter product. Homes, in person. Sells year-round. Request a seat.
+- [Life Insurance](/industries/life): Its own lane. Requires a state license to sell. Request a seat and a manager will walk you through the licensing step.

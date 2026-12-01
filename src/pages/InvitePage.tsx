@@ -49,7 +49,7 @@ const InvitePage = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: 'Your invite - Trinity Sales',
+      title: 'Your invite | Summit Trinity',
       description: 'You have been invited to join Trinity.',
       path: token ? `/invite/${token}` : '/invite',
     });

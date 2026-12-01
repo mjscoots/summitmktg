@@ -9,8 +9,8 @@ export default function ApplyChooser() {
 
   useEffect(() => {
     setPageMeta({
-      title: 'Choose Your Path - Trinity Sales',
-      description: 'Select the application that best matches your experience level.',
+      title: 'Request a seat | Summit Trinity',
+      description: 'Request a seat with Summit Trinity. A short form, then a call with the team. Season starts May 1, 2027.',
       path: '/apply',
     });
   }, []);

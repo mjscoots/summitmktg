@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Zap, Target, Users, Calendar, FileText } from "lucide-react";
+import { ArrowLeft, Target, Users, Calendar, FileText } from "lucide-react";
 import ApplyFlow from "@/components/apply/ApplyFlow";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
 import { setPageMeta } from "@/lib/pageMeta";
@@ -10,19 +10,18 @@ const RookieApplication = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: "Apply as a Rookie - Trinity Sales",
+      title: "Request a seat | Summit Trinity",
       description:
-        "Apply to sell with Trinity. Pest control, fiber internet or life insurance. First-time reps start here.",
+        "Request a seat with Summit Trinity. A short form, then a call with the team. Season starts May 1, 2027.",
       path: "/apply/rookie",
     });
   }, []);
 
   const whyDifferent = [
-    { icon: Calendar, text: "Four-month sprint" },
-    { icon: Target, text: "Clear training roadmap" },
-    { icon: FileText, text: "Simple schedule, repeatable scripts" },
-    { icon: Users, text: "Team culture + competition" },
-    { icon: Zap, text: "You are paid on performance, not the clock." },
+    { icon: Calendar, text: "A four-month season, May 1 to August 31" },
+    { icon: Target, text: "Training from day one" },
+    { icon: FileText, text: "A simple, repeatable schedule" },
+    { icon: Users, text: "A team that competes" },
   ];
 
   return (
@@ -40,7 +39,8 @@ const RookieApplication = () => {
       </div>
 
       <main className="mx-auto max-w-4xl px-0 pb-16 sm:px-6">
-        <h1 className="sr-only">Rookie application</h1>
+        <h1 className="px-5 pt-6 text-center text-3xl font-black text-foreground sm:px-0">Request a seat</h1>
+        <p className="px-5 pt-3 text-center text-sm text-text-secondary sm:px-0">No experience needed. If you have sold before, request a veteran seat.</p>
         <p className="px-5 pt-6 text-center text-sm text-text-secondary sm:px-0">
           Sold before?{" "}
           <Link to="/apply/veteran" className="font-semibold text-primary underline-offset-4 hover:underline">

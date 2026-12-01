@@ -11,9 +11,9 @@ import { trackPublicMeta } from '@/lib/publicMetaPixel';
 const GOLD = '#D4AF37';
 
 const INTEREST_OPTIONS = [
-  'The money',
+  'The work',
   'The lifestyle',
-  'Escaping my current job',
+  'Leaving my current job',
   'Just curious',
 ];
 
@@ -51,8 +51,8 @@ export default function TicketPage() {
 
   useEffect(() => {
     setPageMeta({
-      title: 'Golden Ticket - Trinity Sales',
-      description: 'You were handed a Trinity ticket. Leave your details and a manager will reach out.',
+      title: "You've been scouted | Summit Trinity",
+      description: "You've been scouted by Summit Trinity. Leave your details and a manager will call you. Or book a time.",
       path: '/ticket',
     });
     (async () => {
@@ -116,13 +116,13 @@ export default function TicketPage() {
               className="text-center text-[34px] leading-[1.05] font-black tracking-tight mb-4"
               style={{ color: '#F5F5F5' }}
             >
-              You’ve been{' '}
+              You've been{' '}
               <span style={{ color: GOLD }}>
                 scouted.
               </span>
             </h1>
             <p className="text-center text-[14px] leading-relaxed text-white/55 mb-3">
-              You’re holding one of {seriesTotal}. Leave your details and a manager will call you.
+              Leave your details and a manager will call you.
             </p>
             {numericTicket && claimed !== null && claimed > 0 && (
               <p className="text-center text-[12px] font-semibold uppercase tracking-[0.18em] mb-8" style={{ color: GOLD }}>
@@ -201,9 +201,9 @@ export default function TicketPage() {
               <Check className="w-7 h-7" style={{ color: GOLD }} />
             </div>
             <h1 className="text-[30px] font-black tracking-tight mb-3" style={{ color: '#F5F5F5' }}>
-              You’re in.
+              You're in.
             </h1>
-            <p className="text-[14px] text-white/55 mb-9">Expect a call within 24 hours.</p>
+            <p className="text-[14px] text-white/55 mb-9">A manager will call you. If you want to talk sooner, book a time or DM SUMMIT on @trntyhq.</p>
 
             <a
                 href="https://instagram.com/trntyhq"

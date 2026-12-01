@@ -1,5 +1,7 @@
 import { useRecruitingContent, type RecruitingContent } from '@/hooks/usePublicRecruiting';
 
+const hasPayLanguage = (text: string) => /\b(?:pay|paid|payments?|earn(?:s|ing|ings)?|income|commissions?|compensation|salary|money|revenue)\b|[$£€]/i.test(text);
+
 function toEmbed(url: string): string | null {
   try {
     const u = new URL(url);
@@ -111,7 +113,6 @@ function Testimonials({ items }: { items: RecruitingContent['testimonials'] }) {
               {t.quote && (
                 <p className="text-sm leading-relaxed text-muted-foreground">“{t.quote}”</p>
               )}
-              <p className="mt-3 text-[13px] font-bold text-foreground">{t.rep_name}</p>
               {t.school && <p className="text-[12px] text-muted-foreground">{t.school}</p>}
             </div>
           ))}
@@ -128,13 +129,16 @@ export function RecruitingContentPack() {
   if (!content) return null;
 
   const heroVideo = content.settings.recruiting_content_hero_video_url;
+  const timeline = content.timeline.filter((step) => !hasPayLanguage([step.time_label, step.title, step.body].join(' ')));
+  const faq = content.faq.filter((item) => !hasPayLanguage([item.question, item.answer].join(' ')));
+  const testimonials = content.testimonials.filter((item) => !hasPayLanguage([item.quote, item.school].join(' ')));
 
   return (
     <>
       {heroVideo && <HeroVideo url={heroVideo} />}
-      {content.timeline.length > 0 && <Timeline steps={content.timeline} />}
-      {content.faq.length > 0 && <Faq items={content.faq} />}
-      {content.testimonials.length > 0 && <Testimonials items={content.testimonials} />}
+      {timeline.length > 0 && <Timeline steps={timeline} />}
+      {faq.length > 0 && <Faq items={faq} />}
+      {testimonials.length > 0 && <Testimonials items={testimonials} />}
     </>
   );
 }

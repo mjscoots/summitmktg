@@ -1,5 +1,10 @@
 # Roadmap
 
+## November 30 public content pack
+- [x] Replace non-cover public page copy and metadata while retaining held sections and existing actions
+- [x] Keep industry and parent presentation static so shared content cannot restore removed claims
+- [x] Update public page blurbs and review the diff only, without app or backend access or publishing
+
 ## Public chooser, contact actions and lane next steps
 - [x] Add booking and Instagram actions beside Recruiting and industry Apply links without replacing existing actions
 - [x] Route header Apply to a query-preserving rookie/veteran chooser; leave cover mobile Apply unchanged

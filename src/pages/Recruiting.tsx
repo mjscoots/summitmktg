@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Mountain, Users, Target, Trophy, Calendar, Zap, CheckCircle } from "lucide-react";
+import { ArrowRight, Mountain, Users, Trophy, CheckCircle } from "lucide-react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { RecruitingProof } from "@/components/recruiting/RecruitingProof";
 import { RecruitingContentPack } from "@/components/recruiting/RecruitingContentPack";
@@ -27,28 +27,19 @@ const Recruiting = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: "Summer Sales Jobs - Trinity Sales",
+      title: "Request a seat | Summit Trinity",
       description:
-        "Trinity trains and fields door-to-door sales reps. Training, housing and the season explained.",
+        "Request a seat with Summit Trinity for summer 2027. A sales organization in pest control, fiber internet, and life insurance. Roster closes once seats fill.",
       path: "/recruiting",
     });
   }, []);
 
-  const benefits = [
-    { icon: Mountain, title: "Your Effort Decides It", description: "This is not an hourly job. What you put in is what you get out of the summer." },
-    { icon: Calendar, title: "4-Month Sprint", description: "Work hard for one season. Build skills, capital, and connections that last a lifetime." },
-    { icon: Users, title: "Team Culture", description: "Join a brotherhood of competitive, driven individuals who push each other to be better." },
-    { icon: Trophy, title: "Real Competition", description: "Weekly leaderboards, team challenges, and recognition for top performers." },
-    { icon: Target, title: "Proven System", description: "Battle-tested scripts, training, and support from day one. No guesswork." },
-    { icon: Zap, title: "Fast Start", description: "You are on the doors in your first week, not after months of classroom time." },
-  ];
-
   const whoWeAreLookingFor = [
     "Competitive athletes or former athletes",
     "People who hate the idea of a normal 9-5",
-    "Anyone looking for a real sales skill",
-    "College students wanting to maximize their summer",
-    "Entrepreneurs who want real sales experience",
+    "Anyone who wants a real sales skill",
+    "College students who will run a full summer",
+    "People who want real sales experience",
   ];
 
   const handleApplyClick = (path: string) => {
@@ -73,12 +64,11 @@ const Recruiting = () => {
           </div>
           
           <h1 className="text-4xl md:text-6xl font-black text-foreground mb-6 tracking-tight">
-            Your Summer. <span className="text-primary">Your Move.</span>
+            Not for everyone.
           </h1>
           
           <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-            Trinity is looking for driven individuals ready to work hard,
-            compete, and get more out of four months than most people get out of a year.
+            If you want a seat for summer 2027, request one. Roster closes once seats fill.
           </p>
 
           
@@ -108,45 +98,24 @@ const Recruiting = () => {
 
 
 
-      {/* Benefits Grid */}
       <section className="py-20 bg-secondary/30">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
-              Why Trinity?
-            </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              We're not just another sales job. We're building the next generation of entrepreneurs.
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {benefits.map((benefit, index) => (
-              <div 
-                key={index} 
-                className="card-elevated p-6 hover:border-primary/30 transition-colors"
-              >
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-                  <benefit.icon className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground mb-2">{benefit.title}</h3>
-                <p className="text-muted-foreground text-sm">{benefit.description}</p>
-              </div>
-            ))}
+        <div className="max-w-4xl mx-auto px-6">
+          <h2 className="text-center text-3xl md:text-4xl font-black text-foreground mb-6 tracking-wide">What this is</h2>
+          <div className="space-y-4 text-muted-foreground">
+            <p>Summit Trinity is a sales organization run by Mathew. You work in the field, you learn a real sales skill, and you compete with your team. This is not an hourly job.</p>
+            <p>The main season is pest control, May 1 to August 31. Fiber internet runs in the winter and sells year-round. Life insurance is its own lane and needs a state license.</p>
+            <p>Pest control. Fiber internet. Life insurance. One team. Sell any of them, year round, and find the one that fits you.</p>
           </div>
         </div>
       </section>
 
-      {/* Who We're Looking For */}
+      {/* Who it's for */}
       <section className="py-20">
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
-              Who We're Looking For
+              Who it's for
             </h2>
-            <p className="text-muted-foreground">
-              Trinity isn't for everyone. But if you're the right fit, it'll change your life.
-            </p>
           </div>
           
           <div className="card-elevated p-8">
@@ -159,6 +128,7 @@ const Recruiting = () => {
               ))}
             </ul>
           </div>
+          <p className="mt-6 text-muted-foreground">This is hard work. If you want something that asks very little of you, this is probably not it.</p>
         </div>
       </section>
 
@@ -200,8 +170,7 @@ const Recruiting = () => {
               </h3>
               
               <p className="text-muted-foreground mb-6">
-                <span className="text-accent font-semibold">No experience required.</span> Perfect for college students, 
-                athletes, or anyone ready to learn a real sales skill from scratch.
+                No experience needed. Request a seat and we will train you.
               </p>
 
               
@@ -213,10 +182,6 @@ const Recruiting = () => {
                 <li className="flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-accent" />
                   Proven scripts & systems
-                </li>
-                <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  Team housing available
                 </li>
               </ul>
               
@@ -242,8 +207,7 @@ const Recruiting = () => {
               </h3>
               
               <p className="text-muted-foreground mb-6">
-                <span className="text-primary font-semibold">Prior D2D experience?</span> Join on the
-                veteran track with the ability to build and lead your own team.
+                Already sold a season. Request a veteran seat.
               </p>
               
               <ul className="space-y-2 text-sm text-muted-foreground mb-6">
@@ -256,10 +220,6 @@ const Recruiting = () => {
                   Build and lead your own team
                 </li>
 
-                <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  Systems & AI tools
-                </li>
               </ul>
               
               <div className="flex items-center text-primary font-bold uppercase tracking-wide group-hover:translate-x-1 transition-transform">
@@ -297,10 +257,10 @@ const Recruiting = () => {
         <div className="max-w-3xl mx-auto px-6 text-center">
           <Mountain className="w-12 h-12 text-primary mx-auto mb-6" />
           <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
-            Ready to Find the Trinity?
+            Not for everyone.
           </h2>
           <p className="text-muted-foreground mb-8">
-            Stop wondering "what if" and start building the life you want.
+            If you want a seat for summer 2027, request one. Roster closes once seats fill.
           </p>
           <a
             href="#apply"

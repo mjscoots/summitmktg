@@ -1,6 +1,6 @@
 Public cover: keep raw stage progress as the single scroll source and remap only the CoverLogo prop; drive statement visibility exclusively from its burst callback so the statement follows the actual swell without changing logo internals.
 Recruiting contact privacy must be enforced in RLS, privileged readers and notification recipients, not just navigation, because SECURITY DEFINER and service-role paths bypass table policies.
-Public industry presentation must filter sections locally while preserving the industry payload and fetch contract, so public simplification does not alter shared data or signed-in workflows.
+Public industry and parent presentation must use static approved copy, and public recruiting content must omit pay-bearing text and testimonial names locally, so shared payloads cannot restore removed public claims or alter signed-in workflows.
 Public contact actions share one scheduling lookup per page with a valid-web-URL fallback; application lane handoff uses query parameters only, so navigation context never requires additional backend writes.
 Public Meta measurement lives in publicMetaPixel and is called only from public navigation and existing success/click handlers; missing IDs and unresolved advertising regions fail closed so dormant configuration cannot transmit data.
 Portal weekly 1:1s use a shared field schema and device-only storage, with print styles scoped to those forms; this keeps summaries and controls aligned without changing existing team workflows or global styling.

@@ -6,7 +6,6 @@ import { setPageMeta } from '@/lib/pageMeta';
 import { PublicContactActions, usePublicSchedulingUrl } from '@/components/recruiting/PublicContactActions';
 import './IndustryPage.css';
 
-// Life is not open publicly yet, so /industries/life sends people home.
 const SLUGS: Record<string, string> = { pest: 'Pest', fiber: 'Fiber' };
 
 interface IndustryData {
@@ -24,13 +23,10 @@ export default function IndustryPage() {
   const bookingUrl = usePublicSchedulingUrl();
   const isLife = slug.toLowerCase() === 'life';
   const vertical = SLUGS[slug.toLowerCase()];
-  const [data, setData] = useState<IndustryData | null>(null);
+  const [, setData] = useState<IndustryData | null>(null);
   const [loading, setLoading] = useState(true);
   const isPest = vertical === 'Pest';
-  const steps = data?.how_it_works || [];
-  const carriers = data && 'carriers' in data && Array.isArray(data.carriers)
-    ? data.carriers.filter((carrier): carrier is string => typeof carrier === 'string')
-    : [];
+  const steps = ['Train', 'Work the doors', 'The install gets done'];
 
   useEffect(() => {
     if (!vertical) {
@@ -41,27 +37,29 @@ export default function IndustryPage() {
       const { data: res } = await (supabase as any).rpc('get_public_industry', { p_vertical: vertical });
       setData(res || null);
       setLoading(false);
-      setPageMeta({
-        title: `${res?.label || vertical} - Trinity Sales`,
-        description:
-          res?.description ||
-          'We train and field sales reps in pest control and fiber internet.',
-        path: `/industries/${slug.toLowerCase()}`,
-      });
 
     })();
   }, [vertical, slug]);
 
-  // Life has no industry payload, so the effect above never reaches setPageMeta.
   useEffect(() => {
-    if (!isLife) return;
-    setPageMeta({
-      title: 'Life Insurance - Trinity Sales',
-      description:
-        'Life insurance. One of our three industries, alongside pest control and fiber internet. Requires a state license to sell.',
-      path: '/industries/life',
-    });
-  }, [isLife]);
+    const meta = isLife
+      ? {
+          title: 'Life insurance | Summit Trinity',
+          description: 'Life insurance is its own lane at Summit Trinity. It requires a state license to sell. Request a seat and a manager will walk you through that step.',
+        }
+      : isPest
+        ? {
+            title: 'Pest control | Summit Trinity',
+            description: 'Pest control is the summer lane at Summit Trinity. Homes and businesses. Season starts May 1, 2027. Request a seat.',
+          }
+        : vertical === 'Fiber'
+          ? {
+              title: 'Fiber internet | Summit Trinity',
+              description: 'Fiber internet is the winter lane at Summit Trinity. Sold to homes, in person, year-round. Request a seat.',
+            }
+          : null;
+    if (meta) setPageMeta({ ...meta, path: `/industries/${slug.toLowerCase()}` });
+  }, [isLife, isPest, vertical, slug]);
 
   if (isLife) {
     return (
@@ -70,10 +68,12 @@ export default function IndustryPage() {
           <Link to="/" className="mb-6 inline-flex min-h-11 items-center gap-1.5 text-sm text-text-secondary transition-colors hover:text-foreground">
             <ArrowLeft className="w-4 h-4" /> Back home
           </Link>
-          <h1 className="industry-label text-foreground mb-8">Trinity Life</h1>
+          <h1 className="industry-label text-foreground mb-8">Life insurance</h1>
           <p className="max-w-2xl text-base text-muted-foreground">
-            Life insurance. One of our three industries, alongside pest control and fiber internet.
-            Requires a state license to sell.
+            Its own lane. Families. Requires a state license to sell.
+          </p>
+          <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+            Life insurance is one of our three lanes, alongside pest control and fiber internet.
           </p>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
             Leave your details and a manager will walk you through the licensing step.
@@ -111,65 +111,35 @@ export default function IndustryPage() {
         </Link>
 
         <h1 className="industry-label text-foreground mb-8">
-          {isPest ? 'Pest control' : data?.label || vertical}
+          {isPest ? 'Pest control' : 'Fiber internet'}
         </h1>
 
-        {loading ? (
-          <p className="text-sm text-muted-foreground" role="status">Loading…</p>
-        ) : (
-          <div className="space-y-8">
-            {isPest && (
+        <p className="mb-8 max-w-2xl text-base text-muted-foreground">
+          {isPest ? 'The summer product. Homes and businesses.' : 'The winter product. Homes, in person. Sells year-round.'}
+        </p>
+        {loading && <p className="mb-4 text-sm text-muted-foreground" role="status">Loading…</p>}
+        <div className="space-y-8">
+          {isPest ? (
+            <div className="space-y-3 max-w-2xl text-base text-muted-foreground">
+              <p>You work an assigned area and sell pest control to homes and businesses. The season runs May 1 to August 31.</p>
+              <p>Pest control is the main season. Fiber internet and life insurance are the other two lanes on the same team.</p>
+            </div>
+          ) : (
+            <>
+              <p className="max-w-2xl text-base text-muted-foreground">Sold to homes in areas where the network has already been built. Pest is the main season. Fiber internet also runs in the winter.</p>
               <section>
-                <div className="industry-earnings">
-                  <div>
-                    <strong className="industry-earnings-number industry-earnings-word">Commission</strong>
-                    <p className="industry-earnings-label">Paid on every serviced account, not by the hour.</p>
-                  </div>
-                  <div>
-                    <strong className="industry-earnings-number industry-earnings-word">Grows with you</strong>
-                    <p className="industry-earnings-label">Your percentage increases as your total revenue increases.</p>
-                  </div>
-                </div>
-                <p className="mt-6 text-base text-foreground">Four months.</p>
-                <p className="mt-2 text-sm text-muted-foreground">Earnings depend on what you sell. There is no guaranteed income.</p>
+                <h2 className="mb-3 text-sm font-semibold text-text-muted">How it works</h2>
+                <ol className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                  {steps.map((step, i) => (
+                    <li key={step} className="flex items-center gap-2 sm:gap-3">
+                      <span className="inline-flex min-h-11 items-center text-sm text-foreground">{i + 1}. {step}</span>
+                      {i < steps.length - 1 && <ArrowRight className="hidden sm:block w-3.5 h-3.5 text-muted-foreground" />}
+                    </li>
+                  ))}
+                </ol>
               </section>
-            )}
-
-            {!isPest && !data && (
-              <p className="max-w-2xl text-base text-muted-foreground">
-                This page could not load right now. You can still apply below.
-              </p>
-            )}
-
-            {data?.description && (
-              <p className="max-w-2xl text-base text-muted-foreground whitespace-pre-line">
-                {data.description}
-              </p>
-            )}
-
-            {!isPest && data?.public_note && (
-              <p className="max-w-2xl text-sm text-muted-foreground">{data.public_note}</p>
-            )}
-
-            {!isPest && steps.length > 0 && <section>
-              <h2 className="mb-3 text-sm font-semibold text-text-muted">How it works</h2>
-              <ol className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-                {steps.map((s, i) => (
-                  <li key={s} className="flex items-center gap-2 sm:gap-3">
-                    <span className="inline-flex min-h-11 items-center text-sm text-foreground">
-                      {s}
-                    </span>
-                    {i < steps.length - 1 && <ArrowRight className="hidden sm:block w-3.5 h-3.5 text-muted-foreground" />}
-                  </li>
-                ))}
-              </ol>
-            </section>}
-
-            {!isPest && carriers.length > 0 && (
-              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground">
-                {carriers.map(carrier => <li key={carrier}>{carrier}</li>)}
-              </ul>
-            )}
+            </>
+          )}
 
             <section className="pt-2">
               <Link
@@ -188,8 +158,7 @@ export default function IndustryPage() {
                 </Link>
               </p>
             </section>
-          </div>
-        )}
+        </div>
       </main>
     </div>
   );

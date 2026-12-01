@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Wordmark } from '@/components/brand/Wordmark';
 import { MountainRange } from '@/components/brand/MountainRange';
 import { Eye, EyeOff, Loader2, ArrowLeft } from "lucide-react";
@@ -33,7 +33,7 @@ const AuthPage = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: "Sign in - Trinity Sales",
+      title: "Sign in | Summit Trinity",
       description: "Sign in to Trinity.",
       path: "/login",
     });
@@ -221,7 +221,7 @@ const AuthPage = () => {
         {mode === 'signin' && (
           <div className="mt-8 space-y-1.5 text-center text-xs text-muted-foreground">
             <p>Have an invite? Open your link.</p>
-            <p>Need an account? Ask your manager for an invite.</p>
+            <p>Need an account? <Link to="/apply/rookie" className="text-primary underline underline-offset-2">Request a seat</Link>, or ask your manager for an invite.</p>
           </div>
         )}
       </main>

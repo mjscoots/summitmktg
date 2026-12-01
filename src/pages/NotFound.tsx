@@ -7,8 +7,8 @@ const NotFound = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: "Page not found - Trinity Sales",
-      description: "That page does not exist.",
+      title: "Page not found | Summit Trinity",
+      description: "That page does not exist. Head home, or request a seat with Summit Trinity.",
       path: location.pathname,
     });
     // Kept out of console.error so a missing page never reads as an app failure.
@@ -18,8 +18,7 @@ const NotFound = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">That page does not exist</p>
+        <h1 className="mb-4 text-4xl font-bold">That page does not exist</h1>
         <div className="flex flex-col items-center gap-3">
           <Link
             to="/apply/rookie"

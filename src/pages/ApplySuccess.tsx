@@ -8,7 +8,7 @@ import { PublicContactActions } from "@/components/recruiting/PublicContactActio
 
 const LANE_NEXT_STEPS = {
   Pest: {
-    text: "Pest is the main season. Commission is paid on every serviced account, not by the hour. Earnings depend on what you sell. There is no guaranteed income.",
+    text: "Pest is the main season.",
     label: "About pest control",
     path: "/industries/pest",
   },
@@ -37,8 +37,8 @@ const ApplySuccess = () => {
 
   useEffect(() => {
     setPageMeta({
-      title: "Application received - Trinity Sales",
-      description: "Your application has been received. Trinity will be in touch.",
+      title: "Request received | Summit Trinity",
+      description: "We got your request. Someone from the Summit Trinity team will reach out. You can also book a time or DM SUMMIT on @trntyhq.",
       path: "/apply/success",
     });
   }, []);
@@ -67,7 +67,7 @@ const ApplySuccess = () => {
           <Check className="h-5 w-5 text-foreground" />
         </div>
         <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-foreground">
-          Application received
+          We got your request.
         </h1>
         <p className="mt-3 text-text-secondary">
           Someone from the team will reach out and see if you are a good fit.
@@ -97,11 +97,6 @@ const ApplySuccess = () => {
           >
             DM SUMMIT on @trntyhq
           </a>
-        )}
-        {wantsCall && !loadingCall && !schedulingUrl && (
-          <p className="mt-6 text-base font-semibold text-foreground">
-            We will call you within 24 hours.
-          </p>
         )}
         {!wantsCall && (
           <>
