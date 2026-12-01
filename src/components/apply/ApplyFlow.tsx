@@ -29,7 +29,7 @@ const INTEREST_BY_VERTICAL: Record<string, string> = {
   life: 'Life insurance',
 };
 
-type StepKind = 'multi' | 'single' | 'text' | 'contact';
+type StepKind = 'contact' | 'lane' | 'availability';
 
 interface Step {
   id: string;
@@ -66,47 +66,20 @@ function applyKey(): string {
 export const CONTACT_NOTE =
   'We save your name and number now, so someone from Trinity can call you even if you stop before the end.';
 
-function buildSteps(kind: 'rookie' | 'vet'): Step[] {
-  const head: Step[] = [
+export const START_OPTIONS = ['Early May', 'Late May', 'June', 'Not sure yet'] as const;
+
+function buildSteps(): Step[] {
+  return [
     { id: 'contact', kind: 'contact', title: 'How do we reach you?' },
+    { id: 'lane', kind: 'lane', title: 'What are you most interested in?', options: INTEREST_OPTIONS },
     {
-      id: 'interests',
-      kind: 'single',
-      title: 'What are you most interested in?',
-      options: INTEREST_OPTIONS,
-    },
-    { id: 'experience', kind: 'single', title: 'What have you done before?', options: EXPERIENCE_OPTIONS },
-    { id: 'style', kind: 'single', title: 'In person or remote?', options: STYLE_OPTIONS },
-  ];
-
-  const vetOnly: Step[] = [
-    { id: 'revenue', kind: 'text', title: 'Last season revenue', placeholder: '' },
-    {
-      id: 'markets',
-      kind: 'text',
-      title: 'Markets you have worked',
-      placeholder: 'List the markets you have worked before, city and state',
+      id: 'availability',
+      kind: 'availability',
+      title: 'When could you start?',
+      helper: 'Starts run May through June. Late-May college starts welcome.',
+      options: START_OPTIONS,
     },
   ];
-
-  const tail: Step[] = [
-    {
-      id: 'goal',
-      kind: 'text',
-      title: 'What is your earnings goal for your first year?',
-      placeholder: 'Your number',
-    },
-    { id: 'location', kind: 'text', title: 'Where are you located?', placeholder: 'City, State' },
-    {
-      id: 'referral',
-      kind: 'text',
-      title: 'Who told you about Trinity?',
-      placeholder: 'The person who referred you, or the account you saw',
-      skippable: true,
-    },
-  ];
-
-  return kind === 'vet' ? [...head, ...vetOnly, ...tail] : [...head, ...tail];
 }
 
 const choiceBase =
@@ -120,7 +93,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { source } = useApplicationSource();
-  const steps = useMemo(() => buildSteps(kind), [kind]);
+  const steps = useMemo(() => buildSteps(), []);
   const total = steps.length;
 
   const [index, setIndex] = useState(0);
@@ -131,14 +104,10 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   // known, so a slow or failed RPC cannot hide the booking path.
   const [schedulingUrl, setSchedulingUrl] = useState<string | null>(SCHEDULING_FALLBACK);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const advanceTimer = useRef<number | undefined>(undefined);
 
   const [interests, setInterests] = useState<string[]>([]);
-  const [experience, setExperience] = useState('');
-  const [style, setStyle] = useState('');
-  const [revenue, setRevenue] = useState('');
-  const [markets, setMarkets] = useState('');
-  const [goal, setGoal] = useState('');
+  const [startWindow, setStartWindow] = useState('');
+  const [note, setNote] = useState('');
   const [location, setLocation] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -191,44 +160,21 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
     headingRef.current?.focus({ preventScroll: true });
   }, [index, atEnd]);
 
-  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
-
   const step = steps[index];
-
-  const textValue = (id: string) =>
-    id === 'revenue' ? revenue
-      : id === 'markets' ? markets
-      : id === 'goal' ? goal
-      : id === 'location' ? location
-      : referral;
-
-  const setTextValue = (id: string, value: string) => {
-    if (id === 'revenue') setRevenue(value);
-    else if (id === 'markets') setMarkets(value);
-    else if (id === 'goal') setGoal(value);
-    else if (id === 'location') setLocation(value);
-    else setReferral(value);
-  };
 
   const valid = (() => {
     if (!step) return false;
-    if (step.kind === 'multi') return interests.length > 0;
-    if (step.kind === 'single') {
-      if (step.id === 'interests') return interests.length === 1;
-      return step.id === 'experience' ? Boolean(experience) : Boolean(style);
+    if (step.kind === 'contact') {
+      return fullName.trim() !== '' && phone.trim() !== '' && emailOk(email.trim());
     }
-    // Pass 223: the row is written here, so the two things a human can be
-    // called with are all that gate the step. Email is asked for here too and
-    // required before the application itself is submitted.
-    if (step.kind === 'contact') return fullName.trim() !== '' && phone.trim() !== '';
-    if (step.skippable) return true;
-    return textValue(step.id).trim() !== '';
+    if (step.kind === 'lane') return interests.length === 1 && location.trim() !== '';
+    return Boolean(startWindow);
   })();
 
   // Everything the flow knows right now, read by the saver without making it
   // depend on every field.
-  const latest = useRef({ fullName, phone, email, location, interests, experience, style, revenue, markets, goal, referral, honeypot, stepId: step?.id || '' });
-  latest.current = { fullName, phone, email, location, interests, experience, style, revenue, markets, goal, referral, honeypot, stepId: step?.id || '' };
+  const latest = useRef({ fullName, phone, email, location, interests, startWindow, note, referral, honeypot, stepId: step?.id || '' });
+  latest.current = { fullName, phone, email, location, interests, startWindow, note, referral, honeypot, stepId: step?.id || '' };
 
   const savePartial = useCallback(async (stage: string) => {
     const v = latest.current;
@@ -258,11 +204,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
         const cur = latest.current;
         const story = [
           cur.interests.length ? `Interested in: ${cur.interests.join(', ')}` : '',
-          cur.experience ? `Experience: ${cur.experience}` : '',
-          cur.style ? `Prefers: ${cur.style}` : '',
-          cur.revenue ? `Last season revenue: ${cur.revenue.trim()}` : '',
-          cur.markets ? `Markets worked: ${cur.markets.trim()}` : '',
-          cur.goal ? `First year goal: ${cur.goal.trim()}` : '',
+          cur.startWindow ? `Start window: ${cur.startWindow}` : '',
+          cur.note.trim() ? `Note: ${cur.note.trim()}` : '',
           cur.referral ? `Heard from: ${cur.referral.trim()}` : '',
           `Applying as: ${kind === 'vet' ? 'veteran' : 'rookie'}`,
         ]
@@ -316,14 +259,6 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
     setIndex((i) => i - 1);
   };
 
-  const pickSingle = (id: string, value: string) => {
-    if (id === 'interests') setInterests([value]);
-    else if (id === 'experience') setExperience(value);
-    else setStyle(value);
-    window.clearTimeout(advanceTimer.current);
-    advanceTimer.current = window.setTimeout(goNext, 280);
-  };
-
   const derivedVertical = (() => {
     const picked = interests.filter((i) => VERTICAL_BY_INTEREST[i]);
     return picked.length === 1 ? VERTICAL_BY_INTEREST[picked[0]] : null;
@@ -350,13 +285,13 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
           city_state: location.trim(),
           referral_source: referral.trim(),
           interested_in: interests.length ? interests : null,
-          sales_style: style || null,
-          earnings_goal: goal.trim() || null,
-          experience: experience || null,
+          sales_style: null,
+          earnings_goal: null,
+          experience: null,
           wants_call: wantsCall,
           vertical: derivedVertical,
-          previous_company: kind === 'vet' ? markets.trim() : null,
-          years_experience: kind === 'vet' ? revenue.replace(/[^0-9]/g, '') : null,
+          previous_company: null,
+          years_experience: null,
           source_type: source.source_type,
           source_code: source.source_code,
           referrer_user_id: source.referrer_user_id,
@@ -505,19 +440,15 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
             {step.helper && <p className="mt-2 text-[15px] text-[#5A5A6B]">{step.helper}</p>}
 
             <div className="mt-6 flex flex-col items-start gap-3">
-              {step.kind === 'multi' &&
+              {(step.kind === 'lane' || step.kind === 'availability') &&
                 step.options?.map((option) => {
-                  const on = interests.includes(option);
+                  const on = step.kind === 'lane' ? interests[0] === option : startWindow === option;
                   return (
                     <button
                       key={option}
                       type="button"
                       aria-pressed={on}
-                      onClick={() =>
-                        setInterests((prev) =>
-                          prev.includes(option) ? prev.filter((v) => v !== option) : [...prev, option],
-                        )
-                      }
+                      onClick={() => (step.kind === 'lane' ? setInterests([option]) : setStartWindow(option))}
                       className={`${choiceBase} ${
                         on ? 'border-[#0A0A0F] bg-[#0A0A0F] text-white' : 'border-[#E4E4EC] bg-white text-[#0A0A0F]'
                       }`}
@@ -527,33 +458,25 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                   );
                 })}
 
-              {step.kind === 'single' &&
-                step.options?.map((option) => {
-                  const on = step.id === 'interests'
-                    ? interests[0] === option
-                    : (step.id === 'experience' ? experience : style) === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => pickSingle(step.id, option)}
-                      className={`${choiceBase} ${
-                        on ? 'border-[#0A0A0F] bg-[#0A0A0F] text-white' : 'border-[#E4E4EC] bg-white text-[#0A0A0F]'
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  );
-                })}
-
-              {step.kind === 'text' && (
+              {step.kind === 'lane' && (
                 <input
                   type="text"
-                  value={textValue(step.id)}
-                  onChange={(e) => setTextValue(step.id, e.target.value)}
-                  placeholder={step.placeholder}
-                  aria-label={step.title}
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="City, State"
+                  aria-label="City and state"
+                  className={inputBase}
+                />
+              )}
+
+              {step.kind === 'availability' && (
+                <input
+                  type="text"
+                  value={note}
+                  maxLength={300}
+                  onChange={(e) => setNote(e.target.value.slice(0, 300))}
+                  placeholder="Optional note"
+                  aria-label="Anything else we should know?"
                   className={inputBase}
                 />
               )}
@@ -593,21 +516,9 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                 </>
               )}
 
-              {step.kind !== 'single' && (
-                <button type="button" disabled={!valid} onClick={goNext} className={`mt-3 ${primaryBase}`}>
-                  Continue
-                </button>
-              )}
-
-              {step.skippable && (
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="min-h-11 text-[15px] font-semibold text-[#0A0A0F] underline underline-offset-4"
-                >
-                  Skip
-                </button>
-              )}
+              <button type="button" disabled={!valid} onClick={goNext} className={`mt-3 ${primaryBase}`}>
+                Continue
+              </button>
             </div>
           </div>
         )}
