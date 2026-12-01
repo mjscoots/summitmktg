@@ -47,7 +47,7 @@ const SeasonCountdown = () => {
     <section className="py-16 px-6 bg-background">
       <div className="max-w-4xl mx-auto text-center">
         <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-wide mb-8">
-          Days until start of season, May 1
+          Days to summer
         </h2>
 
         {remaining.live ? (

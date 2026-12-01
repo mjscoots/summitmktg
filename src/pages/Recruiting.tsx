@@ -7,7 +7,7 @@ import { RecruitingContentPack } from "@/components/recruiting/RecruitingContent
 import { LiveCounters } from "@/components/recruiting/LiveCounters";
 import ThreeDoorSection from "@/components/recruiting/ThreeDoorSection";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
-import SeasonCountdown from "@/components/SeasonCountdown";
+import SummerSection from "@/components/recruiting/SummerSection";
 import { PublicContactActions, usePublicSchedulingUrl } from "@/components/recruiting/PublicContactActions";
 
 import { setPageMeta } from "@/lib/pageMeta";
@@ -91,7 +91,7 @@ const Recruiting = () => {
         </div>
       </section>
 
-      <SeasonCountdown />
+      <SummerSection />
 
       <RecruitingProof />
       <RecruitingContentPack />
