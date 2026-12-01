@@ -103,7 +103,7 @@ const Recruiting = () => {
           <h2 className="text-center text-3xl md:text-4xl font-black text-foreground mb-6 tracking-wide">What this is</h2>
           <div className="space-y-4 text-muted-foreground">
             <p>Summit Trinity is a sales organization run by Mathew. You work in the field, you learn a real sales skill, and you compete with your team. This is not an hourly job.</p>
-            <p>The main season is pest control, May 1 to August 31. Fiber internet runs in the winter and sells year-round. Life insurance is its own lane and needs a state license.</p>
+            <p>The main season is pest control, from May through August. Starts run May through June, and late-May college starts are welcome. Fiber internet runs in the winter and sells year-round. Life insurance is its own lane and needs a state license.</p>
             <p>Pest control. Fiber internet. Life insurance. One team. Sell any of them, year round, and find the one that fits you.</p>
           </div>
         </div>

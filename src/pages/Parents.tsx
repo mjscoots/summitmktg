@@ -80,7 +80,7 @@ const PUBLIC_PARENT_SECTIONS: Section[] = [
   {
     key: 'parents_what_it_is',
     heading: 'What the work is',
-    fallback: 'Summit Trinity is a sales organization run by Mathew. We train and field sales reps in pest control, fiber internet, and life insurance. Reps work an assigned area and sell to residents.\n\nThe main season runs May 1 to August 31. Fiber internet also runs in the winter. Life insurance is its own lane and requires a state license.',
+    fallback: 'Summit Trinity is a sales organization run by Mathew. We train and field sales reps in pest control, fiber internet, and life insurance. Reps work an assigned area and sell to residents.\n\nThe main season runs through August. Starts run May through June, and late-May college starts are welcome. Fiber internet also runs in the winter. Life insurance is its own lane and requires a state license.',
   },
   {
     key: 'parents_safety',

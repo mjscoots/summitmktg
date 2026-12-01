@@ -80,7 +80,7 @@ const SeasonCountdown = () => {
               ))}
             </div>
 
-            <p className="mt-6 text-sm text-muted-foreground">Season starts May 1, 2027.</p>
+            <p className="mt-6 text-sm text-muted-foreground">Starts run May through June. Late-May college starts welcome.</p>
           </div>
         )}
       </div>

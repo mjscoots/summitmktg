@@ -12,13 +12,13 @@ const RookieApplication = () => {
     setPageMeta({
       title: "Request a seat | Summit Trinity",
       description:
-        "Request a seat with Summit Trinity. A short form, then a call with the team. Season starts May 1, 2027.",
+        "Request a seat with Summit Trinity. A short form, then a call with the team. Starts run May through June.",
       path: "/apply/rookie",
     });
   }, []);
 
   const whyDifferent = [
-    { icon: Calendar, text: "A four-month season, May 1 to August 31" },
+    { icon: Calendar, text: "Starts run May through June. Late-May college starts welcome." },
     { icon: Target, text: "Training from day one" },
     { icon: FileText, text: "A simple, repeatable schedule" },
     { icon: Users, text: "A team that competes" },

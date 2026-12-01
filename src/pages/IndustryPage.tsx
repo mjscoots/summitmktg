@@ -50,7 +50,7 @@ export default function IndustryPage() {
       : isPest
         ? {
             title: 'Pest control | Summit Trinity',
-            description: 'Pest control is the summer lane at Summit Trinity. Homes and businesses. Season starts May 1, 2027. Request a seat.',
+            description: 'Pest control is the summer lane at Summit Trinity. Homes and businesses. Starts run May through June. Request a seat.',
           }
         : vertical === 'Fiber'
           ? {
@@ -121,7 +121,7 @@ export default function IndustryPage() {
         <div className="space-y-8">
           {isPest ? (
             <div className="space-y-3 max-w-2xl text-base text-muted-foreground">
-              <p>You work an assigned area and sell pest control to homes and businesses. The season runs May 1 to August 31.</p>
+              <p>You work an assigned area and sell pest control to homes and businesses. The season runs through August. Starts run May through June, and late-May college starts are welcome.</p>
               <p>Pest control is the main season. Fiber internet and life insurance are the other two lanes on the same team.</p>
             </div>
           ) : (

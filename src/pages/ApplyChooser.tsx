@@ -10,7 +10,7 @@ export default function ApplyChooser() {
   useEffect(() => {
     setPageMeta({
       title: 'Request a seat | Summit Trinity',
-      description: 'Request a seat with Summit Trinity. A short form, then a call with the team. Season starts May 1, 2027.',
+      description: 'Request a seat with Summit Trinity. A short form, then a call with the team. Starts run May through June.',
       path: '/apply',
     });
   }, []);
