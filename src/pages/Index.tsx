@@ -125,11 +125,13 @@ const Index = () => {
           <div className="cover-stage-pin cover-open cover-hero relative isolate px-5 sm:px-6">
             <CoverLogo progress={Math.min(1, Math.max(0, heroProgress / 0.4))} onBurst={onBurst} onWorldLight={onWorldLight} />
             <div className="cover-first-message text-center">
-              <p className="cover-first-line">Pest control. Fiber internet. Life insurance.</p>
+              <p className="cover-first-line"><span className="block text-sm">Summit Trinity</span><span className="block">One team. Three lanes.</span></p>
               <ReferrerLine />
               <Button asChild className="cover-first-apply mt-5 min-w-36 px-8">
-                <Link to="/apply/rookie">Apply <ArrowRight aria-hidden="true" /></Link>
+                <Link to="/apply/rookie">Request a seat <ArrowRight aria-hidden="true" /></Link>
               </Button>
+              <a href="https://calendly.com/mathewjoyce/interviews" target="_blank" rel="noopener noreferrer" className="public-link mx-auto flex min-h-11 w-fit items-center text-sm">Book a time</a>
+              <p className="text-sm text-text-secondary">Starts run May through June. Late-May college starts welcome.</p>
               <div className="cover-first-links mt-2 flex items-center justify-center gap-5">
                 <Link to="/recruiting" className="public-link inline-flex min-h-11 items-center text-sm">See the role</Link>
                 <Link to="/parents" className="public-link inline-flex min-h-11 items-center text-sm">For parents</Link>
@@ -144,7 +146,7 @@ const Index = () => {
               <h1 className="statement-brand">TRINITY MARKETING</h1>
               <p className="statement-support">Where being a sales rep is not the end goal.</p>
               <Button asChild className="btn-purple statement-learn">
-                <Link to="/apply/rookie">Apply</Link>
+                <Link to="/apply/rookie">Request a seat</Link>
               </Button>
             </div>
           </div>
@@ -166,12 +168,10 @@ const Index = () => {
               to="/apply/rookie"
               className="btn-purple mt-7 inline-flex items-center justify-center gap-2 px-8"
             >
-              Apply <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Request a seat <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <p className="mt-4 text-base text-text-secondary">Starts run May through June.</p>
             {COVER_STATS && <ProofSet />}
-            <p className="mt-6 text-sm text-text-secondary">
-              <Link to="/industries/pest" className="public-link">Pest control: $200,000+ Top rookie, last summer · $37,000 Average rookie, last summer</Link>
-            </p>
             <ReferralLookup />
             <p className="mt-8 text-sm text-text-secondary">
               Already on the team,{' '}
