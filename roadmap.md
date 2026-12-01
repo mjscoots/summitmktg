@@ -1,5 +1,10 @@
 # Roadmap
 
+## Exact manager interview checklists
+- [x] Archive all three existing pages unchanged and retain manager-only legacy routes
+- [x] Bundle the exact attachments and render all fields with memory-only answers, copy, clear and print
+- [x] Review code, attachment identity and protected cover hashes without app interaction or backend changes; automatic build passed, Vitest is not configured so no conditional test was added or run
+
 ## November 30 public content pack
 - [x] Replace non-cover public page copy and metadata while retaining held sections and existing actions
 - [x] Keep industry and parent presentation static so shared content cannot restore removed claims

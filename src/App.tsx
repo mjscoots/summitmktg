@@ -88,6 +88,9 @@ const InterviewsPage = lazyRoute(() => import("./pages/app/InterviewsPage"));
 const Interview1Page = lazyRoute(() => import("./pages/app/Interview1Page"));
 const Interview2Page = lazyRoute(() => import("./pages/app/Interview2Page"));
 const Interview3Page = lazyRoute(() => import("./pages/app/Interview3Page"));
+const Interview1PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview1PageLegacy"));
+const Interview2PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview2PageLegacy"));
+const Interview3PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview3PageLegacy"));
 
 const FormsPage = lazyRoute(() => import("./pages/app/FormsPage"));
 const RecruitCoursePage = lazyRoute(() => import("./pages/app/RecruitCoursePage"));
@@ -584,6 +587,22 @@ function LazyFallback() {
                 <ProtectedRoute requiredRole="manager">
                   <Interview3Page />
                 </ProtectedRoute>
+               } />
+
+               <Route path="/app/interviews/legacy/1" element={
+                 <ProtectedRoute requiredRole="manager">
+                   <Interview1PageLegacy />
+                 </ProtectedRoute>
+               } />
+               <Route path="/app/interviews/legacy/2" element={
+                 <ProtectedRoute requiredRole="manager">
+                   <Interview2PageLegacy />
+                 </ProtectedRoute>
+               } />
+               <Route path="/app/interviews/legacy/3" element={
+                 <ProtectedRoute requiredRole="manager">
+                   <Interview3PageLegacy />
+                 </ProtectedRoute>
                } />
 
                {/* Weekly Manager Meeting */}
