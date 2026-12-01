@@ -44,6 +44,7 @@ const Privacy = lazyRoute(() => import("./pages/Privacy"));
 const Terms = lazyRoute(() => import("./pages/Terms"));
 const RookieApplication = lazyRoute(() => import("./pages/RookieApplication"));
 const VetApplication = lazyRoute(() => import("./pages/VetApplication"));
+const ApplyChooser = lazyRoute(() => import("./pages/ApplyChooser"));
 const ApplySuccess = lazyRoute(() => import("./pages/ApplySuccess"));
 const PendingApproval = lazyRoute(() => import("./pages/app/PendingApproval"));
 const ResetPasswordPage = lazyRoute(() => import("./pages/app/ResetPasswordPage"));
@@ -218,8 +219,7 @@ function LazyFallback() {
              <Route path="/invite/:token" element={<InvitePage />} />
              {/* The permanent pillar recruit link */}
              <Route path="/p/:token" element={<PillarJoinPage />} />
-             {/* Pass 189: /apply lands on the rookie application, not the old form */}
-             <Route path="/apply" element={<Navigate to="/apply/rookie" replace />} />
+             <Route path="/apply" element={<ApplyChooser />} />
 
              <Route path="/apply/rookie" element={<RookieApplication />} />
              <Route path="/apply/veteran" element={<VetApplication />} />

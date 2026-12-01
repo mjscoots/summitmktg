@@ -42,7 +42,7 @@ export function PublicHeader() {
               Sign in
             </Link>
             <Button asChild size="sm" className="min-h-10 px-4">
-              <Link to="/apply/rookie" data-header-apply>Apply</Link>
+              <Link to="/apply" data-header-apply>Apply</Link>
             </Button>
           </div>
         </nav>

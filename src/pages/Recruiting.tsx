@@ -8,12 +8,14 @@ import { LiveCounters } from "@/components/recruiting/LiveCounters";
 import ThreeDoorSection from "@/components/recruiting/ThreeDoorSection";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
 import SeasonCountdown from "@/components/SeasonCountdown";
+import { PublicContactActions, usePublicSchedulingUrl } from "@/components/recruiting/PublicContactActions";
 
 import { setPageMeta } from "@/lib/pageMeta";
 
 const Recruiting = () => {
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const bookingUrl = usePublicSchedulingUrl();
 
   useEffect(() => {
     if (hash === "#apply") {
@@ -88,6 +90,9 @@ const Recruiting = () => {
               Start Your Application
               <ArrowRight className="w-5 h-5 ml-2" />
             </a>
+          </div>
+          <div className="mt-4">
+            <PublicContactActions bookingUrl={bookingUrl} />
           </div>
 
           <div className="mt-10">
@@ -268,6 +273,7 @@ const Recruiting = () => {
 
           {/* Help Text */}
           <div className="mt-12 text-center">
+            <PublicContactActions bookingUrl={bookingUrl} showDm={false} />
             <p className="text-sm text-muted-foreground">
               Not sure which path is right for you?{" "}
               <a
@@ -303,6 +309,9 @@ const Recruiting = () => {
             Start Your Application
             <ArrowRight className="w-5 h-5 ml-2" />
           </a>
+          <div className="mt-4">
+            <PublicContactActions bookingUrl={bookingUrl} />
+          </div>
         </div>
       </section>
 

@@ -1,0 +1,34 @@
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Wordmark } from '@/components/brand/Wordmark';
+import { Button } from '@/components/ui/button';
+import { setPageMeta } from '@/lib/pageMeta';
+
+export default function ApplyChooser() {
+  const { search } = useLocation();
+
+  useEffect(() => {
+    setPageMeta({
+      title: 'Choose Your Path - Trinity Sales',
+      description: 'Select the application that best matches your experience level.',
+      path: '/apply',
+    });
+  }, []);
+
+  return (
+    <main className="gold-world flex min-h-screen items-center justify-center bg-background px-5 py-12">
+      <div className="w-full max-w-md text-center">
+        <Wordmark variant="hero" height={100} className="mx-auto !h-auto w-full max-w-[280px]" />
+        <h1 className="mt-8 text-3xl font-black text-foreground">Choose Your Path</h1>
+        <div className="mt-8 flex flex-col gap-4">
+          <Button asChild className="min-h-14 w-full">
+            <Link to={`/apply/rookie${search}`}>Apply as Rookie</Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-14 w-full border border-border-strong">
+            <Link to={`/apply/veteran${search}`}>Apply as Veteran</Link>
+          </Button>
+        </div>
+      </div>
+    </main>
+  );
+}

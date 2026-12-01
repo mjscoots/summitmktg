@@ -388,13 +388,16 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
           console.error('Welcome email failed:', emailError);
         });
 
+      const successParams = new URLSearchParams();
+      if (derivedVertical) successParams.set('vertical', derivedVertical);
       if (wantsCall) {
         // Pass 230 - no window.open here: iOS Safari blocks a pop up opened
         // after these awaits, so the scheduler is offered on the next page.
-        navigate('/apply/success?call=1');
+        successParams.set('call', '1');
+        navigate(`/apply/success?${successParams.toString()}`);
         return;
       }
-      navigate('/apply/success');
+      navigate(`/apply/success${successParams.size ? `?${successParams.toString()}` : ''}`);
     } catch (err) {
       console.error('Application submission error:', err);
       toast({

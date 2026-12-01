@@ -4,11 +4,34 @@ import { Check, Loader2 } from "lucide-react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { setPageMeta } from "@/lib/pageMeta";
 import { SCHEDULING_FALLBACK, loadSchedulingUrl } from "@/lib/scheduling";
+import { PublicContactActions } from "@/components/recruiting/PublicContactActions";
+
+const LANE_NEXT_STEPS = {
+  Pest: {
+    text: "Pest is the main season. Commission is paid on every serviced account, not by the hour. Earnings depend on what you sell. There is no guaranteed income.",
+    label: "About pest control",
+    path: "/industries/pest",
+  },
+  Fiber: {
+    text: "Trinity also runs fiber internet in the winter.",
+    label: "Fiber internet",
+    path: "/industries/fiber",
+  },
+  Life: {
+    text: "Life insurance. One of our three industries, alongside pest control and fiber internet. Requires a state license to sell. Leave your details and a manager will walk you through the licensing step.",
+    label: "Life insurance",
+    path: "/industries/life",
+  },
+};
 
 const ApplySuccess = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const wantsCall = params.get("call") === "1";
+  const vertical = params.get("vertical");
+  const nextStep = vertical === "Pest" || vertical === "Fiber" || vertical === "Life"
+    ? LANE_NEXT_STEPS[vertical]
+    : null;
   const [schedulingUrl, setSchedulingUrl] = useState<string | null>(null);
   const [loadingCall, setLoadingCall] = useState(wantsCall);
 
@@ -49,6 +72,18 @@ const ApplySuccess = () => {
         <p className="mt-3 text-text-secondary">
           Someone from the team will reach out and see if you are a good fit.
         </p>
+        {nextStep && (
+          <section className="mt-6 space-y-3">
+            <p className="text-sm text-text-secondary">{nextStep.text}</p>
+            <Link to={nextStep.path} className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
+              {nextStep.label}
+            </Link>
+            <PublicContactActions
+              bookingUrl={schedulingUrl && /^https?:\/\//i.test(schedulingUrl) ? schedulingUrl : SCHEDULING_FALLBACK}
+              showDm={false}
+            />
+          </section>
+        )}
         {wantsCall && loadingCall && (
           <p className="mt-6 inline-flex items-center justify-center gap-2 text-sm font-semibold text-text-secondary">
             <Loader2 className="h-4 w-4 animate-spin" />

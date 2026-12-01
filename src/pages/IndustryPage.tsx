@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { setPageMeta } from '@/lib/pageMeta';
+import { PublicContactActions, usePublicSchedulingUrl } from '@/components/recruiting/PublicContactActions';
 import './IndustryPage.css';
 
 // Life is not open publicly yet, so /industries/life sends people home.
@@ -20,6 +21,7 @@ interface IndustryData {
 
 export default function IndustryPage() {
   const { slug = '' } = useParams();
+  const bookingUrl = usePublicSchedulingUrl();
   const isLife = slug.toLowerCase() === 'life';
   const vertical = SLUGS[slug.toLowerCase()];
   const [data, setData] = useState<IndustryData | null>(null);
@@ -82,6 +84,9 @@ export default function IndustryPage() {
           >
             Apply <ArrowRight className="w-4 h-4" />
           </Link>
+          <div className="mt-4">
+            <PublicContactActions bookingUrl={bookingUrl} />
+          </div>
         </main>
       </div>
     );
@@ -173,6 +178,9 @@ export default function IndustryPage() {
               >
                 Apply <ArrowRight className="w-4 h-4" />
               </Link>
+              <div className="mt-4">
+                <PublicContactActions bookingUrl={bookingUrl} />
+              </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Sold before?{' '}
                 <Link to={`/apply/veteran?vertical=${vertical}`} className="inline-flex min-h-11 items-center text-primary hover:underline">

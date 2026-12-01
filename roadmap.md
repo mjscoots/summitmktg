@@ -1,5 +1,11 @@
 # Roadmap
 
+## Public chooser, contact actions and lane next steps
+- [x] Add booking and Instagram actions beside Recruiting and industry Apply links without replacing existing actions
+- [x] Route header Apply to a query-preserving rookie/veteran chooser; leave cover mobile Apply unchanged
+- [x] Carry the chosen lane through success navigation and show sourced lane next steps
+- [x] Review code only; no app interactions, backend calls or publishing
+
 ## Portal documents and device-only weekly 1:1s
 - [x] Bundle four attachments unchanged, extend Markdown, add six document routes and training links
 - [x] Add weekly hub, manager-gated pillar form, shared local autosave/copy/print/clear forms and 1:1s navigation
