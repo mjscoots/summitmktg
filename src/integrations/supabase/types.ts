@@ -4972,6 +4972,73 @@ export type Database = {
         }
         Relationships: []
       }
+      rep_agreement_acceptances: {
+        Row: {
+          accepted_at: string
+          id: string
+          typed_name: string
+          user_agent: string | null
+          user_id: string
+          version_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: string
+          typed_name: string
+          user_agent?: string | null
+          user_id?: string
+          version_id: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          typed_name?: string
+          user_agent?: string | null
+          user_id?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_agreement_acceptances_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "rep_agreement_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rep_agreement_versions: {
+        Row: {
+          active: boolean
+          body_md: string
+          created_at: string
+          created_by: string | null
+          id: string
+          title: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          body_md: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title: string
+          version: string
+        }
+        Update: {
+          active?: boolean
+          body_md?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title?: string
+          version?: string
+        }
+        Relationships: []
+      }
       rep_ai_profiles: {
         Row: {
           concerns: NonNullable<Json>
