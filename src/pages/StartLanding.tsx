@@ -38,15 +38,14 @@ function Ctas() {
 
 const LANES = [
   { tag: "01 / Pest", name: "Pest control", line: "The summer product. Homes and businesses.", detail: "The main season runs through August. Starts run May through June.", to: "/apply/rookie?vertical=Pest" },
-  { tag: "02 / Fiber", name: "Fiber internet", line: "The winter product. Homes, in person. Sells year-round.", detail: "Sold to homes in areas where the network has already been built.", to: "/apply/rookie?vertical=Fiber" },
-  { tag: "03 / Life", name: "Life insurance", line: "Its own lane. Families. Requires a state license to sell.", detail: "Leave your details and a manager will walk you through the licensing step.", to: "/apply/rookie?vertical=Life" },
+  // Fiber and Life lane tiles hidden. /industries/fiber, /industries/life and /apply/rookie?vertical=Fiber|Life stay reachable by URL.
 ];
 
 const STEPS = [
   { title: "Request a seat", body: "Start on the rookie form, or the veteran form if you have sold before. You can pick a lane or say you are not sure yet." },
   { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. The first call is 30 minutes. Want to talk sooner? DM SUMMIT on @trntyhq." },
   { title: "Paperwork", body: "If you move forward, you will complete paperwork with the team before you start." },
-  { title: "Training", body: "Training and support start from day one. If you choose life insurance, a manager will walk you through the licensing step." },
+  { title: "Training", body: "Training and support start from day one." },
 ];
 
 const WHO = [
@@ -58,12 +57,11 @@ const WHO = [
 ];
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
-  { q: "What is the work?", a: "Summit Trinity trains and fields sales reps. Reps work an assigned area and sell to residents. The main season runs through August. Fiber internet also runs in the winter. Life insurance is its own lane and requires a state license." },
+  { q: "What is the work?", a: "Summit Trinity trains and fields sales reps. Reps work an assigned area and sell to residents. The main season is pest control and runs through August." },
   { q: "Do I need experience?", a: "No experience is required on the rookie path. Sold before? Request a veteran seat." },
-  { q: "Do I have to know which lane I want?", a: "No. Pick the lane that sounds closest, or request a seat and say you are not sure yet. We will help you decide." },
-  { q: "When can I start?", a: "Starts run May through June, and late-May college starts are welcome. The main pest season runs through August. Fiber internet is the winter product and sells year-round." },
+  { q: "Do I have to know which lane I want?", a: "No. Request a seat and say you are not sure yet. We will help you decide." },
+  { q: "When can I start?", a: "Starts run May through June, and late-May college starts are welcome. The main pest season runs through August." },
   { q: "What happens after I request a seat?", a: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? DM SUMMIT on @trntyhq." },
-  { q: "What if I want to sell life insurance?", a: "Life insurance requires a state license to sell. Leave your details and a manager will walk you through the licensing step." },
   {
     q: "I am a parent. Where are the facts?",
     a: (
@@ -77,9 +75,9 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 const StartLanding = () => {
   useEffect(() => {
     setPageMeta({
-      title: "Summit Trinity | One team. Three lanes.",
+      title: "Summit Trinity | Pest control.",
       description:
-        "Summit Trinity is the sales organization run by Mathew. Pest control, fiber internet, and life insurance. Request a seat. Starts run May through June.",
+        "Summit Trinity is the sales organization run by Mathew. Pest control. Request a seat. Starts run May through June.",
       path: "/start",
     });
   }, []);
@@ -92,10 +90,10 @@ const StartLanding = () => {
           <p className="mb-4 text-sm font-bold uppercase tracking-widest" style={{ color: ORANGE }}>Summit Trinity</p>
           <h1 className="mb-6 text-4xl font-black tracking-tight text-foreground md:text-6xl">
             <span className="block">One team.</span>
-            <span className="block" style={{ color: ORANGE }}>Three lanes.</span>
+            <span className="block" style={{ color: ORANGE }}>Pest control.</span>
           </h1>
           <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            Summit Trinity is the sales organization run by Mathew. Pest control in the summer season, fiber internet in the winter, and life insurance as its own lane. Request a seat, get on a call, and we will help you find the one that fits you.
+            Summit Trinity is the sales organization run by Mathew. Pest control is the main season. Request a seat, get on a call, and we will help you from there.
           </p>
           <Ctas />
           <p className="mt-4 text-sm text-muted-foreground">Starts run May through June. Late-May college starts welcome.</p>
@@ -110,9 +108,9 @@ const StartLanding = () => {
         <div className="mx-auto max-w-5xl">
           <h2 className="mb-4 text-3xl font-black text-foreground">Pick your lane</h2>
           <p className="mb-8 max-w-3xl text-muted-foreground">
-            Pest control. Fiber internet. Life insurance. One team. Sell any of them, year round, and find the one that fits you. Start with the lane that sounds like you, or request a seat and tell us you are not sure yet.
+            Pest control is the main season. Request a seat, or tell us you are not sure yet.
           </p>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-1 md:max-w-md">
             {LANES.map((l) => (
               <div key={l.tag} className="flex flex-col rounded-2xl border border-border bg-card p-6">
                 <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: ORANGE }}>{l.tag}</p>

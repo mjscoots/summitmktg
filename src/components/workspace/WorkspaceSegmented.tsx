@@ -5,6 +5,7 @@ import { useWorkspace, type Workspace } from '@/contexts/WorkspaceContext';
 import { RequestVerticalAccessDialog } from '@/components/workspace/RequestVerticalAccessDialog';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { isVisibleVertical } from '@/lib/hiddenVerticals';
 
 /** One accent across the three doors: lime, the primary of the system. */
 const ACCENT: Record<string, string> = {
@@ -44,17 +45,19 @@ export function WorkspaceSegmented({
 
   const isStaff = role === 'admin' || role === 'owner';
   const canEditLife = isStaff || workspaces.some((w) => w.vertical === 'Life' && w.is_president);
-  const locked = lockedWorkspaces;
+  const visibleMine = workspaces.filter((w) => isVisibleVertical(w.vertical));
+  const locked = lockedWorkspaces.filter((w) => isVisibleVertical(w.vertical));
 
   // Pass 210 - reps see one row of all three doors whenever they belong to at
   // least one. Staff fall through to the Pass 149 behaviour below.
-  const repRow = !isStaff && workspaces.length >= 1;
+  const repRow = !isStaff && visibleMine.length >= 1;
 
-  if (!repRow && workspaces.length < 2 && locked.length === 0) return null;
+  if (visibleMine.length + locked.length <= 1) return null;
+  if (!repRow && visibleMine.length < 2 && locked.length === 0) return null;
 
   if (collapsed) {
-    if (!repRow && workspaces.length < 2) return null;
-    const chips = repRow ? [...workspaces, ...locked].sort(byOrder) : [...workspaces].sort(byOrder);
+    if (!repRow && visibleMine.length < 2) return null;
+    const chips = repRow ? [...visibleMine, ...locked].sort(byOrder) : [...visibleMine].sort(byOrder);
     return (
       <div className={cn('flex flex-col items-center gap-1', className)}>
         {chips.map((w) => {
@@ -87,7 +90,7 @@ export function WorkspaceSegmented({
   }
 
   if (repRow) {
-    const chips = [...workspaces, ...locked].sort(byOrder);
+    const chips = [...visibleMine, ...locked].sort(byOrder);
     return (
       <div className={cn('space-y-1.5', className)}>
         <div
@@ -129,14 +132,14 @@ export function WorkspaceSegmented({
 
   return (
     <div className={cn('space-y-1.5', className)}>
-      {workspaces.length > 1 && (
+      {visibleMine.length > 1 && (
         <div
           className="flex items-stretch gap-0.5 rounded-xl p-0.5"
           style={{ background: 'hsl(var(--surface-elevated))', border: '1px solid hsl(var(--border))' }}
           role="group"
           aria-label="Switch workspace"
         >
-          {[...workspaces].sort((a, b) => ['Pest', 'Fiber', 'Life'].indexOf(a.vertical) - ['Pest', 'Fiber', 'Life'].indexOf(b.vertical)).map((w) => {
+          {[...visibleMine].sort((a, b) => ['Pest', 'Fiber', 'Life'].indexOf(a.vertical) - ['Pest', 'Fiber', 'Life'].indexOf(b.vertical)).map((w) => {
             const active = w.vertical === activeVertical;
             const accent = ACCENT[w.vertical] || '81 90% 60%';
             return (

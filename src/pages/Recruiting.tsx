@@ -5,7 +5,6 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { RecruitingProof } from "@/components/recruiting/RecruitingProof";
 import { RecruitingContentPack } from "@/components/recruiting/RecruitingContentPack";
 import { LiveCounters } from "@/components/recruiting/LiveCounters";
-import ThreeDoorSection from "@/components/recruiting/ThreeDoorSection";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
 import SummerSection from "@/components/recruiting/SummerSection";
 import { PublicContactActions, usePublicSchedulingUrl } from "@/components/recruiting/PublicContactActions";
@@ -29,7 +28,7 @@ const Recruiting = () => {
     setPageMeta({
       title: "Request a seat | Summit Trinity",
       description:
-        "Request a seat with Summit Trinity for summer 2027. A sales organization in pest control, fiber internet, and life insurance. Roster closes once seats fill.",
+        "Request a seat with Summit Trinity for summer 2027. A sales organization in pest control. Roster closes once seats fill.",
       path: "/recruiting",
     });
   }, []);
@@ -103,8 +102,7 @@ const Recruiting = () => {
           <h2 className="text-center text-3xl md:text-4xl font-black text-foreground mb-6 tracking-wide">What this is</h2>
           <div className="space-y-4 text-muted-foreground">
             <p>Summit Trinity is a sales organization run by Mathew. You work in the field, you learn a real sales skill, and you compete with your team. This is not an hourly job.</p>
-            <p>The main season is pest control, from May through August. Starts run May through June, and late-May college starts are welcome. Fiber internet runs in the winter and sells year-round. Life insurance is its own lane and needs a state license.</p>
-            <p>Pest control. Fiber internet. Life insurance. One team. Sell any of them, year round, and find the one that fits you.</p>
+            <p>The main season is pest control, from May through August. Starts run May through June, and late-May college starts are welcome.</p>
           </div>
         </div>
       </section>
@@ -132,7 +130,20 @@ const Recruiting = () => {
         </div>
       </section>
 
-      <ThreeDoorSection />
+      <section id="industries" className="public-section px-5 py-16 text-center md:px-8 md:py-24" data-reveal>
+        <div className="mx-auto max-w-5xl">
+          <h2 className="section-title text-foreground"><span className="reveal-clip"><span>Pest control.</span></span></h2>
+          <p className="mx-auto mt-5 max-w-[60ch] text-text-secondary">
+            The main season. Homes and businesses. Request a seat and we will train you.
+          </p>
+          <div className="reveal-cards mx-auto mt-10 grid max-w-md gap-6">
+            <Link to="/industries/pest" className="public-door block min-h-44 rounded-xl bg-card p-6">
+              <h3 className="text-2xl font-extrabold text-foreground"><span className="door-lane">Pest control</span></h3>
+              <p className="mt-4 text-text-secondary">Homes and businesses</p>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Two Paths Section - Now includes Apply page content */}
 
@@ -150,7 +161,7 @@ const Recruiting = () => {
               Each path is designed to set you up for success.
             </p>
             <p className="text-xs text-muted-foreground max-w-xl mx-auto mt-3">
-              Pest is the main season. Trinity also runs fiber internet in the winter.
+              Pest is the main season.
             </p>
 
           </div>

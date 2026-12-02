@@ -6,7 +6,7 @@ import { useState } from 'react';
  * Three questions shared by both applications. The values here are the only
  * ones the edge function accepts for the first two questions.
  */
-export const INTEREST_OPTIONS = ['Pest control', 'Fiber internet', 'Life insurance', 'Not sure yet'] as const;
+export const INTEREST_OPTIONS = ['Pest control', 'Not sure yet'] as const;
 export const STYLE_OPTIONS = ['In person sales', 'Remote sales', 'Either'] as const;
 
 export type Interest = (typeof INTEREST_OPTIONS)[number];

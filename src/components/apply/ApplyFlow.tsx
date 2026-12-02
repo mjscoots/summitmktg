@@ -14,7 +14,7 @@ import { trackPublicMeta } from '@/lib/publicMetaPixel';
  * figures live anywhere on this screen.
  */
 
-export const INTEREST_OPTIONS = ['Pest control', 'Fiber internet', 'Life insurance', 'Not sure yet'] as const;
+export const INTEREST_OPTIONS = ['Pest control', 'Not sure yet'] as const;
 export const EXPERIENCE_OPTIONS = ['Nothing yet', 'Some sales', 'Door to door', 'Another industry'] as const;
 export const STYLE_OPTIONS = ['In person sales', 'Remote sales', 'Either'] as const;
 

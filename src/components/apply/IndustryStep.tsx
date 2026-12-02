@@ -35,7 +35,7 @@ export default function IndustryStep({ value, onChange, error }: Props) {
         Which Trinity are you applying to?<span className="text-destructive"> *</span>
       </label>
       <div className="grid grid-cols-2 gap-2">
-        {INDUSTRY_OPTIONS.map((o) => (
+        {INDUSTRY_OPTIONS.filter((o) => o.value === 'Pest' || o.value === value).map((o) => (
           <button
             key={o.value}
             type="button"

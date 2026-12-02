@@ -76,7 +76,7 @@ export const SECTION_TABS: Record<AdminSection, AdminTabDef[]> = {
   settings: [
     { value: 'season', label: 'Season' },
     { value: 'industries', label: 'Industries' },
-    { value: 'fiberhub', label: 'Fiber hub', adminOnly: true },
+    // Fiber hub tab unlinked from admin nav; /admin/settings?tab=fiberhub still works.
     { value: 'themes', label: 'Themes' },
     { value: 'audit', label: 'Audit log' },
     { value: 'export', label: 'Exports', adminOnly: true },

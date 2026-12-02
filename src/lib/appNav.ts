@@ -276,10 +276,10 @@ export function moreGroups(
   // Screens that are empty by construction for a workspace never appear in it.
   const workspaceKeys =
     w === 'fiber'
-      ? ['leaderboard', 'installs', 'stacks', 'industries']
+      ? ['leaderboard', 'installs', 'stacks']
       : w === 'life'
-        ? ['pipeline', 'leaderboard', 'industries']
-        : ['leaderboard', 'doors', 'industries'];
+        ? ['pipeline', 'leaderboard']
+        : ['leaderboard', 'doors'];
 
   const manageKeys =
     w === 'fiber'

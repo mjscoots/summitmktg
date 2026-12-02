@@ -41,7 +41,7 @@ export const PARENT_SECTIONS: Section[] = [
     key: 'parents_what_it_is',
     heading: 'What the job actually is',
     fallback:
-      'Trinity trains and fields door-to-door sales reps. Reps work an assigned area and sell service agreements directly to residents. It is commission-based sales work, not an hourly job, and it runs roughly from May through August. Trinity also runs a smaller fiber internet line in the winter and is starting a life insurance line.',
+      'Trinity trains and fields door-to-door sales reps. Reps work an assigned area and sell service agreements directly to residents. It is commission-based sales work, not an hourly job, and it runs roughly from May through August.',
 
   },
   {
@@ -80,7 +80,7 @@ const PUBLIC_PARENT_SECTIONS: Section[] = [
   {
     key: 'parents_what_it_is',
     heading: 'What the work is',
-    fallback: 'Summit Trinity is a sales organization run by Mathew. We train and field sales reps in pest control, fiber internet, and life insurance. Reps work an assigned area and sell to residents.\n\nThe main season runs through August. Starts run May through June, and late-May college starts are welcome. Fiber internet also runs in the winter. Life insurance is its own lane and requires a state license.',
+    fallback: 'Summit Trinity is a sales organization run by Mathew. We train and field sales reps in pest control. Reps work an assigned area and sell to residents.\n\nThe main season runs through August. Starts run May through June, and late-May college starts are welcome.',
   },
   {
     key: 'parents_safety',

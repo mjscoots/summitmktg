@@ -6,11 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 
 const TABS = [
   { slug: "pest", vertical: "Pest", label: "Pest" },
-  { slug: "fiber", vertical: "Fiber", label: "Fiber" },
-  { slug: "life", vertical: "Life", label: "Life" },
+  // Fiber and Life tabs hidden from the public switcher; /industries/fiber and /industries/life stay reachable by URL.
 ] as const;
 
-type Slug = (typeof TABS)[number]["slug"];
+type Slug = "pest" | "fiber" | "life";
 
 interface IndustryData {
   vertical: string;
