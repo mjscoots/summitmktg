@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -72,6 +72,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // never outrank profiles.active_vertical on the next open.
   const [activeVertical, setActiveVertical] = useState<string>('Pest');
   const [isLoading, setIsLoading] = useState(true);
+  // #1240: the app opens in Pest (the full app with the training library) on the
+  // first load of each session for anyone in Pest. Switching industries still works
+  // for the rest of the session.
+  const chosenRef = useRef<{ userId: string; vertical: string } | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user?.id) {
@@ -87,7 +91,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const rows = res?.workspaces || [];
     setWorkspaces(rows);
 
-    const next = res?.active_vertical || 'Pest';
+    const pestMember = rows.some((w) => w.vertical === 'Pest' && isMember(w));
+    const chosen = chosenRef.current?.userId === user.id ? chosenRef.current.vertical : null;
+    const next = chosen || (pestMember ? 'Pest' : (res?.active_vertical || 'Pest'));
     setActiveVertical((prev) => {
       if (prev !== next) setEpoch((n) => n + 1);
       return next;
@@ -103,6 +109,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (vertical: string) => {
       if (vertical === activeVertical) return;
       const name = workspaces.find((w) => w.vertical === vertical)?.name || vertical;
+      if (user?.id) chosenRef.current = { userId: user.id, vertical };
       setActiveVertical(vertical);
       // The app restarts in the new workspace: land on Home, top of page, and
       // bump the epoch so every screen unmounts and refetches with the new scope.
@@ -114,7 +121,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       await supabase.rpc('set_active_vertical' as never, { _vertical: vertical } as never);
       await refresh();
     },
-    [activeVertical, workspaces, navigate, refresh]
+    [activeVertical, workspaces, navigate, refresh, user?.id]
   );
 
 

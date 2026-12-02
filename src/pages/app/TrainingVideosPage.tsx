@@ -75,7 +75,14 @@ export default function TrainingVideosPage() {
           supabase.from('video_bookmarks').select('video_id, bookmarked_at').eq('user_id', user.id),
         ]);
 
-        const filtered = (videosRes.data || []).filter(v => {
+        // #1240: an industry with no videos of its own shows the whole library
+        // instead of an empty page.
+        let videoRows = videosRes.data || [];
+        if (videoRows.length === 0) {
+          const all = await supabase.from('training_videos').select('*').eq('is_active', true).order('display_order').order('created_at', { ascending: false });
+          videoRows = all.data || [];
+        }
+        const filtered = videoRows.filter(v => {
           if (!v.target_role) return true;
           return v.target_role === role;
         });

@@ -8,7 +8,7 @@ import { useBootcamp } from '@/hooks/useBootcamp';
 import { WorkspaceHome } from '@/components/workspace/WorkspaceHome';
 import { FiberHome } from '@/components/workspace/FiberHome';
 import { LifeHome } from '@/components/workspace/LifeHome';
-import { PestHome } from '@/components/workspace/PestHome';
+import { ClassicDashboard } from '@/components/dashboard/ClassicDashboard';
 
 
 
@@ -84,7 +84,8 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
-      <PestHome />
+      {/* #1240: full home restored from Mar 30 2026. PestHome.tsx is kept, unused. */}
+      <ClassicDashboard />
       <OnboardingFlow />
     </AppLayout>
   );

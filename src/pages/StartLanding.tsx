@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import SummerSection from "@/components/recruiting/SummerSection";
 import { setPageMeta } from "@/lib/pageMeta";
 
-const BOOKING_URL = "https://calendly.com/mathewjoyce/interviews";
+// #1240: booking link removed from this public page.
 const INSTAGRAM_URL = "https://instagram.com/trntyhq";
 const ORANGE = "#FF6A00";
 
@@ -25,14 +25,6 @@ function Ctas() {
         Request a seat
       </Link>
       <a
-        href={BOOKING_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`inline-flex min-h-12 items-center justify-center rounded-xl border border-border px-6 font-semibold text-foreground hover:border-[#FF6A00] ${focusRing}`}
-      >
-        Book a time
-      </a>
-      <a
         href={INSTAGRAM_URL}
         target="_blank"
         rel="noopener noreferrer"
@@ -52,7 +44,7 @@ const LANES = [
 
 const STEPS = [
   { title: "Request a seat", body: "Start on the rookie form, or the veteran form if you have sold before. You can pick a lane or say you are not sure yet." },
-  { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. The first call is 30 minutes. Want to talk sooner? Book a time, or DM SUMMIT on @trntyhq." },
+  { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. The first call is 30 minutes. Want to talk sooner? DM SUMMIT on @trntyhq." },
   { title: "Paperwork", body: "If you move forward, you will complete paperwork with the team before you start." },
   { title: "Training", body: "Training and support start from day one. If you choose life insurance, a manager will walk you through the licensing step." },
 ];
@@ -70,13 +62,13 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   { q: "Do I need experience?", a: "No experience is required on the rookie path. Sold before? Request a veteran seat." },
   { q: "Do I have to know which lane I want?", a: "No. Pick the lane that sounds closest, or request a seat and say you are not sure yet. We will help you decide." },
   { q: "When can I start?", a: "Starts run May through June, and late-May college starts are welcome. The main pest season runs through August. Fiber internet is the winter product and sells year-round." },
-  { q: "What happens after I request a seat?", a: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? Book a time, or DM SUMMIT on @trntyhq." },
+  { q: "What happens after I request a seat?", a: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? DM SUMMIT on @trntyhq." },
   { q: "What if I want to sell life insurance?", a: "Life insurance requires a state license to sell. Leave your details and a manager will walk you through the licensing step." },
   {
     q: "I am a parent. Where are the facts?",
     a: (
       <>
-        Read <Link to="/parents" className={linkCls} style={{ color: ORANGE }}>Information for parents</Link>. You can also book a time or DM SUMMIT on @trntyhq.
+        Read <Link to="/parents" className={linkCls} style={{ color: ORANGE }}>Information for parents</Link>. You can also DM SUMMIT on @trntyhq.
       </>
     ),
   },
@@ -200,7 +192,7 @@ const StartLanding = () => {
       <section className="border-t border-border px-6 py-16 text-center">
         <div className="mx-auto max-w-3xl">
           <p className="mb-8 text-xl font-bold text-foreground">
-            If this sounds like you, request a seat. Or book a time, or DM SUMMIT on @trntyhq.
+            If this sounds like you, request a seat, or DM SUMMIT on @trntyhq.
           </p>
           <Ctas />
         </div>

@@ -19,6 +19,7 @@ import { VerticalScopeSelect } from '@/components/shared/VerticalScopeSelect';
 import { verticalFilter } from '@/lib/workspaceScope';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 const CATEGORIES = ['Openers', 'Bridge & Price Sheet', 'Premiums', 'Closes', 'Objections', 'Re-sign'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -54,7 +55,7 @@ export default function ScriptsPage() {
       .order('display_order', { ascending: true })
       .order('created_at', { ascending: true });
     if (error) toast.error('Could not load scripts');
-    setRows((data as ScriptRow[]) || []);
+    setRows(((data as ScriptRow[]) || []).filter((r) => !isHiddenScript(r.id)));
     setLoading(false);
   }, [activeVertical]);
 

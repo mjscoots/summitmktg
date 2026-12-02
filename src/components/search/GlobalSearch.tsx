@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { verticalFilter } from '@/lib/workspaceScope';
 import { useAuth } from '@/hooks/useAuth';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 type ResultKind = 'rep' | 'lead' | 'lesson' | 'script';
 
@@ -73,6 +74,9 @@ export function GlobalSearch() {
     ]);
 
     if (reqId !== reqRef.current) return;
+    // #1240: hidden training text never shows in search.
+    if ((lessons as any)?.data) (lessons as any).data = ((lessons as any).data as any[]).filter((l) => !isHiddenLesson(l.id));
+    if ((scripts as any)?.data) (scripts as any).data = ((scripts as any).data as any[]).filter((r) => !isHiddenScript(r.id));
 
     // Merge both lead sources, de-duplicated by id.
     const leadMap = new Map<string, any>();

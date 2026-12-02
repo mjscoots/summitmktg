@@ -22,12 +22,12 @@ export function usePublicSchedulingUrl() {
   return url;
 }
 
-export function PublicContactActions({ bookingUrl, showDm = true }: { bookingUrl: string; showDm?: boolean }) {
+// #1240: Mathew's calendar link is no longer shown on public pages (his words, Dec 1 2026).
+// bookingUrl is kept in the signature so callers do not change.
+export function PublicContactActions({ bookingUrl: _bookingUrl, showDm = true }: { bookingUrl: string; showDm?: boolean }) {
+  if (!showDm) return null;
   return (
     <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-      <Button asChild variant="outline" className="min-h-12 border border-border-strong px-6">
-        <a href={bookingUrl} target="_blank" rel="noopener noreferrer">Book a time</a>
-      </Button>
       {showDm && (
         <Button asChild variant="outline" className="min-h-12 border border-border-strong px-6">
           <a href="https://instagram.com/trntyhq" target="_blank" rel="noopener noreferrer">DM SUMMIT on @trntyhq</a>

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { LogSaleSheet } from '@/components/sales/LogSaleSheet';
 import { cn } from '@/lib/utils';
 import { useAppearanceSync } from '@/hooks/useAppearance';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 /** Doors mode content. Everything here comes from the playbook and script cards. */
 interface Entry {
@@ -160,7 +161,7 @@ export default function DoorsPage() {
     ]);
 
     const entries = (pb?.data as Entry[]) || [];
-    const scripts = (sc?.data as ScriptRow[]) || [];
+    const scripts = ((sc?.data as ScriptRow[]) || []).filter((r) => !isHiddenScript((r as { id?: string }).id));
     const raw = (settings?.data as { value?: unknown } | null)?.value;
     const bugSheet = typeof raw === 'string' && raw.trim() ? raw : null;
     // An empty fetch (offline, or a dropped request) must not wipe the cache.

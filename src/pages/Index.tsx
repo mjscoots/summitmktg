@@ -130,7 +130,6 @@ const Index = () => {
               <Button asChild className="cover-first-apply mt-5 min-w-36 px-8">
                 <Link to="/apply/rookie">Request a seat <ArrowRight aria-hidden="true" /></Link>
               </Button>
-              <a href="https://calendly.com/mathewjoyce/interviews" target="_blank" rel="noopener noreferrer" className="public-link mx-auto flex min-h-11 w-fit items-center text-sm">Book a time</a>
               <p className="text-sm text-text-secondary">Starts run May through June. Late-May college starts welcome.</p>
               <div className="cover-first-links mt-2 flex items-center justify-center gap-5">
                 <Link to="/recruiting" className="public-link inline-flex min-h-11 items-center text-sm">See the role</Link>

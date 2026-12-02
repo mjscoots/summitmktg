@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { isAdminOrAbove } from '@/lib/roles';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 interface DrillState {
   id: string;
@@ -46,7 +47,7 @@ export function DailyDrill() {
       return;
     }
     const payload = (data as unknown as DrillPayload) || { total: 0, drill: null };
-    setDrill(payload.drill?.id ? payload.drill : null);
+    setDrill(payload.drill?.id && !isHiddenDrill(payload.drill.id) ? payload.drill : null);
     setCompleted(!!payload.completed);
     setResponse(payload.my_response || '');
     setShowModel(!!payload.completed);

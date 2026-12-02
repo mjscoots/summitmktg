@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PitchRecordingModal } from '@/components/training/PitchRecordingModal';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 interface Module {
   id: string;
@@ -132,6 +133,10 @@ export default function TrainingCoursePage() {
           console.error('Error fetching modules:', modulesError);
           return;
         }
+        // #1240: hide post-Feb training text that is not Mathew's original (rows kept).
+        (modulesData || []).forEach((m: any) => {
+          m.training_lessons = (m.training_lessons || []).filter((l: any) => !isHiddenLesson(l.id));
+        });
 
         // Collect all lesson IDs and batch-fetch progress in one query
         const allLessonIds = (modulesData || []).flatMap(

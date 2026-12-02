@@ -52,7 +52,7 @@ export default function TicketPage() {
   useEffect(() => {
     setPageMeta({
       title: "You've been scouted | Summit Trinity",
-      description: "You've been scouted by Summit Trinity. Leave your details and a manager will call you. Or book a time.",
+      description: "You've been scouted by Summit Trinity. Leave your details and a manager will call you.",
       path: '/ticket',
     });
     (async () => {
@@ -203,7 +203,7 @@ export default function TicketPage() {
             <h1 className="text-[30px] font-black tracking-tight mb-3" style={{ color: '#F5F5F5' }}>
               You're in.
             </h1>
-            <p className="text-[14px] text-white/55 mb-9">A manager will call you. If you want to talk sooner, book a time or DM SUMMIT on @trntyhq.</p>
+            <p className="text-[14px] text-white/55 mb-9">A manager will call you. If you want to talk sooner, DM SUMMIT on @trntyhq.</p>
 
             <a
                 href="https://instagram.com/trntyhq"
@@ -217,7 +217,7 @@ export default function TicketPage() {
                 <ArrowRight className="w-4 h-4" />
               </a>
 
-            {/^https?:\/\//i.test(calendly ?? '') && (
+            {false && /^https?:\/\//i.test(calendly ?? '') && (
               <a
                 href={calendly as string}
                 onClick={() => { void trackPublicMeta('SchedulingClick'); }}

@@ -20,6 +20,7 @@ import { useLessonPitchStatus } from '@/hooks/usePitchApprovals';
 import { PitchApprovalCard } from '@/components/training/PitchApprovalCard';
 import { PitchRecordingModal } from '@/components/training/PitchRecordingModal';
 import { sanitizeUrl } from '@/lib/sanitizeUrl';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 interface Lesson {
   id: string;
@@ -183,7 +184,7 @@ export default function LessonPage() {
           .eq('is_active', true)
           .maybeSingle();
 
-        if (lessonError || !lessonData) {
+        if (lessonError || !lessonData || isHiddenLesson(lessonData.id)) {
           console.error('Lesson not found:', lessonId, lessonError);
           navigate(`/app/training/${courseSlug}`);
           return;
@@ -233,7 +234,7 @@ export default function LessonPage() {
         }
 
         if (siblingsResult.data) {
-          setSiblingLessons(siblingsResult.data);
+          setSiblingLessons(siblingsResult.data.filter((l) => !isHiddenLesson(l.id)));
         }
 
         if (progressResult.data?.completed_at) {

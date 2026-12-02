@@ -409,7 +409,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                   className={inputBase}
                 />
               )}
-              {schedulingUrl && (
+              {false && schedulingUrl && (
                 <button type="button" disabled={submitting} className={primaryBase} onClick={() => { void trackPublicMeta('SchedulingClick'); void submit(true); }}>
                   {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
                   Set up a call first

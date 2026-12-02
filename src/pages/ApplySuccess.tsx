@@ -38,7 +38,7 @@ const ApplySuccess = () => {
   useEffect(() => {
     setPageMeta({
       title: "Request received | Summit Trinity",
-      description: "We got your request. Someone from the Summit Trinity team will reach out. You can also book a time or DM SUMMIT on @trntyhq.",
+      description: "We got your request. Someone from the Summit Trinity team will reach out. You can also DM SUMMIT on @trntyhq.",
       path: "/apply/success",
     });
   }, []);
@@ -109,7 +109,7 @@ const ApplySuccess = () => {
             </a>
           </>
         )}
-        {!loadingCall && schedulingUrl && /^https?:\/\//i.test(schedulingUrl) && (
+        {false && !loadingCall && schedulingUrl && /^https?:\/\//i.test(schedulingUrl) && (
           <a
             href={schedulingUrl}
             target="_blank"

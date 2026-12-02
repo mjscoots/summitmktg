@@ -231,24 +231,16 @@ function LazyFallback() {
              <Route path="/apply/veteran" element={<VetApplication />} />
              <Route path="/apply/success" element={<ApplySuccess />} />
               <Route path="/login" element={<AuthPage />} />
-              <Route path="/portal" element={<ProtectedRoute skipAppGates><PortalLayout /></ProtectedRoute>}>
-                <Route index element={<PortalHome />} />
-                <Route path="training" element={<PortalTraining />} />
-                <Route path="training/outline" element={<PortalDoc doc="outline" />} />
-                <Route path="training/script" element={<PortalDoc doc="script" />} />
-                <Route path="training/onboarding" element={<PortalDoc doc="onboarding" />} />
-                <Route path="training/sales-outline" element={<PortalDoc doc="sales" />} />
-                <Route path="training/one-on-one" element={<PortalDoc doc="oneonone" />} />
-                <Route path="training/cold-leads" element={<PortalDoc doc="coldleads" />} />
-                <Route path="training/library" element={<PortalLibrary />} />
-                <Route path="one-on-ones" element={<PortalOneOnOnes />} />
-                <Route path="one-on-ones/rep" element={<PortalOneOnOne kind="rep" />} />
-                <Route path="one-on-ones/pillar" element={<PortalOneOnOne kind="pillar" />} />
-                <Route path="forms" element={<PortalForms />} />
-                <Route path="claim-leads" element={<PortalClaimLeads />} />
-                <Route path="resources" element={<PortalResources />} />
-                <Route path="calendar" element={<PortalCalendar />} />
-              </Route>
+              {/* #1240: the Nov 2026 portal is hidden (files kept). Its links open the full app. */}
+              <Route path="/portal" element={<Navigate to="/app" replace />} />
+              <Route path="/portal/training/*" element={<Navigate to="/app/training" replace />} />
+              <Route path="/portal/training" element={<Navigate to="/app/training" replace />} />
+              <Route path="/portal/one-on-ones/*" element={<Navigate to="/app/weekly-one-on-ones" replace />} />
+              <Route path="/portal/forms" element={<Navigate to="/app/forms" replace />} />
+              <Route path="/portal/claim-leads" element={<Navigate to="/app/recruits" replace />} />
+              <Route path="/portal/resources" element={<Navigate to="/app/links" replace />} />
+              <Route path="/portal/calendar" element={<Navigate to="/app/calendar" replace />} />
+              <Route path="/portal/*" element={<Navigate to="/app" replace />} />
               <Route path="/pending-approval" element={<PendingApproval />} />
               {/* Redirect any signup attempts to login */}
               <Route path="/signup" element={<Navigate to="/login" replace />} />

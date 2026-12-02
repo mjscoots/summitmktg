@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 interface ScriptRow {
   id: string;
@@ -36,7 +37,7 @@ export default function ReSignScriptsSheet({
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) toast.error('Could not load scripts');
-        setRows((data as ScriptRow[]) || []);
+        setRows(((data as ScriptRow[]) || []).filter((r) => !isHiddenScript(r.id)));
         setLoading(false);
       });
     return () => {
