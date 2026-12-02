@@ -85,3 +85,6 @@ verify_jwt = false
 
 [functions.push-config]
 verify_jwt = false
+
+[functions.invite-signed-rep]
+verify_jwt = false

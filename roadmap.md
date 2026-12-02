@@ -6,7 +6,7 @@
 - [x] Make profile setup optional, add one home-only welcome/setup/tour flow and owner settings
 - [x] Expose reps' own attributed leads, replace portal leaderboard with shared resources and clean visible technical wording
 - [x] Review code and verify protected cover hashes without tests, app interaction, SQL or publishing; automatic build passed
-- [ ] Invite function blocked: creating the requested function file automatically deploys it, contrary to the no-deploy rule
+- [x] Add the owner-approved roster invite function and deployment setting without invoking it or setting its secret
 
 ## Exact manager interview checklists
 - [x] Archive all three existing pages unchanged and retain manager-only legacy routes

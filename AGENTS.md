@@ -13,3 +13,4 @@ ProfileCompletionGate is a pass-through; optional welcome, GuidedSetup and the c
 Roster-invited approval bypass reads only session user app_metadata.roster_invited; never use editable user metadata for that bypass.
 Non-owner RecruitsPage loads only get_my_leads; shared boards and other reps' referrals remain owner-only to protect captured contacts.
 Portal resources read active shared managed_links with existing audience filtering; production tables remain on the leaderboard rather than the resource list.
+The roster invite endpoint uses a server-held shared-secret guard before any privileged lookup; absent configuration must leave invitations inactive and roles unchanged.
