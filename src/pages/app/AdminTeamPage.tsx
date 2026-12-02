@@ -114,11 +114,13 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
   const isAdmin = role === 'admin' || isOwner;
   const isSuperAdmin = isOwner || profile?.email === SUPER_ADMIN_EMAIL;
 
-  const sectionTabs = SECTION_TABS[section].filter(
+  const permittedTabs = SECTION_TABS[section].filter(
     (t) => (!t.adminOnly || isAdmin) && (!t.ownerOnly || (t.value === 'recruiting' ? isOwner : isSuperAdmin)),
   );
+  // Hidden tabs are unlinked from the tab row but still open at ?tab=<value>.
+  const sectionTabs = permittedTabs.filter((t) => !t.hidden);
   const wanted = searchParams.get('tab');
-  const activeTab = sectionTabs.some((t) => t.value === wanted)
+  const activeTab = permittedTabs.some((t) => t.value === wanted)
     ? (wanted as string)
     : sectionTabs[0]?.value ?? 'users';
 

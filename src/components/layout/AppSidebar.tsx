@@ -88,8 +88,11 @@ export function AppSidebar() {
     if (path === '/app/recruits') {
       return location.pathname.startsWith('/app/recruits') || location.pathname.startsWith('/app/recruiting');
     }
+    if (path === '/app/training/videos') {
+      return location.pathname.startsWith('/app/training/videos') || location.pathname.startsWith('/app/videos');
+    }
     if (path === '/app/training') {
-      return location.pathname.startsWith('/app/training') || location.pathname.startsWith('/app/videos');
+      return location.pathname.startsWith('/app/training') && !location.pathname.startsWith('/app/training/videos');
     }
     return location.pathname.startsWith(path);
   };

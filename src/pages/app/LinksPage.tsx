@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -12,18 +12,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, Link2, ArrowUpDown, Check, Phone, Calculator, Trash2, Edit2, Upload, Mail, DollarSign, Wrench, ClipboardList, TrendingUp, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from '@dnd-kit/sortable';
-import { SortableLinkCard } from '@/components/links/SortableLinkCard';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { StaticLinkCard } from '@/components/links/StaticLinkCard';
 import { cn } from '@/lib/utils';
-import EarningsCalculator from '@/components/EarningsCalculator';
-import VetCalculator from '@/components/VetCalculator';
 import { PageHeader } from '@/components/layout/PageHeader';
-import MyNextYearPay from '@/components/money/MyNextYearPay';
-import FiberPayScaleTile from '@/components/fiber/FiberPayScaleTile';
 import { PersonalLinksSection } from '@/components/links/PersonalLinksSection';
 
 
+
+// Heavy tabs and drag and drop load only when they are opened.
+const EarningsCalculator = lazy(() => import('@/components/EarningsCalculator'));
+const VetCalculator = lazy(() => import('@/components/VetCalculator'));
+const MyNextYearPay = lazy(() => import('@/components/money/MyNextYearPay'));
+const FiberPayScaleTile = lazy(() => import('@/components/fiber/FiberPayScaleTile'));
+const SortableLinkGroup = lazy(() => import('@/components/links/SortableLinkGroup'));
+
+const TabFallback = () => <div className="h-40 rounded-xl bg-muted/20 animate-pulse" aria-busy="true" />;
+
+/** Move one item inside a list (same result as dnd-kit's arrayMove). */
+function moveItem<T>(list: T[], from: number, to: number): T[] {
+  const next = list.slice();
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
 
 interface ManagedLink {
   id: string;
@@ -152,11 +164,6 @@ export default function LinksPage() {
   const [massUploadText, setMassUploadText] = useState('');
   const [massUploadType, setMassUploadType] = useState<'phones' | 'links'>('phones');
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
   const fetchLinks = async () => {
     const { data } = await supabase
       .from('managed_links')
@@ -188,7 +195,23 @@ export default function LinksPage() {
     setEmailsLoading(false);
   };
 
-  useEffect(() => { fetchLinks(); fetchPhones(); fetchEmails(); }, []);
+  // Only the shared links load on open. Phones and emails load when their tab
+  // (or the phone mass upload) is opened.
+  const [phonesFetched, setPhonesFetched] = useState(false);
+  const [emailsFetched, setEmailsFetched] = useState(false);
+  useEffect(() => { fetchLinks(); }, []);
+  useEffect(() => {
+    if (!phonesFetched && isAdmin && (activeTab === 'phone-numbers' || showMassUpload)) {
+      setPhonesFetched(true);
+      fetchPhones();
+    }
+  }, [phonesFetched, isAdmin, activeTab, showMassUpload]);
+  useEffect(() => {
+    if (!emailsFetched && activeTab === 'emails') {
+      setEmailsFetched(true);
+      fetchEmails();
+    }
+  }, [emailsFetched, activeTab]);
 
   // The audience saved on a link decides who sees it. Admins and owners keep
   // seeing every shared row so they can manage the list.
@@ -260,7 +283,7 @@ export default function LinksPage() {
     const newIndex = groupItems.findIndex(l => l.id === over.id);
     if (oldIndex < 0 || newIndex < 0) return;
     const slots = groupItems.map(l => l.display_order);
-    const reordered = arrayMove(groupItems, oldIndex, newIndex);
+    const reordered = moveItem(groupItems, oldIndex, newIndex);
     const nextOrder = new Map(reordered.map((l, idx) => [l.id, slots[idx]]));
     setLinks(links
       .map(l => (nextOrder.has(l.id) ? { ...l, display_order: nextOrder.get(l.id)! } : l))
@@ -645,22 +668,29 @@ export default function LinksPage() {
                     <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-2">
                       {group.name}
                     </p>
-                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => handleGroupDragEnd(group.items, e)}>
-                      <SortableContext items={group.items.map(l => l.id)} strategy={rectSortingStrategy}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {group.items.map(link => (
-                            <SortableLinkCard
-                              key={link.id}
-                              link={link}
-                              isAdmin={isAdmin}
-                              isReordering={isReordering}
-                              onEdit={openEdit}
-                              onDelete={handleDelete}
-                            />
-                          ))}
-                        </div>
-                      </SortableContext>
-                    </DndContext>
+                    {isAdmin && isReordering ? (
+                      <Suspense fallback={<TabFallback />}>
+                        <SortableLinkGroup
+                          items={group.items}
+                          isAdmin={isAdmin}
+                          onEdit={openEdit}
+                          onDelete={handleDelete}
+                          onDragEnd={(e) => handleGroupDragEnd(group.items, e)}
+                        />
+                      </Suspense>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {group.items.map(link => (
+                          <StaticLinkCard
+                            key={link.id}
+                            link={link}
+                            isAdmin={isAdmin}
+                            onEdit={openEdit}
+                            onDelete={handleDelete}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -834,12 +864,18 @@ export default function LinksPage() {
                 </button>
               </div>
             </div>
-            {calcTab === 'rookie' ? <EarningsCalculator /> : <VetCalculator />}
+            <Suspense fallback={<TabFallback />}>
+              {calcTab === 'rookie' ? <EarningsCalculator /> : <VetCalculator />}
+            </Suspense>
           </div>
         )}
 
         {/* Pay Tab */}
-        {activeTab === 'pay' && <MyNextYearPay />}
+        {activeTab === 'pay' && (
+          <Suspense fallback={<TabFallback />}>
+            <MyNextYearPay />
+          </Suspense>
+        )}
 
         {/* Tools Tab */}
         {activeTab === 'tools' && (
@@ -873,7 +909,9 @@ export default function LinksPage() {
                 <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5" />
               </button>
             ))}
-            <FiberPayScaleTile />
+            <Suspense fallback={null}>
+              <FiberPayScaleTile />
+            </Suspense>
           </div>
         )}
 

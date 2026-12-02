@@ -214,7 +214,7 @@ export default function Interview2Page() {
           {/* Work schedule confirmation */}
           <div>
             <p className="text-sm font-medium text-foreground">Work schedule confirmation</p>
-            <FieldHint>Make reference to their goal from two questions before: "That is a big goal & it's very hard work to be successful in this job." Then Ask: A) What is your understanding of the daily work schedule? B) Do you have any problems working these long hours? Let them know typical season is May 1st through August 31st.</FieldHint>
+            <FieldHint>Make reference to their goal from two questions before: "That is a big goal & it's very hard work to be successful in this job." Then Ask: A) What is your understanding of the daily work schedule? B) Do you have any problems working these long hours? Let them know starts run May through June, late-May college starts are welcome, and the season runs through August 31st.</FieldHint>
             <ChecklistItem checked={formData.workScheduleDone} onChange={() => handleChange('workScheduleDone', !formData.workScheduleDone)} label="Done" />
           </div>
 

@@ -9,6 +9,8 @@ export interface AdminTabDef {
   label: string;
   adminOnly?: boolean;
   ownerOnly?: boolean;
+  /** Unlinked from the tab row. Still opens at ?tab=<value>. */
+  hidden?: boolean;
 }
 
 export const ADMIN_SECTIONS: { key: AdminSection; label: string; path: string; blurb: string }[] = [
@@ -62,7 +64,7 @@ export const SECTION_TABS: Record<AdminSection, AdminTabDef[]> = {
 
   money: [
     { value: 'money', label: 'Ladders and production', adminOnly: true },
-    { value: 'stackchanges', label: 'Stack changes', adminOnly: true },
+    { value: 'stackchanges', label: 'Stack changes', adminOnly: true, hidden: true },
   ],
 
   content: [
@@ -75,9 +77,9 @@ export const SECTION_TABS: Record<AdminSection, AdminTabDef[]> = {
   ],
   settings: [
     { value: 'season', label: 'Season' },
-    { value: 'industries', label: 'Industries' },
-    // Fiber hub tab unlinked from admin nav; /admin/settings?tab=fiberhub still works.
-    { value: 'themes', label: 'Themes' },
+    { value: 'industries', label: 'Industries', hidden: true },
+    { value: 'fiberhub', label: 'Fiber hub', adminOnly: true, hidden: true },
+    { value: 'themes', label: 'Themes', hidden: true },
     { value: 'audit', label: 'Audit log' },
     { value: 'export', label: 'Exports', adminOnly: true },
     { value: 'system', label: 'System', ownerOnly: true },

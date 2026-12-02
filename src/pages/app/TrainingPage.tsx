@@ -36,9 +36,9 @@ export default function TrainingPage() {
   // Only staff or the workspace president can start a workspace's training.
   const canBuildModules = role === 'admin' || role === 'owner' || isPresidentOfActive;
   const tools = [
+    { label: 'Video library', path: '/app/training/videos', icon: Play },
     { label: 'Scripts', path: '/app/scripts', icon: FileText },
     { label: 'Resources', path: '/app/links', icon: Link2 },
-    { label: 'Video library', path: '/app/training/videos', icon: Play },
     { label: 'Ask Trinity', path: '/app/ask', icon: Sparkles },
     ...(activeVertical === 'Pest' ? [{ label: 'Estimate earnings', path: '/app/estimate-earnings', icon: DollarSign }] : []),
     ...(isManager ? [{ label: 'Manager videos', path: '/app/training/manager-videos', icon: Play }] : []),

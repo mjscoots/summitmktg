@@ -230,7 +230,15 @@ const ALL: Record<string, NavDest> = {
   logistics: { key: 'logistics', label: 'Rep logistics', path: '/app/logistics', icon: ClipboardList, minTier: 'manager' },
   command: { key: 'command', label: 'Command center', path: '/command', icon: Shield, minTier: 'admin' },
 
-  videos: { key: 'videos', label: 'Video library', path: '/app/training/videos', icon: Video },
+  videos: { key: 'videos', label: 'Videos', path: '/app/training/videos', icon: Video, purpose: 'Watch the training videos by topic.' },
+  interviews: {
+    key: 'interviews',
+    label: 'Interviews',
+    path: '/app/forms',
+    icon: FileText,
+    minTier: 'manager',
+    purpose: 'Interview 1, 2 and 3 forms, plus one on ones.',
+  },
   managerVideos: {
     key: 'managerVideos',
     label: 'Manager videos',
@@ -279,14 +287,14 @@ export function moreGroups(
       ? ['leaderboard', 'installs', 'stacks']
       : w === 'life'
         ? ['pipeline', 'leaderboard']
-        : ['leaderboard', 'doors'];
+        : ['videos', 'leaderboard', 'doors'];
 
   const manageKeys =
     w === 'fiber'
       ? ['team', 'leads', 'forms', 'recruits', 'admin']
       : w === 'life'
         ? ['team', 'forms', 'recruits', 'admin']
-        : ['team', 'leads', 'approvals', 'forms', 'recruits', 'admin'];
+        : ['interviews', 'team', 'leads', 'approvals', 'recruits', 'admin'];
 
   const groups: NavGroup[] = [
     { title: 'Your work', items: workspaceKeys.map((k) => ALL[k]) },
@@ -310,7 +318,7 @@ function ws(vertical: string | null | undefined): Workspace {
 
 /** The main group per workspace: every surface shows the same set. */
 const MAIN_KEYS: Record<Workspace, string[]> = {
-  pest: ['home', 'learn', 'chat', 'money', 'events', 'leaderboard'],
+  pest: ['home', 'learn', 'videos', 'chat', 'money', 'events', 'leaderboard'],
   // Fiber Learn only appears once the Fiber training has published content.
   fiber: ['home', 'chat', 'money', 'events', 'board'],
   life: ['home', 'pipeline', 'chat', 'learn', 'money', 'events'],
@@ -318,7 +326,7 @@ const MAIN_KEYS: Record<Workspace, string[]> = {
 
 /** The Manage group per workspace. */
 const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
-  pest: ['team', 'leads', 'approvals'],
+  pest: ['interviews', 'team', 'leads', 'approvals'],
   fiber: ['team', 'leads'],
   life: ['team'],
 };
