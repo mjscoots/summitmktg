@@ -15,6 +15,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -123,11 +124,11 @@ export default function RecruitsPage() {
 
 
   const load = useCallback(async () => {
-    if (!user || !isOwner) { setBoard([]); setMine([]); setReferrals([]); setLoading(false); return; }
+    if (!user) { setBoard([]); setMine([]); setReferrals([]); setLoading(false); return; }
     const [boardRes, mineRes, refRes] = await Promise.all([
-      (supabase as any).rpc('get_lead_board'),
+      isOwner ? (supabase as any).rpc('get_lead_board') : Promise.resolve({ data: [] }),
       (supabase as any).rpc('get_my_leads'),
-      isManagerRole ? (supabase as any).rpc('get_referral_leads') : Promise.resolve({ data: [] }),
+      isOwner && isManagerRole ? (supabase as any).rpc('get_referral_leads') : Promise.resolve({ data: [] }),
     ]);
     setBoard((boardRes.data as BoardLead[]) || []);
     setReferrals((refRes.data as ReferralLead[]) || []);
@@ -614,7 +615,27 @@ export default function RecruitsPage() {
             signedCount={winMoment?.signedCount ?? null}
             onDismiss={() => setWinMoment(null)}
           />
-          </> : isManagerRole ? <ResignBoard isAdmin={role === 'admin'} /> : null}
+          </> : <>
+            <section className="mb-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="text-lg font-semibold">From your link</h1>
+                <Button variant="ghost" size="icon" className="min-h-11 min-w-11" onClick={() => void load()} aria-label="Refresh leads" title="Refresh leads"><RefreshCw className="h-4 w-4" /></Button>
+              </div>
+              {loading ? <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading leads" /> : mine.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No leads from your link yet.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {mine.map(lead => <li key={lead.id} className="space-y-2 rounded-lg border border-border bg-card p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{lead.first_name}</h2><span className="text-sm text-muted-foreground">{lead.status}</span></div>
+                    {lead.city && <p className="text-sm text-muted-foreground">{lead.city}</p>}
+                    {lead.interest_reason && <p className="text-sm text-muted-foreground">{lead.interest_reason}</p>}
+                    {lead.phone && <a className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline" href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}><Phone className="h-4 w-4" />{lead.phone}</a>}
+                  </li>)}
+                </ul>
+              )}
+            </section>
+            {isManagerRole && <ResignBoard isAdmin={role === 'admin'} />}
+          </>}
         </main>
       </div>
     </AppLayout>

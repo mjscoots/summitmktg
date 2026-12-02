@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { PROOF_FIELDS } from '@/components/recruiting/RecruitingProof';
 import AdminRecruitingContent from '@/components/admin/AdminRecruitingContent';
 import AdminSourcePanel from '@/components/admin/AdminSourcePanel';
+import { OnboardingSettings } from '@/components/onboarding/OnboardingSettings';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -527,6 +528,7 @@ export default function AdminRecruitingTab({ reps }: { reps: RepOption[] }) {
         </div>
       </div>
 
+      <OnboardingSettings />
       <AdminRecruitingContent />
     </div>
   );

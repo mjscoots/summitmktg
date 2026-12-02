@@ -15,7 +15,7 @@ export type FormSection = {
   layout?: 'pairs' | 'counts';
 };
 
-export const ONE_ON_ONE_NOTICE = "These forms are not saved to TRNTY yet. They save on this device only. Copy or print before you close. Saving to the team log needs Mathew's yes.";
+export const ONE_ON_ONE_NOTICE = "These forms are not saved to TRNTY yet. They save on this device only. Copy or print before you close.";
 export const ONE_ON_ONE_BOOKING = 'https://calendly.com/mathewjoyce/interviews';
 export const STORAGE_KEYS = { rep: 'trnty.1on1.rep.v1', pillar: 'trnty.1on1.pillar.v1' } as const;
 export const PILLARS = ['Gabe Brugellis (Bru)', 'Mathew Rubino (Bino)', 'Liam Gardner', 'Colton Joyce', 'Salvatore Viviano (Sal)'] as const;

@@ -13,7 +13,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { lazyRoute, isChunkLoadError, recoverFromStaleBuild, clearChunkRetryLatch } from "@/lib/lazyRoute";
 import RootOverlays from "@/components/layout/RootOverlays";
 import { PublicHeader } from "@/components/recruiting/PublicHeader";
-import Index from "./pages/Index";
+import RootRoute from "@/components/RootRoute";
 
 /** Adds the orange accent on every path except the cover ("/"). */
 function ThemeOrangeScope() {
@@ -49,6 +49,7 @@ const ApplyChooser = lazyRoute(() => import("./pages/ApplyChooser"));
 const ApplySuccess = lazyRoute(() => import("./pages/ApplySuccess"));
 const PendingApproval = lazyRoute(() => import("./pages/app/PendingApproval"));
 const ResetPasswordPage = lazyRoute(() => import("./pages/app/ResetPasswordPage"));
+const AgreementPage = lazyRoute(() => import("./pages/app/AgreementPage"));
 
 const PortalLayout = lazyRoute(() => import("./components/portal/PortalLayout"));
 const PortalHome = lazyRoute(() => import("./pages/portal/PortalHome"));
@@ -211,7 +212,7 @@ function LazyFallback() {
            <WorkspaceProvider>
            <Routes>
              {/* ========== PUBLIC ROUTES ========== */}
-             <Route path="/" element={<Index />} />
+             <Route path="/" element={<RootRoute />} />
              <Route path="/recruiting" element={<Recruiting />} />
              {/* Public Golden Ticket lead capture (QR / no login) */}
              <Route path="/ticket" element={<TicketPage />} />
@@ -298,6 +299,11 @@ function LazyFallback() {
               {/* ========== APP - PROTECTED ROUTES ========== */}
 
               {/* Main Dashboard */}
+              <Route path="/app/agreement" element={
+                <ProtectedRoute skipAppGates>
+                  <AgreementPage />
+                </ProtectedRoute>
+              } />
               <Route path="/app" element={
                 <ProtectedRoute>
                     <DashboardPage />

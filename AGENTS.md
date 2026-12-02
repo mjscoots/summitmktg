@@ -7,3 +7,9 @@ Portal weekly 1:1s use a shared field schema and device-only storage, with print
 Portal documents are bundled raw and manager-only entries are gated in PortalDoc; this preserves attached source copy and prevents direct-route access from bypassing navigation visibility.
 Sanitize bundled portal documents at the PortalDoc rendering boundary and share display-name replacement with the library; internal notes stay hidden without altering source files, link destinations, or access gates.
 Manager interview checklists parse bundled Markdown locally and keep answers only in React memory; unchanged legacy pages remain on unlinked manager-only routes to preserve prior workflows.
+The root route eagerly renders the untouched cover and redirects only hydrated, non-archived, non-rejected signed-in profiles without a ref parameter; referral visits must retain the public cover.
+Active paperwork and own acceptance reads are cached in memory per sign-in and refreshed across gate consumers; use the existing tables without seeding text or altering database policies.
+ProfileCompletionGate is a pass-through; optional welcome, GuidedSetup and the controlled GuidedTour mount only on DashboardPage, with one permanent completion flag to prevent competing first-open flows.
+Roster-invited approval bypass reads only session user app_metadata.roster_invited; never use editable user metadata for that bypass.
+Non-owner RecruitsPage loads only get_my_leads; shared boards and other reps' referrals remain owner-only to protect captured contacts.
+Portal resources read active shared managed_links with existing audience filtering; production tables remain on the leaderboard rather than the resource list.

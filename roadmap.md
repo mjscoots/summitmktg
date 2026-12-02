@@ -1,5 +1,13 @@
 # Roadmap
 
+## Rep access, paperwork and optional home onboarding
+- [x] Update password links, signed-in root redirect and roster-invited approval handling
+- [x] Add session-cached paperwork gate and acceptance page using existing tables only
+- [x] Make profile setup optional, add one home-only welcome/setup/tour flow and owner settings
+- [x] Expose reps' own attributed leads, replace portal leaderboard with shared resources and clean visible technical wording
+- [x] Review code and verify protected cover hashes without tests, app interaction, SQL or publishing; automatic build passed
+- [ ] Invite function blocked: creating the requested function file automatically deploys it, contrary to the no-deploy rule
+
 ## Exact manager interview checklists
 - [x] Archive all three existing pages unchanged and retain manager-only legacy routes
 - [x] Bundle the exact attachments and render all fields with memory-only answers, copy, clear and print

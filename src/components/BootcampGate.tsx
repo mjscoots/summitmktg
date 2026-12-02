@@ -6,6 +6,7 @@ import { ProfileCompletionGate } from '@/components/ProfileCompletionGate';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useRecruitGate } from '@/hooks/useRecruitGate';
+import { useAgreementGate } from '@/hooks/useAgreementGate';
 
 interface BootcampGateProps {
   children: ReactNode;
@@ -16,15 +17,17 @@ interface BootcampGateProps {
  * 1. Rejected users get signed out immediately
  * 2. Summer Checklist completion for rookies
  * 3. Admin approval AFTER checklist completion
- * 4. Profile completion for all users
+ * 4. Active paperwork acceptance for reps
  * Managers/admins bypass checklist and approval automatically.
  */
 export function BootcampGate({ children }: BootcampGateProps) {
   const { isLocked, isLoading, isBypassed } = useBootcamp();
-  const { profile, signOut, isLoading: authLoading, role, refreshProfile } = useAuth();
+  const { profile, session, signOut, isLoading: authLoading, role, refreshProfile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const recruitGate = useRecruitGate();
+  const agreementGate = useAgreementGate();
+  const rosterInvited = session?.user.app_metadata?.roster_invited === true;
   const [isMarkingApprovalRequired, setIsMarkingApprovalRequired] = useState(false);
   const approvalInitAttemptedRef = useRef(false);
 
@@ -40,7 +43,7 @@ export function BootcampGate({ children }: BootcampGateProps) {
   // Imported placeholder reps use approved = null until they actually log in.
   // On first rookie session, switch to approved = false so normal approval flow applies.
   useEffect(() => {
-    if (isLoading || authLoading || !profile || role !== 'rookie' || profile.approved !== null || approvalInitAttemptedRef.current) {
+    if (isLoading || authLoading || rosterInvited || !profile || role !== 'rookie' || profile.approved !== null || approvalInitAttemptedRef.current) {
       return;
     }
 
@@ -71,7 +74,7 @@ export function BootcampGate({ children }: BootcampGateProps) {
     return () => {
       cancelled = true;
     };
-  }, [isLoading, authLoading, profile, role, refreshProfile]);
+  }, [isLoading, authLoading, rosterInvited, profile, role, refreshProfile]);
 
   // Don't gate Summer Checklist routes themselves
   if (location.pathname.startsWith('/bootcamp') || location.pathname.startsWith('/summer-checklist')) {
@@ -97,11 +100,15 @@ export function BootcampGate({ children }: BootcampGateProps) {
   }
 
   // Require admin approval (only for rookies)
-  if (role === 'rookie' && !isBypassed && profile && profile.approved === false) {
+  if (role === 'rookie' && !isBypassed && !rosterInvited && profile && profile.approved === false) {
     return <Navigate to="/pending-approval" replace />;
   }
 
-  // After approval, enforce profile completion
+  if (agreementGate.required && location.pathname !== '/app/agreement') {
+    return <Navigate to="/app/agreement" replace />;
+  }
+
+  // Optional setup never blocks an app page, including while paperwork loads.
   return <ProfileCompletionGate>{children}</ProfileCompletionGate>;
 }
 

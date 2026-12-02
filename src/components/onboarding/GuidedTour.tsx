@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { X, ChevronRight, ChevronLeft, Mountain } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, ChevronLeft, Mountain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { ShareMyLinkBar } from '@/components/recruiting/MyRefCodeCard';
 
 interface TourStep {
   target: string; // CSS selector
@@ -37,105 +38,71 @@ const TOUR_STEPS: TourStep[] = [
     description: 'Team chat. Ask questions here and keep up with the group.',
     position: 'right',
   },
+  {
+    target: '',
+    title: 'Training videos',
+    description: 'Every training video lives here. Start with the first one.',
+    position: 'right',
+  },
+  {
+    target: '',
+    title: 'Your lead link',
+    description: 'Share this link. Anyone who applies from it comes straight to you.',
+    position: 'right',
+  },
 ];
 
-export function GuidedTour() {
-  const { user } = useAuth();
+export function GuidedTour({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
-  const [show, setShow] = useState(false);
-  const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
-
-  // Check if user needs the tour
-  useEffect(() => {
-    if (!user) return;
-    const checkTour = async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('tour_completed')
-        .eq('user_id', user.id)
-        .single();
-      if (data && !(data as any).tour_completed) {
-        setShow(true);
-      }
-    };
-    checkTour();
-  }, [user]);
+  const card = useRef<HTMLDivElement>(null);
+  const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>();
 
   const positionTooltip = useCallback(() => {
     const currentStep = TOUR_STEPS[step];
-    if (!currentStep) return;
-    const el = document.querySelector(currentStep.target);
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    const pos = currentStep.position;
-    const gap = 12;
-
-    let style: React.CSSProperties = { position: 'fixed', zIndex: 9999 };
-
-    if (pos === 'right') {
-      style.top = rect.top + rect.height / 2;
-      style.left = rect.right + gap;
-      style.transform = 'translateY(-50%)';
-    } else if (pos === 'bottom') {
-      style.top = rect.bottom + gap;
-      style.left = rect.left + rect.width / 2;
-      style.transform = 'translateX(-50%)';
-    } else if (pos === 'left') {
-      style.top = rect.top + rect.height / 2;
-      style.right = window.innerWidth - rect.left + gap;
-      style.transform = 'translateY(-50%)';
-    } else {
-      style.bottom = window.innerHeight - rect.top + gap;
-      style.left = rect.left + rect.width / 2;
-      style.transform = 'translateX(-50%)';
+    const el = currentStep?.target ? document.querySelector<HTMLElement>(currentStep.target) : null;
+    const rect = el?.getBoundingClientRect();
+    const width = card.current?.offsetWidth ?? Math.min(384, window.innerWidth - 32);
+    const height = card.current?.offsetHeight ?? 300;
+    if (!rect || rect.width === 0 || rect.height === 0 || rect.top < 0 || rect.bottom > window.innerHeight || rect.left < 0 || rect.right + 12 + width > window.innerWidth - 16) {
+      setTooltipStyle(undefined);
+      return;
     }
-
-    setTooltipStyle(style);
+    setTooltipStyle({
+      left: rect.right + 12,
+      top: Math.max(16, Math.min(rect.top + rect.height / 2 - height / 2, window.innerHeight - height - 16)),
+      transform: 'none',
+    });
   }, [step]);
 
   useEffect(() => {
-    if (!show) return;
     positionTooltip();
+    const frame = requestAnimationFrame(positionTooltip);
     window.addEventListener('resize', positionTooltip);
-    return () => window.removeEventListener('resize', positionTooltip);
-  }, [show, step, positionTooltip]);
-
-  // Highlight the target element
-  useEffect(() => {
-    if (!show) return;
-    const currentStep = TOUR_STEPS[step];
-    if (!currentStep) return;
-    const el = document.querySelector(currentStep.target) as HTMLElement;
-    if (!el) return;
-
-    el.style.position = 'relative';
-    el.style.zIndex = '9998';
-    el.style.boxShadow = '0 0 0 4px hsl(var(--primary) / 0.5)';
-    el.style.borderRadius = '8px';
-    el.style.transition = 'box-shadow 0.3s ease';
-
+    window.addEventListener('scroll', positionTooltip, true);
     return () => {
-      el.style.zIndex = '';
-      el.style.boxShadow = '';
-      el.style.position = '';
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', positionTooltip);
+      window.removeEventListener('scroll', positionTooltip, true);
     };
-  }, [show, step]);
+  }, [positionTooltip]);
 
-  const completeTour = useCallback(async () => {
-    setShow(false);
-    if (!user) return;
-    await supabase
-      .from('profiles')
-      .update({ tour_completed: true } as any)
-      .eq('user_id', user.id);
-  }, [user]);
+  useEffect(() => {
+    const currentStep = TOUR_STEPS[step];
+    const el = currentStep?.target ? document.querySelector<HTMLElement>(currentStep.target) : null;
+    if (!el) return;
+    const classes = ['ring-4', 'ring-primary/50'];
+    const added = classes.filter(name => !el.classList.contains(name));
+    el.classList.add(...added);
+    return () => {
+      el.classList.remove(...added);
+    };
+  }, [step]);
 
   const next = () => {
     if (step < TOUR_STEPS.length - 1) {
       setStep(s => s + 1);
     } else {
-      completeTour();
+      onDone();
     }
   };
 
@@ -143,46 +110,31 @@ export function GuidedTour() {
     if (step > 0) setStep(s => s - 1);
   };
 
-  if (!show) return null;
-
   const currentStep = TOUR_STEPS[step];
+  if (!currentStep) return null;
 
   return (
-    <>
-      {/* Backdrop overlay */}
-      <div
-        className="fixed inset-0 bg-black/50 z-[9997] transition-opacity duration-300"
-        onClick={completeTour}
-      />
-
-      {/* Tooltip */}
-      <div
+    <Dialog open onOpenChange={open => { if (!open) onDone(); }}>
+      <DialogContent
+        ref={card}
         style={tooltipStyle}
-        className={cn(
-          'w-72 bg-card border border-border rounded-xl shadow-2xl p-4 z-[9999]',
-          'animate-in fade-in-0 slide-in-from-left-2 duration-300'
-        )}
+        className="w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto rounded-lg bg-card p-5"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between pr-6">
           <div className="flex items-center gap-2">
             <Mountain className="w-4 h-4 text-primary" />
             <span className="text-xs font-bold text-primary tracking-wide uppercase">
               Step {step + 1} of {TOUR_STEPS.length}
             </span>
           </div>
-          <button
-            onClick={completeTour}
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
-        <h3 className="text-sm font-bold text-foreground mb-1">{currentStep.title}</h3>
-        <p className="text-xs text-muted-foreground leading-relaxed mb-4">
+        <DialogTitle>{currentStep.title}</DialogTitle>
+        <DialogDescription className="leading-relaxed">
           {currentStep.description}
-        </p>
+        </DialogDescription>
+        {currentStep.title === 'Training videos' && <Button asChild variant="outline" className="min-h-11"><Link to="/app/training/videos" onClick={onDone}>Open training videos</Link></Button>}
+        {currentStep.title === 'Your lead link' && <ShareMyLinkBar />}
 
         {/* Progress dots */}
         <div className="flex items-center gap-1.5 mb-3">
@@ -197,28 +149,28 @@ export function GuidedTour() {
           ))}
         </div>
 
-        {/* Navigation */}
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
             size="sm"
             onClick={prev}
             disabled={step === 0}
-            className="text-xs gap-1 h-7 px-2"
+            className="text-xs gap-1 min-h-11 px-2"
           >
             <ChevronLeft className="w-3 h-3" />
             Back
           </Button>
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={onDone}>Skip</Button>
           <Button
             size="sm"
             onClick={next}
-            className="text-xs gap-1 h-7 px-3 font-bold"
+            className="text-xs gap-1 min-h-11 px-3 font-bold"
           >
             {step === TOUR_STEPS.length - 1 ? "Done" : 'Next'}
             {step < TOUR_STEPS.length - 1 && <ChevronRight className="w-3 h-3" />}
           </Button>
         </div>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }

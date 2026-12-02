@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { GuidedTour } from '@/components/onboarding/GuidedTour';
+import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useBootcamp } from '@/hooks/useBootcamp';
@@ -9,7 +9,6 @@ import { WorkspaceHome } from '@/components/workspace/WorkspaceHome';
 import { FiberHome } from '@/components/workspace/FiberHome';
 import { LifeHome } from '@/components/workspace/LifeHome';
 import { PestHome } from '@/components/workspace/PestHome';
-import { WelcomeFirstOpen } from '@/components/home/WelcomeFirstOpen';
 
 
 
@@ -65,7 +64,6 @@ export default function DashboardPage() {
   if (active && active.vertical !== 'Pest') {
     return (
       <AppLayout>
-        <WelcomeFirstOpen />
         {active.vertical === 'Fiber' && active.status === 'active' ? (
           <FiberHome workspace={active} />
         ) : active.vertical === 'Life' ? (
@@ -73,6 +71,7 @@ export default function DashboardPage() {
         ) : (
           <WorkspaceHome workspace={active} />
         )}
+        <OnboardingFlow />
       </AppLayout>
     );
   }
@@ -85,9 +84,8 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
-      <WelcomeFirstOpen />
       <PestHome />
-      <GuidedTour />
+      <OnboardingFlow />
     </AppLayout>
   );
 
