@@ -1,5 +1,7 @@
-const INTERNAL_START = /^(?:Source:|Gap:|Flag:|Facilitator notes\b|Handout:)/i;
+const INTERNAL_START = /^(?:Source:|Gap:|Flag:|Facilitator notes\b|Handout:|Rules followed from the outline:)/i;
 const INTERNAL_SENTENCE = /\b(?:Chief|Counsel)\b|\bfor Voice\b|\bVoice (?:pass|writes)\b/;
+// Writer notes only. Case sensitive on purpose: the spoken line "That number is unsourced." stays visible.
+const INTERNAL_MARKER = /remains UNSOURCED|UNSOURCED - needs/;
 
 export function portalDisplayName(text: string): string {
   return text.replace(/Scoots's/gi, "Mathew's").replace(/Scoots/gi, 'Mathew');
@@ -63,7 +65,7 @@ export function sanitizePortalDoc(source: string): string {
     const paragraph = !inFence && !/^\s*(?:>|[-*]\s|\d+\.\s)/.test(line);
     const firstNotice = paragraph && firstParagraph && /^(?:DRAFT|Public-safe)\b/i.test(text);
     if (paragraph) firstParagraph = false;
-    if (firstNotice || INTERNAL_START.test(text.replace(/^\*\*|^`/, '')) || text.includes('/workspace/')) continue;
+    if (firstNotice || INTERNAL_START.test(text.replace(/^\*\*|^`/, '')) || text.includes('/workspace/') || INTERNAL_MARKER.test(text)) continue;
     const cleaned = cleanText(text);
     if (cleaned.trim()) output.push(prefix + cleaned);
   }
