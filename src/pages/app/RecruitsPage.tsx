@@ -626,7 +626,21 @@ export default function RecruitsPage() {
               ) : (
                 <ul className="space-y-3">
                   {mine.map(lead => <li key={lead.id} className="space-y-2 rounded-lg border border-border bg-card p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{lead.first_name}</h2><span className="text-sm text-muted-foreground">{lead.status}</span></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{lead.first_name}</h2>
+                      <Select value={lead.status} onValueChange={(v) => updateLead(lead.id, v, null)}>
+                        <SelectTrigger className="min-h-11 w-full sm:w-[160px] text-[13px] bg-background/50" aria-label={`Status for ${lead.first_name}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {!MY_STATUSES.includes(lead.status as (typeof MY_STATUSES)[number]) && (
+                            <SelectItem value={lead.status} className="text-[13px]">{lead.status}</SelectItem>
+                          )}
+                          {MY_STATUSES.map((s) => (
+                            <SelectItem key={s} value={s} className="text-[13px]">{s}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     {lead.city && <p className="text-sm text-muted-foreground">{lead.city}</p>}
                     {lead.interest_reason && <p className="text-sm text-muted-foreground">{lead.interest_reason}</p>}
                     {lead.phone && <a className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline" href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}><Phone className="h-4 w-4" />{lead.phone}</a>}
