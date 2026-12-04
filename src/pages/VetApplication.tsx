@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Target, Settings } from "lucide-react";
+import { ArrowLeft, Target } from "lucide-react";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import ApplyFlow from "@/components/apply/ApplyFlow";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
@@ -18,18 +18,13 @@ const VetApplication = () => {
     });
   }, []);
 
+  // #1240: unverified "Systems for Vets" claim removed Dec 4 2026 (held for Mathew).
   const summitUpside = [
     {
       icon: Target,
       title: "Training",
       description:
         "Direct training from Mathew and the team's leaders, on the doors and in hiring.",
-    },
-    {
-      icon: Settings,
-      title: "Systems for Vets",
-      description:
-        "AI-generated neighborhoods, pre-cut and optimized for efficiency, plus full access to CRM and hiring software - all provided free to veterans on day one.",
     },
   ];
 

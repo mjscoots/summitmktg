@@ -18,7 +18,7 @@ function Ctas() {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
       <Link
-        to="/apply"
+        to="/apply/rookie"
         className={`inline-flex min-h-12 items-center justify-center rounded-xl px-6 font-bold text-[#0A0A0F] ${focusRing}`}
         style={{ backgroundColor: ORANGE }}
       >
@@ -43,7 +43,7 @@ const LANES = [
 
 const STEPS = [
   { title: "Request a seat", body: "Start on the rookie form, or the veteran form if you have sold before. You can pick a lane or say you are not sure yet." },
-  { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. The first call is 30 minutes. Want to talk sooner? DM SUMMIT on @trntyhq." },
+  { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? DM SUMMIT on @trntyhq." },
   { title: "Paperwork", body: "If you move forward, you will complete paperwork with the team before you start." },
   { title: "Training", body: "Training and support start from day one." },
 ];
@@ -128,7 +128,7 @@ const StartLanding = () => {
             ))}
           </div>
           <p className="mt-8 text-muted-foreground">
-            Not sure yet? <Link to="/apply" className={linkCls} style={{ color: ORANGE }}>Request a seat</Link> and say so, or{" "}
+            Not sure yet? <Link to="/apply/rookie" className={linkCls} style={{ color: ORANGE }}>Request a seat</Link> and say so, or{" "}
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={linkCls} style={{ color: ORANGE }}>DM SUMMIT on @trntyhq</a>{" "}
             and we will help you decide. Sold before? <Link to="/apply/veteran" className={linkCls} style={{ color: ORANGE }}>Request a veteran seat</Link>.
           </p>

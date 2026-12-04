@@ -24,7 +24,7 @@ const NotFound = () => {
             to="/apply/rookie"
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground transition-opacity hover:opacity-90"
           >
-            Apply
+            Request a seat
           </Link>
           <Link to="/recruiting" className="inline-flex min-h-11 items-center text-primary underline hover:text-primary/90">
             See the role

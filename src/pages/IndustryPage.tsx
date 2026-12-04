@@ -82,7 +82,7 @@ export default function IndustryPage() {
             to="/apply/rookie?vertical=Life"
             className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-8 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
           >
-            Apply <ArrowRight className="w-4 h-4" />
+            Request a seat <ArrowRight className="w-4 h-4" />
           </Link>
           <div className="mt-4">
             <PublicContactActions bookingUrl={bookingUrl} />
@@ -145,7 +145,7 @@ export default function IndustryPage() {
                 to={`/apply/rookie?vertical=${vertical}`}
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-8 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Apply <ArrowRight className="w-4 h-4" />
+                Request a seat <ArrowRight className="w-4 h-4" />
               </Link>
               <div className="mt-4">
                 <PublicContactActions bookingUrl={bookingUrl} />

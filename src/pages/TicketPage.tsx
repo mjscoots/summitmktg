@@ -184,7 +184,7 @@ export default function TicketPage() {
                     <Loader2 className="w-4 h-4 animate-spin" /> Claiming…
                   </span>
                 ) : (
-                  'Claim My Spot'
+                  'Request a seat'
                 )}
               </button>
               <p className="pt-1 text-center text-xs" style={{ color: '#8A8A8A' }}>

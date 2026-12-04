@@ -42,7 +42,7 @@ export function PublicHeader() {
               Sign in
             </Link>
             <Button asChild size="sm" className="min-h-10 px-4">
-              <Link to="/apply" data-header-apply>Apply</Link>
+              <Link to="/apply/rookie" data-header-apply>Request a seat</Link>
             </Button>
           </div>
         </nav>
@@ -51,7 +51,7 @@ export function PublicHeader() {
       {pathname === '/' && scrolled && (
         <div className="gold-world public-mobile-apply fixed inset-x-0 bottom-0 z-30 px-5 pt-3 sm:hidden" data-mobile-apply>
           <Button asChild className="w-full">
-            <Link to="/apply/rookie">Apply</Link>
+            <Link to="/apply/rookie">Request a seat</Link>
           </Button>
         </div>
       )}

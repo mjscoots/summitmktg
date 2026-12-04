@@ -149,6 +149,12 @@ function PestOnlyIndustryRoute() {
   return <IndustryPage />;
 }
 
+/** #1240 one door: /apply goes straight to the rookie request form, keeping ?query (ref, vertical). ApplyChooser is kept, hidden. */
+function ApplyDoorRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/apply/rookie${search}`} replace />;
+}
+
 function VideoDeepLinkRedirect() {
   const { videoId } = useParams<{ videoId: string }>();
   return <Navigate to={`/app/training/videos/${videoId ?? ''}`} replace />;
@@ -235,7 +241,7 @@ function LazyFallback() {
              <Route path="/invite/:token" element={<InvitePage />} />
              {/* The permanent pillar recruit link */}
              <Route path="/p/:token" element={<PillarJoinPage />} />
-             <Route path="/apply" element={<ApplyChooser />} />
+             <Route path="/apply" element={<ApplyDoorRedirect />} />
 
              <Route path="/apply/rookie" element={<RookieApplication />} />
              <Route path="/apply/veteran" element={<VetApplication />} />

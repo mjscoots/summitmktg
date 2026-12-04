@@ -4,7 +4,6 @@ import { ArrowRight, Mountain, Users, Trophy, CheckCircle } from "lucide-react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { RecruitingProof } from "@/components/recruiting/RecruitingProof";
 import { RecruitingContentPack } from "@/components/recruiting/RecruitingContentPack";
-import { LiveCounters } from "@/components/recruiting/LiveCounters";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
 import SummerSection from "@/components/recruiting/SummerSection";
 import { PublicContactActions, usePublicSchedulingUrl } from "@/components/recruiting/PublicContactActions";
@@ -72,20 +71,16 @@ const Recruiting = () => {
 
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="#apply"
+            <Link
+              to="/apply/rookie"
               className="btn-primary text-lg px-8 py-4"
             >
-              Start Your Application
+              Request a seat
               <ArrowRight className="w-5 h-5 ml-2" />
-            </a>
+            </Link>
           </div>
           <div className="mt-4">
             <PublicContactActions bookingUrl={bookingUrl} />
-          </div>
-
-          <div className="mt-10">
-            <LiveCounters />
           </div>
         </div>
       </section>
@@ -154,11 +149,10 @@ const Recruiting = () => {
               <Mountain className="w-6 h-6 text-primary" />
             </div>
             <h2 className="text-3xl md:text-5xl font-black text-foreground mb-4 tracking-tight">
-              Choose Your Path
+              Request a seat
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              Select the application that best matches your experience level.
-              Each path is designed to set you up for success.
+              Rookies start here. Sold a season before? Request a veteran seat.
             </p>
             <p className="text-xs text-muted-foreground max-w-xl mx-auto mt-3">
               Pest is the main season.
@@ -197,7 +191,7 @@ const Recruiting = () => {
               </ul>
               
               <div className="flex items-center text-accent font-bold uppercase tracking-wide group-hover:translate-x-1 transition-transform">
-                Apply as Rookie
+                Request a seat
                 <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -234,7 +228,7 @@ const Recruiting = () => {
               </ul>
               
               <div className="flex items-center text-primary font-bold uppercase tracking-wide group-hover:translate-x-1 transition-transform">
-                Apply as Veteran
+                Request a veteran seat
                 <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -273,13 +267,13 @@ const Recruiting = () => {
           <p className="text-muted-foreground mb-8">
             If you want a seat for summer 2027, request one. Roster closes once seats fill.
           </p>
-          <a
-            href="#apply"
+          <Link
+            to="/apply/rookie"
             className="btn-primary text-lg px-10 py-4 inline-flex items-center"
           >
-            Start Your Application
+            Request a seat
             <ArrowRight className="w-5 h-5 ml-2" />
-          </a>
+          </Link>
           <div className="mt-4">
             <PublicContactActions bookingUrl={bookingUrl} />
           </div>

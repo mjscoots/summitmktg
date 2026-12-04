@@ -63,7 +63,7 @@ export function ReferralLookup() {
             to={`/p/${encodeURIComponent(match.token)}`}
             className="public-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
           >
-            Apply with {match.name} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Request a seat with {match.name} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         ) : text.trim().length >= 3 ? (
           <Link

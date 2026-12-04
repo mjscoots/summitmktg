@@ -44,7 +44,7 @@ const RookieApplication = () => {
         <p className="px-5 pt-6 text-center text-sm text-text-secondary sm:px-0">
           Sold before?{" "}
           <Link to="/apply/veteran" className="font-semibold text-primary underline-offset-4 hover:underline">
-            Apply here
+            Request a veteran seat
           </Link>
         </p>
 
