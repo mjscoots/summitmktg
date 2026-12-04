@@ -1,7 +1,8 @@
-import { ReactNode, Suspense, lazy } from 'react';
+import { ReactNode, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccessState } from '@/hooks/useAccessState';
+import { supabase } from '@/integrations/supabase/client';
 // Pass 159 - the three gate screens render for a minority of sessions, so they
 // load on demand instead of riding in the shell every route pays for.
 const LockedOutScreen = lazy(() =>
@@ -35,8 +36,36 @@ export function ProtectedRoute({ children, requiredRole, skipAppGates = false }:
   const { isAuthenticated, isLoading, role, profile } = useAuth();
   const { state: access, loading: accessLoading } = useAccessState(isAuthenticated);
   const location = useLocation();
+  const [sessionCheckComplete, setSessionCheckComplete] = useState(false);
+  const sessionCheckStarted = useRef(false);
+
+  useEffect(() => {
+    if (isLoading || isAuthenticated || sessionCheckComplete || sessionCheckStarted.current) return;
+
+    sessionCheckStarted.current = true;
+    let active = true;
+    void supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (active && !session) setSessionCheckComplete(true);
+      })
+      .catch(() => {
+        if (active) setSessionCheckComplete(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isLoading, isAuthenticated, sessionCheckComplete]);
 
   if (isLoading || accessLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && !sessionCheckComplete) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />

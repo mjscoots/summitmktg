@@ -285,7 +285,7 @@ export function moreGroups(
       ? ['leaderboard', 'installs', 'stacks']
       : w === 'life'
         ? ['pipeline', 'leaderboard']
-        : ['videos', 'leaderboard', 'doors'];
+        : ['leaderboard', 'doors'];
 
   const manageKeys =
     w === 'fiber'
@@ -316,7 +316,7 @@ function ws(vertical: string | null | undefined): Workspace {
 
 /** The main group per workspace: every surface shows the same set. */
 const MAIN_KEYS: Record<Workspace, string[]> = {
-  pest: ['home', 'learn', 'videos', 'chat', 'events', 'leaderboard'],
+  pest: ['home', 'learn', 'chat', 'events', 'leaderboard'],
   // Fiber Learn only appears once the Fiber training has published content.
   fiber: ['home', 'chat', 'events', 'board'],
   life: ['home', 'pipeline', 'chat', 'learn', 'events'],

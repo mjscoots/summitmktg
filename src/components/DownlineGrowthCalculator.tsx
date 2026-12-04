@@ -149,7 +149,12 @@ interface Assumptions {
   vetAttrition: number;
   cancellationReduction: number;
   incentiveFee: number;
+  /** Dollars charged to you for housing (a Hawx line item), not a percent of revenue. */
   housingCost: number;
+  /** Percent of active revenue Hawx lists as past due and not yet payable. */
+  pastDue: number;
+  /** Your own Hawx rate in percent. -1 means use the bracket table. */
+  yourRate: number;
 }
 
 interface RookieRow {
@@ -182,6 +187,8 @@ interface TeamRow {
   rookieAttrition: number;
   vetAttrition: number;
   cancellation: number;
+  /** The team lead's Hawx rate in percent. -1 means use the bracket table. */
+  leadRate: number;
 }
 
 // ===================== ROW STATE HELPERS =====================
@@ -218,8 +225,14 @@ interface TeamRowState {
   rookieAttrStr: string;
   vetAttrStr: string;
   cancelStr: string;
+  leadRateStr: string;
   expanded: boolean;
 }
+
+/** Hawx pays on payable revenue less 6 percent (Nov 6 report, "Estimated Payable Revenue (6% Less)"). */
+const HAWX_PAYABLE_HAIRCUT = 0.06;
+const payableOf = (activeRevenue: number, a: { pastDue: number }) =>
+  activeRevenue * (1 - Math.min(100, Math.max(0, a.pastDue)) / 100) * (1 - HAWX_PAYABLE_HAIRCUT);
 
 // ===================== CALCULATION ENGINE =====================
 
@@ -241,8 +254,8 @@ function calcRookieRow(r: RookieRow, a: Assumptions, topDeal: number): RookieCal
   const activeRevenue = totalServiced * (1 - cancelRate / 100) * (1 - attrRate / 100);
   const rookieCommission = getRookieRate(r.avgServicedRevenue);
   const grossSpread = topDeal - rookieCommission;
-  const netSpread = Math.max(0, grossSpread - a.incentiveFee / 100 - a.housingCost / 100);
-  const earnings = activeRevenue * netSpread;
+  const netSpread = Math.max(0, grossSpread);
+  const earnings = payableOf(activeRevenue, a) * netSpread;
   return { adjustedCount, totalServiced, activeRevenue, rookieCommission, grossSpread, netSpread, earnings };
 }
 
@@ -267,8 +280,8 @@ function calcVetRow(v: VetRow, a: Assumptions, topDeal: number): VetCalcResult {
   const usedPrevSummer = prevRate > currentRate;
   const vetCommission = Math.max(currentRate, prevRate);
   const grossSpread = topDeal - vetCommission;
-  const netSpread = Math.max(0, grossSpread - a.incentiveFee / 100 - a.housingCost / 100);
-  const earnings = adjustedActiveRevenue * netSpread;
+  const netSpread = Math.max(0, grossSpread);
+  const earnings = payableOf(adjustedActiveRevenue, a) * netSpread;
   return { adjustedCount, totalActive, adjustedActiveRevenue, vetCommission, usedPrevSummer, grossSpread, netSpread, earnings };
 }
 
@@ -295,9 +308,9 @@ function calcTeamRow(t: TeamRow, topDeal: number, globalA: Assumptions): TeamCal
     teamActiveRevenue = rookieActive + vetActive;
     adjustedHeadcount = Math.round(t.numRookies * (1 - rAttr / 100)) + Math.round(t.numVets * (1 - vAttr / 100));
   }
-  const teamLeadDeal = getMktgRate(teamActiveRevenue);
+  const teamLeadDeal = t.leadRate >= 0 ? t.leadRate / 100 : getMktgRate(teamActiveRevenue);
   const overrideSpread = Math.max(0, topDeal - teamLeadDeal);
-  const earnings = teamActiveRevenue * overrideSpread;
+  const earnings = payableOf(teamActiveRevenue, globalA) * overrideSpread;
   return {
     teamActiveRevenue, teamLeadDeal, overrideSpread, earnings, adjustedHeadcount,
     revPerRep: adjustedHeadcount > 0 ? teamActiveRevenue / adjustedHeadcount : teamActiveRevenue,
@@ -309,9 +322,10 @@ function calcPersonal(p: PersonalData, a: Assumptions) {
   const activeRevenue = p.grossRevenue * (1 - a.cancellationReduction / 100);
   const currentRate = getVetRate(activeRevenue);
   const prevRate = p.previousSummerRevenue > 0 ? getVetRate(p.previousSummerRevenue) : 0;
-  const usedPrevSummer = prevRate > currentRate;
-  const commission = Math.max(currentRate, prevRate);
-  const earnings = activeRevenue * commission;
+  const usedPrevSummer = a.yourRate < 0 && prevRate > currentRate;
+  const commission = a.yourRate >= 0 ? a.yourRate / 100 : Math.max(currentRate, prevRate);
+  // Every rep pays the 2% incentive on their own payable revenue only (not on override rows).
+  const earnings = payableOf(activeRevenue, a) * Math.max(0, commission - a.incentiveFee / 100);
   return { activeRevenue, commission, earnings, usedPrevSummer };
 }
 
@@ -345,7 +359,7 @@ function calcAll(
   });
 
   const totalSystemActive = totalRookieActive + totalVetActive + totalTeamActive;
-  const topDeal = getMktgRate(totalSystemActive);
+  const topDeal = assumptions.yourRate >= 0 ? assumptions.yourRate / 100 : getMktgRate(totalSystemActive);
 
   // Step 2: recalc with real deal
   const rookieResults = rookieRows.map(r => calcRookieRow(r, assumptions, topDeal));
@@ -356,7 +370,8 @@ function calcAll(
   const totalVetEarnings = vetResults.reduce((s, r) => s + r.earnings, 0);
   const totalTeamEarnings = teamResults.reduce((s, r) => s + r.earnings, 0);
   const totalDownlineEarnings = totalRookieEarnings + totalVetEarnings + totalTeamEarnings;
-  const totalEarnings = personalResult.earnings + totalDownlineEarnings;
+  // Hawx charges housing as a dollar line item, so subtract it once from total earnings.
+  const totalEarnings = personalResult.earnings + totalDownlineEarnings - Math.max(0, assumptions.housingCost);
 
   const totalHeadcount = rookieResults.reduce((s, r) => s + r.adjustedCount, 0)
     + vetResults.reduce((s, r) => s + r.adjustedCount, 0)
@@ -419,7 +434,7 @@ function generateInsights(
     const noAttrResult = calcAll(personal, rookieRows, vetRows, teamRows, noAttr);
     const cost = noAttrResult.totalEarnings - totalEarnings;
     if (cost > 1000) {
-      insights.push({ text: `Structural attrition costs ${fmt(cost)} in projected earnings. This is largely expected — focus on controllable levers instead.`, type: 'structural', value: cost });
+      insights.push({ text: `Structural attrition costs ${fmt(cost)} in projected earnings. This is largely expected. Focus on controllable levers instead.`, type: 'structural', value: cost });
     }
   }
 
@@ -436,7 +451,7 @@ function generateInsights(
   // Team near next deal threshold
   teamResults.forEach((tr, i) => {
     const team = teamRows[i];
-    if (!team) return;
+    if (!team || team.leadRate >= 0) return;
     const nextTier = MARKETING_DEAL_TIERS.find(t => t.min > tr.teamActiveRevenue);
     if (nextTier) {
       const gap = nextTier.min - tr.teamActiveRevenue;
@@ -516,7 +531,7 @@ const nextId = () => String(++idCounter);
 export default function DownlineGrowthCalculator() {
   const [assumptions, setAssumptions] = useState<Assumptions>({
     rookieAttrition: 25, vetAttrition: 10, cancellationReduction: 25,
-    incentiveFee: 2, housingCost: 3,
+    incentiveFee: 2, housingCost: 0, pastDue: 0, yourRate: -1,
   });
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -560,6 +575,7 @@ export default function DownlineGrowthCalculator() {
     rookieAttrition: t.rookieAttrStr === '' ? -1 : (parseFloat(t.rookieAttrStr) ?? -1),
     vetAttrition: t.vetAttrStr === '' ? -1 : (parseFloat(t.vetAttrStr) ?? -1),
     cancellation: t.cancelStr === '' ? -1 : (parseFloat(t.cancelStr) ?? -1),
+    leadRate: t.leadRateStr === '' ? -1 : (parseFloat(t.leadRateStr) || 0),
   })), [teamRowStates]);
 
   const personal: PersonalData = useMemo(() => ({
@@ -609,7 +625,7 @@ export default function DownlineGrowthCalculator() {
       id: nextId(), name: `Team ${p.length + 1}`, useManualRevenue: false,
       manualActiveStr: '', numRookiesStr: '5', numVetsStr: '0',
       avgRookieServicedStr: '150,000', avgVetActiveStr: '250,000',
-      rookieAttrStr: '', vetAttrStr: '', cancelStr: '', expanded: true,
+      rookieAttrStr: '', vetAttrStr: '', cancelStr: '', leadRateStr: '', expanded: true,
     }]);
     requestAnimationFrame(() => {
       teamSectionRef.current?.querySelector('[data-last-row]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -967,6 +983,8 @@ export default function DownlineGrowthCalculator() {
                       </>
                     )}
 
+                    <PctInput small value={t.leadRateStr} onChange={v => updateTeam(t.id, 'leadRateStr', v)} label="Team lead rate" hint="Optional. Leave blank to use the bracket table." />
+
                     {tr && tr.teamActiveRevenue > 0 && (
                       <div className="p-2 rounded-lg bg-muted/10 border border-border/15 space-y-1 text-[10px] font-mono">
                         <div className="flex justify-between"><span className="text-muted-foreground">Team Active Revenue</span><span>{fmt(tr.teamActiveRevenue)}</span></div>
@@ -1003,16 +1021,20 @@ export default function DownlineGrowthCalculator() {
               <PctInput value={String(assumptions.rookieAttrition)} onChange={v => setAssumptions(a => ({ ...a, rookieAttrition: parseFloat(v) || 0 }))} label="Rookie Attrition" hint="Default fall-off rate" />
               <PctInput value={String(assumptions.vetAttrition)} onChange={v => setAssumptions(a => ({ ...a, vetAttrition: parseFloat(v) || 0 }))} label="Vet Attrition" hint="Default fall-off rate" />
               <PctInput value={String(assumptions.cancellationReduction)} onChange={v => setAssumptions(a => ({ ...a, cancellationReduction: parseFloat(v) || 0 }))} label="Cancellation Reduction" hint="Serviced → active" />
-              <PctInput value={String(assumptions.incentiveFee)} onChange={v => setAssumptions(a => ({ ...a, incentiveFee: parseFloat(v) || 0 }))} label="Incentive Fee" hint="Deducted from spread" />
-              <PctInput value={String(assumptions.housingCost)} onChange={v => setAssumptions(a => ({ ...a, housingCost: parseFloat(v) || 0 }))} label="Housing / Cost Drag" hint="Deducted from spread" />
+              <PctInput value={String(assumptions.incentiveFee)} onChange={v => setAssumptions(a => ({ ...a, incentiveFee: parseFloat(v) || 0 }))} label="Incentive Fee" hint="Taken off your own payable revenue" />
+              <PctInput value={assumptions.yourRate < 0 ? '' : String(assumptions.yourRate)} onChange={v => setAssumptions(a => ({ ...a, yourRate: v === '' ? -1 : Math.min(100, Math.max(0, parseFloat(v) || 0)) }))} label="Your rate" hint="Optional. Leave blank to use the bracket table." />
+              <PctInput value={String(assumptions.pastDue)} onChange={v => setAssumptions(a => ({ ...a, pastDue: parseFloat(v) || 0 }))} label="Past due" hint="Percent of active revenue not yet payable" />
+              <CurrencyInput value={assumptions.housingCost === 0 ? '' : fmtInput(String(assumptions.housingCost))} onChange={v => setAssumptions(a => ({ ...a, housingCost: parseNum(v) }))} label="Housing charged to you ($)" hint="Dollar total, taken off your earnings" />
             </div>
             <div className="mt-3 space-y-1 text-[10px] text-muted-foreground">
               <p><strong>Serviced Revenue</strong> = total revenue sold before cancellations</p>
               <p><strong>Active Revenue</strong> = serviced minus cancellation/service reduction</p>
+              <p><strong>Payable Revenue</strong> = active revenue, less past due, less 6%. Earnings are paid on this.</p>
               <p><strong>Marketing Deal</strong> = your top-level % based on total system active revenue</p>
               <p><strong>Commission</strong> = what the rep earns (rookie or vet scale)</p>
-              <p><strong>Override Spread</strong> = your deal minus a team lead's deal</p>
-              <p><strong>Direct Spread</strong> = your deal minus rep commission minus fees</p>
+              <p><strong>Override Spread</strong> = your rate minus the team lead's rate, paid on payable revenue</p>
+              <p><strong>Direct Spread</strong> = your rate minus the rep's commission rate</p>
+              <p><strong>Incentive</strong> = 2% of your own payable revenue</p>
             </div>
           </div>
         </CollapsibleContent>

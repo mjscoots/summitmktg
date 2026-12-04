@@ -197,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.warn('Auth loading timeout - forcing isLoading to false');
         setIsLoading(false);
       }
-    }, 4000);
+    }, 7000);
 
     // Pass 209 - a stalled profile or role fetch with a live session used to spin
     // forever. Bound it: stop loading, say so once, keep the session so a refresh

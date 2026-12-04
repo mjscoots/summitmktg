@@ -724,6 +724,10 @@ function LazyFallback() {
              {/* Notepad - redirect to Resources */}
              <Route path="/app/notepad" element={<Navigate to="/app/links" replace />} />
 
+             <Route path="/learn" element={<Navigate to="/app/training" replace />} />
+             <Route path="/videos" element={<Navigate to="/app/training/videos" replace />} />
+             <Route path="/leaderboard" element={<Navigate to="/app/leaderboard" replace />} />
+
              {/* Catch-all */}
              <Route path="*" element={<NotFound />} />
            </Routes>
