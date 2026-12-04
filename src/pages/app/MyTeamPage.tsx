@@ -103,6 +103,9 @@ export default function MyTeamPage() {
     return 'teams';
   });
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
+  // Roster view: every team starts open (Team -> Manager -> Reps); tap a header to fold it.
+  const [collapsedTeams, setCollapsedTeams] = useState<Set<string>>(new Set());
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
   const [teamFilter, setTeamFilter] = useState<string>(() => {
     try {
@@ -252,6 +255,37 @@ export default function MyTeamPage() {
       .sort((a, b) => b.repCount - a.repCount);
   }, [teams, profiles, managerIds, weekPoints]);
 
+  /** Roster groups: each team with its manager first, then reps A to Z; anyone without a team last. */
+  const rosterGroups = useMemo(() => {
+    const byManagerThenName = (a: ProfileRow, b: ProfileRow) => {
+      const am = managerIds.has(a.user_id) ? 0 : 1;
+      const bm = managerIds.has(b.user_id) ? 0 : 1;
+      if (am !== bm) return am - bm;
+      return (a.full_name || '').localeCompare(b.full_name || '');
+    };
+    const groups = teamCards.map(t => {
+      const leaderFirst = [...t.members].sort((a, b) => {
+        if (t.leader_id && a.user_id === t.leader_id) return -1;
+        if (t.leader_id && b.user_id === t.leader_id) return 1;
+        return byManagerThenName(a, b);
+      });
+      return { id: t.id, name: t.name, managerName: t.managerName, repCount: t.repCount, points: t.points, members: leaderFirst };
+    });
+    const teamIds = new Set(teams.map(t => t.id));
+    const loose = profiles.filter(p => !p.team_id || !teamIds.has(p.team_id)).sort(byManagerThenName);
+    if (loose.length > 0) {
+      groups.push({
+        id: '__unassigned',
+        name: 'No team yet',
+        managerName: null,
+        repCount: loose.length,
+        points: loose.reduce((sum, m) => sum + (weekPoints.get(m.user_id) ?? 0), 0),
+        members: loose,
+      });
+    }
+    return groups;
+  }, [teamCards, teams, profiles, managerIds, weekPoints]);
+
   const directory = useMemo(() => {
     let list = profiles;
     if (teamFilter !== 'all') list = list.filter(p => p.team_id === teamFilter);
@@ -374,9 +408,6 @@ export default function MyTeamPage() {
             }
           />
 
-          <div className="mt-4">
-            <OwedThisWeek />
-          </div>
 
           {/* View toggle */}
           <div className="mt-4 inline-flex items-center gap-0.5 p-1 rounded-xl bg-card/40 border border-white/[0.06]">
@@ -394,7 +425,7 @@ export default function MyTeamPage() {
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                {mode}
+                {mode === 'teams' ? 'Roster' : mode}
               </button>
             ))}
           </div>
@@ -407,43 +438,65 @@ export default function MyTeamPage() {
           </p>
         )}
 
+        {/* Dec 4 2026 clean-up: the manager panels sit behind one closed
+            "Manager tools" row so the roster leads. Nothing removed. */}
         {isManagerRole && (
+          <div className="mb-5">
+            <button
+              onClick={() => setToolsOpen((v) => !v)}
+              aria-expanded={toolsOpen}
+              className={cn(CARD, 'flex min-h-11 w-full items-center gap-2 px-4 py-3 text-left')}
+            >
+              <span className="flex-1 text-[13px] font-semibold text-foreground">Manager tools</span>
+              <span className="text-[12px] text-muted-foreground">This week, onboarding, new reps</span>
+              <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', toolsOpen && 'rotate-180')} />
+            </button>
+          </div>
+        )}
+
+        {toolsOpen && (
+          <div className="mb-5">
+            <OwedThisWeek />
+          </div>
+        )}
+
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <ThisWeekStrip />
           </div>
         )}
 
-        {isManagerRole && (
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <PillarLinksPanel />
           </div>
         )}
 
-        {isManagerRole && (
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <OnboardingTrackerPanel canPlace={canAddMembers} />
           </div>
         )}
 
-        {isManagerRole && (
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <DarkRepRadar />
           </div>
         )}
 
-        {isManagerRole && (
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <GatedRecruitsPanel />
           </div>
         )}
 
-        {isManagerRole && (
+        {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <NewRepsPanel />
           </div>
         )}
 
-        {isAdmin && !rollover.loading && (
+        {isAdmin && toolsOpen && !rollover.loading && (
           <div className="mb-5">
             <GoingColdCard
               reps={rollover.reps}
@@ -469,78 +522,98 @@ export default function MyTeamPage() {
         {loading ? (
           <LoadingList rows={6} />
         ) : viewMode === 'teams' ? (
-          /* ===== TEAMS ===== */
+          /* ===== ROSTER: Team -> Manager -> Reps (Dec 4 2026) ===== */
           <div className="space-y-3">
-            {teamCards.map(team => {
-              const isOpen = expandedTeam === team.id;
+            {rosterGroups.map(group => {
+              const isOpen = !collapsedTeams.has(group.id);
               return (
-                <div key={team.id} className={cn(CARD, 'overflow-hidden')}>
+                <section key={group.id} className={cn(CARD, 'overflow-hidden')} data-roster-team={group.name}>
                   <button
-                    onClick={() => setExpandedTeam(isOpen ? null : team.id)}
-                    className="w-full text-left px-4 py-3.5 hover:bg-white/[0.03] transition-colors"
+                    onClick={() =>
+                      setCollapsedTeams(prev => {
+                        const next = new Set(prev);
+                        if (next.has(group.id)) next.delete(group.id);
+                        else next.add(group.id);
+                        return next;
+                      })
+                    }
+                    aria-expanded={isOpen}
+                    className="w-full text-left px-4 py-3 hover:bg-white/[0.03] transition-colors"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-primary/30 border border-primary/20 flex items-center justify-center flex-shrink-0">
                         <Users className="w-4 h-4 text-primary" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">{team.name}</p>
+                        <p className="text-[15px] font-semibold text-foreground truncate">{group.name}</p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {team.managerName ? `Manager: ${getDisplayName(team.managerName)}` : 'No manager set'}
+                          {group.managerName ? `Manager: ${getDisplayName(group.managerName)}` : 'No manager set'}
                         </p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-bold text-foreground tabular-nums">{team.repCount}</p>
+                        <p className="text-sm font-bold text-foreground tabular-nums">{group.repCount}</p>
                         <p className="text-[10px] uppercase tracking-wider text-muted-foreground">reps</p>
                       </div>
-                      <div className="text-right flex-shrink-0 w-16">
-                        <p className="text-sm font-bold text-primary tabular-nums">{team.points}</p>
+                      <div className="hidden text-right flex-shrink-0 w-16 sm:block">
+                        <p className="text-sm font-bold text-primary tabular-nums">{group.points}</p>
                         <p className="text-[10px] uppercase tracking-wider text-muted-foreground">pts/wk</p>
                       </div>
-                      {isOpen ? (
-                        <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      )}
+                      <ChevronDown className={cn('w-4 h-4 text-muted-foreground flex-shrink-0 transition-transform', !isOpen && '-rotate-90')} />
                     </div>
                   </button>
 
                   {isOpen && (
-                    <div className="border-t border-white/[0.06] p-3">
-                      {team.members.length === 0 && (
-                        <p className="px-1 py-4 text-sm text-muted-foreground">No reps on this team yet.</p>
+                    <div className="border-t border-white/[0.06]">
+                      {group.members.length === 0 ? (
+                        <p className="px-4 py-4 text-sm text-muted-foreground">No reps on this team yet.</p>
+                      ) : (
+                        <>
+                          <div className="hidden grid-cols-[minmax(0,1fr)_110px_110px] gap-3 px-4 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
+                            <span>Name</span>
+                            <span>Role</span>
+                            <span>Status</span>
+                          </div>
+                          <ul className="divide-y divide-white/[0.05]">
+                            {group.members.map(m => (
+                              <li key={m.user_id}>
+                                <button
+                                  onClick={() => setSheetMember(m)}
+                                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 text-left hover:bg-white/[0.03] sm:grid-cols-[minmax(0,1fr)_110px_110px]"
+                                >
+                                  <span className="flex min-w-0 items-center gap-3">
+                                    <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="sm" className="h-9 w-9 flex-shrink-0" />
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-[14px] font-semibold text-foreground">
+                                        {getDisplayName(m.full_name)}
+                                      </span>
+                                      <span className="mt-0.5 flex items-center gap-1.5 sm:hidden">
+                                        <span className="text-[11px] text-muted-foreground">{statusLabel(m.status)}</span>
+                                      </span>
+                                    </span>
+                                  </span>
+                                  <span>
+                                    <span
+                                      className={cn(
+                                        'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                        managerIds.has(m.user_id) ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
+                                      )}
+                                    >
+                                      {roleLabel(m.user_id)}
+                                    </span>
+                                  </span>
+                                  <span className="hidden truncate text-[12px] text-muted-foreground sm:block">{statusLabel(m.status)}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
                       )}
-                      <div className="grid gap-2 stagger sm:grid-cols-2">
-                        {team.members.map(m => (
-                          <button
-                            key={m.user_id}
-                            onClick={() => setSheetMember(m)}
-                            className="card-ice flex items-center gap-3 px-3 py-3 text-left"
-                          >
-                            <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="lg" className="avatar-ring h-14 w-14 text-base" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[14px] font-semibold text-foreground">
-                                {getDisplayName(m.full_name)}
-                              </span>
-                              <span className="mt-1 flex items-center gap-1.5">
-                                <span className="inline-block rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                  {roleLabel(m.user_id)}
-                                </span>
-                                <RosterExperience userId={m.user_id} />
-                                <LockedInBadge userId={m.user_id} />
-                              </span>
-                            </span>
-
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   )}
-
-                </div>
+                </section>
               );
             })}
-            {teamCards.length === 0 && (
+            {rosterGroups.length === 0 && (
               <p className={cn(CARD, 'px-4 py-10 text-center text-sm text-muted-foreground')}>No teams yet.</p>
             )}
           </div>

@@ -113,7 +113,8 @@ const RosterSweepPage = lazyRoute(() => import("./pages/app/RosterSweepPage"));
 const TicketPage = lazyRoute(() => import("./pages/TicketPage"));
 const RecruitsPage = lazyRoute(() => import("./pages/app/RecruitsPage"));
 const LeadsPage = lazyRoute(() => import("./pages/app/LeadsPage"));
-const MyMoneyPage = lazyRoute(() => import("./pages/app/MyMoneyPage"));
+// Hidden for now (Dec 4 2026); kept for when /app/money comes back.
+// const MyMoneyPage = lazyRoute(() => import("./pages/app/MyMoneyPage"));
 const StacksPage = lazyRoute(() => import("./pages/app/StacksPage"));
 const FiberLadderPage = lazyRoute(() => import("./pages/app/FiberLadderPage"));
 
@@ -472,12 +473,10 @@ function LazyFallback() {
               } />
 
 
-              {/* My Money - rep pay, housing, next tier */}
-              <Route path="/app/money" element={
-                <ProtectedRoute>
-                    <MyMoneyPage />
-                </ProtectedRoute>
-              } />
+              {/* My Money - hidden for now (Dec 4 2026). The page stays in the code
+                  (MyMoneyPage) and comes back later for projections; restore the
+                  element below to bring it back. */}
+              <Route path="/app/money" element={<Navigate to="/app" replace />} />
 
               {/* Stacks - a manager sets the stack per rep per carrier */}
               <Route path="/app/stacks" element={

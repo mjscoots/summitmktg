@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { DollarSign, CalendarClock } from 'lucide-react';
+import { CalendarClock } from 'lucide-react';
 
 /**
  * My money and Schedule stay one tap from Home so a phone never needs the menu
@@ -8,14 +8,8 @@ import { DollarSign, CalendarClock } from 'lucide-react';
 export function HomeQuickCards() {
   const navigate = useNavigate();
 
+  // My money is hidden for now (Dec 4 2026), so Home carries Schedule only.
   const cards = [
-    {
-      key: 'money',
-      label: 'My money',
-      detail: 'Pay, ladder, production',
-      icon: DollarSign,
-      path: '/app/money',
-    },
     {
       key: 'schedule',
       label: 'Schedule',
@@ -26,7 +20,7 @@ export function HomeQuickCards() {
   ];
 
   return (
-    <div className="mb-4 grid grid-cols-2 gap-2.5">
+    <div className="mb-4 grid grid-cols-1 gap-2.5">
       {cards.map((c) => (
         <button
           key={c.key}

@@ -34,6 +34,10 @@ import { BLITZ_FULL_MESSAGE, useBlitzCap } from '@/hooks/useBlitzCap';
 
 const CalendarView = lazy(() => import('./CalendarPage'));
 
+/** Dec 4 2026 simplify: flip either back to true to restore the old layout. */
+const SHOW_VIEW_SWITCH = false;
+const SHOW_PLANNING_ON_TOP = false;
+
 const CARD = 'bg-card/60 backdrop-blur-sm border border-white/[0.06] rounded-xl';
 
 const URL_RE = /https?:\/\/[^\s<>"')]+/gi;
@@ -318,6 +322,7 @@ export default function EventsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ ev: EventRow; series: boolean } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [showPlanning, setShowPlanning] = useState(false);
 
   const canDelete = role === 'owner' || role === 'admin';
 
@@ -491,7 +496,7 @@ export default function EventsPage() {
       <main className="mx-auto max-w-3xl px-4 py-6">
         <PageHeader
           title="Events"
-          context="Trips, blitzes, meetings and training. Say yes or no right on the card."
+          context="Everything coming up, in one list. Tap yes or no on the card."
           action={
             isManager ? (
               <button
@@ -505,8 +510,11 @@ export default function EventsPage() {
           className="mb-2 border-none pb-0"
         />
         {activeVertical === 'Fiber' && <UpcomingBlitzes />}
-        {activeVertical === 'Pest' && <BlitzPlanningBoard />}
+        {SHOW_PLANNING_ON_TOP && activeVertical === 'Pest' && <BlitzPlanningBoard />}
 
+        {/* Dec 4 2026: one list. The List/Calendar switch and the blitz planning
+            board are hidden (not deleted); managers open planning at the bottom. */}
+        {SHOW_VIEW_SWITCH && (
         <div className="mb-5 inline-flex items-center gap-1 rounded-xl border border-border/60 bg-surface p-1">
           {([['list', 'List', List], ['calendar', 'Calendar', CalendarDays]] as const).map(([v, label, Icon]) => (
             <button
@@ -521,6 +529,7 @@ export default function EventsPage() {
             </button>
           ))}
         </div>
+        )}
 
         {view === 'calendar' ? (
           <Suspense fallback={<Skeleton className="h-64 rounded-[var(--radius)]" />}>
@@ -595,6 +604,21 @@ export default function EventsPage() {
               </section>
             )}
           </div>
+        )}
+
+        {isManager && activeVertical === 'Pest' && !SHOW_PLANNING_ON_TOP && (
+          <section className="mt-8">
+            <button
+              onClick={() => setShowPlanning((v) => !v)}
+              aria-expanded={showPlanning}
+              className="mb-2.5 flex min-h-11 w-full items-center gap-2 text-left"
+            >
+              <h2 className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Blitz planning</h2>
+              <span className="text-[12px] text-muted-foreground">Managers</span>
+              <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', showPlanning && 'rotate-180')} />
+            </button>
+            {showPlanning && <BlitzPlanningBoard />}
+          </section>
         )}
       </main>
 

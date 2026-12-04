@@ -51,10 +51,13 @@ function ConversationRow({
   row,
   onOpen,
   onMuteChanged,
+  active = false,
 }: {
   row: ChatConversation;
   onOpen: (slug: string) => void;
   onMuteChanged?: () => void;
+  /** This room is open in the right pane (desktop split view). */
+  active?: boolean;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -135,8 +138,10 @@ function ConversationRow({
           if (to - from > 48) setRevealed(false);
         }}
         className={cn(
-          'press relative flex min-h-[72px] w-full items-center gap-3 bg-card px-3 py-2.5 text-left transition-transform duration-200 hover:bg-[hsl(var(--surface-elevated))]'
+          'press relative flex min-h-[72px] w-full items-center gap-3 bg-card px-3 py-2.5 text-left transition-transform duration-200 hover:bg-[hsl(var(--surface-elevated))]',
+          active && 'bg-[hsl(var(--surface-elevated))]'
         )}
+        aria-current={active ? 'true' : undefined}
         style={revealed ? { transform: `translateX(-${actionWidth}px)` } : undefined}
       >
         <ChannelAvatar
@@ -194,15 +199,29 @@ function ConversationRow({
  * The chat home: every room and direct message as one row, newest talk first.
  * The list is the navigation, so there is no room strip anywhere.
  */
+export type ChatFilter = 'all' | 'unread' | 'groups' | 'direct';
+
 export function ChatList({
   conversations,
   onOpen,
   onMuteChanged,
+  query = '',
+  filter = 'all',
+  activeSlug = null,
+  embedded = false,
 }: {
   conversations: ChatConversation[];
   onOpen: (slug: string) => void;
   /** Refresh the list after a row level change. */
   onMuteChanged?: () => void;
+  /** Search text typed above the list; matches the room or person name. */
+  query?: string;
+  /** WhatsApp style chips above the list. */
+  filter?: ChatFilter;
+  /** The room open in the right pane on desktop. */
+  activeSlug?: string | null;
+  /** Inside the desktop split pane: no outer card, full width. */
+  embedded?: boolean;
 }) {
   const navigate = useNavigate();
   const { activeVertical, switchWorkspace } = useWorkspace();
@@ -231,31 +250,47 @@ export function ChatList({
     () =>
       [...mine]
         .filter((c) => c.slug !== 'ai-coach')
+        .filter((c) => {
+          if (filter === 'unread') return (c.unread || 0) > 0;
+          if (filter === 'groups') return c.kind !== 'dm';
+          if (filter === 'direct') return c.kind === 'dm';
+          return true;
+        })
+        .filter((c) => {
+          const q = query.trim().toLowerCase();
+          if (!q) return true;
+          return (c.label || '').toLowerCase().includes(q) || (c.last_sender || '').toLowerCase().includes(q);
+        })
         .sort((a, b) => {
           const at = a.last_at ? new Date(a.last_at).getTime() : 0;
           const bt = b.last_at ? new Date(b.last_at).getTime() : 0;
           if (bt !== at) return bt - at;
           return a.label.localeCompare(b.label);
         }),
-    [mine]
+    [mine, filter, query]
   );
 
   const pinned = useMemo(() => rows.filter((r) => r.is_pinned), [rows]);
   const rest = useMemo(() => rows.filter((r) => !r.is_pinned), [rows]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <ul className="divide-y divide-border/40 overflow-hidden rounded-2xl border border-border/60 bg-card">
+    <div className={cn('w-full', !embedded && 'mx-auto max-w-2xl')}>
+      <ul
+        className={cn(
+          'divide-y divide-border/40 overflow-hidden bg-card',
+          !embedded && 'rounded-2xl border border-border/60'
+        )}
+      >
         {pinned.length > 0 && (
           <li className="px-3 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Pinned
           </li>
         )}
         {pinned.map((row) => (
-          <ConversationRow key={row.slug} row={row} onOpen={onOpen} onMuteChanged={onMuteChanged} />
+          <ConversationRow key={row.slug} row={row} onOpen={onOpen} onMuteChanged={onMuteChanged} active={row.slug === activeSlug} />
         ))}
         {rest.map((row) => (
-          <ConversationRow key={row.slug} row={row} onOpen={onOpen} onMuteChanged={onMuteChanged} />
+          <ConversationRow key={row.slug} row={row} onOpen={onOpen} onMuteChanged={onMuteChanged} active={row.slug === activeSlug} />
         ))}
 
 
@@ -277,7 +312,7 @@ export function ChatList({
 
         {rows.length === 0 && (
           <li className="px-3 py-8 text-center text-[13px] text-muted-foreground">
-            No conversations yet.
+            {query.trim() || filter !== 'all' ? 'No chats match.' : 'No conversations yet.'}
           </li>
         )}
 
