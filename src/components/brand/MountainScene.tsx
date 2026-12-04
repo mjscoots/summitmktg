@@ -140,6 +140,8 @@ function MountainSceneBase({ className, pointerParallax = true, glowBoost = 0, l
       scale = Math.max(width / VIEW_W, (height * 0.55) / VIEW_H);
       tx = (width - VIEW_W * scale) / 2;
       ty = height - VIEW_H * scale;
+      // Owner request Dec 4: drop the range so its centre peak and glow sit below the logo's mountain glyph.
+      ty += VIEW_H * scale * 0.14;
 
       readPalette();
 
