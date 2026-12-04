@@ -140,6 +140,14 @@ function AdminTabRedirect() {
 }
 
 /** Old /app/videos/:id deep links land on the same video in the training library. */
+// #1240: only the Pest industry page is public. /industries/fiber and
+// /industries/life go to the Pest page; IndustryPage keeps its code.
+function PestOnlyIndustryRoute() {
+  const { slug } = useParams();
+  if ((slug || '').toLowerCase() !== 'pest') return <Navigate to="/industries/pest" replace />;
+  return <IndustryPage />;
+}
+
 function VideoDeepLinkRedirect() {
   const { videoId } = useParams<{ videoId: string }>();
   return <Navigate to={`/app/training/videos/${videoId ?? ''}`} replace />;
@@ -220,7 +228,8 @@ function LazyFallback() {
              <Route path="/start" element={<StartLanding />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
-             <Route path="/industries/:slug" element={<IndustryPage />} />
+             {/* #1240: the site is Pest only (Mathew, Dec 1). Fiber and Life pages are hidden, not deleted. */}
+             <Route path="/industries/:slug" element={<PestOnlyIndustryRoute />} />
              <Route path="/join" element={<JoinRedirect />} />
              <Route path="/invite/:token" element={<InvitePage />} />
              {/* The permanent pillar recruit link */}
@@ -501,11 +510,8 @@ function LazyFallback() {
               } />
 
               {/* Industry hub + onboarding paths */}
-              <Route path="/app/industries" element={
-                <ProtectedRoute>
-                    <IndustriesPage />
-                </ProtectedRoute>
-              } />
+              {/* #1240: Pest only. The industries hub (Fiber, Life) is hidden, not deleted. */}
+              <Route path="/app/industries" element={<Navigate to="/app" replace />} />
 
 
 

@@ -114,6 +114,8 @@ export default function MyMoneyPage() {
     { key: 'Fiber', label: 'Fiber' },
     { key: 'Life', label: 'Life' },
   ] as const;
+  // #1240: Pest only. Fiber and Life tabs are hidden, not deleted.
+  const VISIBLE_TABS = TABS.filter((t) => t.key === 'all' || t.key === 'Pest');
 
   return (
     <AppLayout>
@@ -128,7 +130,7 @@ export default function MyMoneyPage() {
           aria-label="Industry"
           className="flex items-stretch gap-1 rounded border border-border bg-surface-elevated p-1"
         >
-          {TABS.map((t) => (
+          {VISIBLE_TABS.map((t) => (
             <button
               key={t.key}
               role="tab"

@@ -14,7 +14,8 @@ export function useApplicationSource() {
 
   useEffect(() => {
     const param = new URLSearchParams(window.location.search).get('vertical') || '';
-    const match = INDUSTRY_OPTIONS.find((o) => o.value.toLowerCase() === param.toLowerCase());
+    // #1240: Pest only. A ?vertical=Fiber or Life link no longer preselects a hidden lane.
+    const match = INDUSTRY_OPTIONS.find((o) => o.value === 'Pest' && o.value.toLowerCase() === param.toLowerCase());
     if (match) setVertical(match.value);
     captureSourceFromUrl().then(setSource);
   }, []);

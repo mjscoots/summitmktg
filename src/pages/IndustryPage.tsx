@@ -122,7 +122,6 @@ export default function IndustryPage() {
           {isPest ? (
             <div className="space-y-3 max-w-2xl text-base text-muted-foreground">
               <p>You work an assigned area and sell pest control to homes and businesses. The season runs through August. Starts run May through June, and late-May college starts are welcome.</p>
-              <p>Pest control is the main season. Fiber internet and life insurance are the other two lanes on the same team.</p>
             </div>
           ) : (
             <>
