@@ -135,7 +135,7 @@ ____________________________________________________________
 
 Close: "Next call is pros and cons and your goals. Depending on where we land, you might get an offer, so talk to your parents before then. What time works tomorrow?"
 
-Book call 3 at [calendly.com/mathewjoyce/interviews](https://calendly.com/mathewjoyce/interviews).
+Book call 3 before you hang up. Fresh rookie: send the call 3 text for a fresh rookie from the Forms page (it books the decision call with Mathew). Anyone else: use your own booking link. Never send Mathew's link for call 1 or 2.
 
 - [ ] Booked call 3
   - Date / time: ________________________________

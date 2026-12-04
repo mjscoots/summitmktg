@@ -9,7 +9,8 @@ import { PageBackButton } from '@/components/shared/PageBackButton';
 import { InterviewResponsesTable } from '@/components/interviews/InterviewResponsesTable';
 import WeeklyOneOnOnesContent from './WeeklyOneOnOnesContent';
 import ManagerMeetingHubContent from '@/components/forms/ManagerMeetingHubContent';
-import { CopyLinkButton } from '@/components/shared/CopyLinkButton';
+import { RecruitTextButton } from '@/components/interviews/RecruitTextButton';
+import { RECRUIT_VIDEOS, type RecruitTextStep } from '@/lib/recruitTexts';
 
 type FormSection = 'interviews' | 'weekly-1on1s' | 'manager-meeting';
 type InterviewSubTab = 'forms' | 'responses';
@@ -24,24 +25,33 @@ const cardBorderAccents = [
   'hover:border-primary/20',
 ];
 
-const interviewCards = [
+const interviewCards: {
+  number: number;
+  title: string;
+  subtitle: string;
+  path: string;
+  texts: RecruitTextStep[];
+}[] = [
   {
     number: 1,
     title: 'Interview 1',
-    subtitle: 'Initial screening and background',
+    subtitle: 'Call 1: getting to know them',
     path: '/app/interviews/1',
+    texts: ['before1'],
   },
   {
     number: 2,
     title: 'Interview 2',
-    subtitle: 'Commitment and understanding',
+    subtitle: 'Call 2: pay, schedule, commitment',
     path: '/app/interviews/2',
+    texts: ['after1'],
   },
   {
     number: 3,
     title: 'Interview 3',
-    subtitle: 'Final decision and onboarding',
+    subtitle: 'Call 3: decision and offer',
     path: '/app/interviews/3',
+    texts: ['after2', 'call3Fresh', 'call3Other'],
   },
 ];
 
@@ -175,7 +185,7 @@ export default function FormsPage() {
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed pl-[3.25rem]">{card.subtitle}</p>
                         <div className="pl-[3.25rem] mt-3" onClick={(e) => e.stopPropagation()}>
-                          <CopyLinkButton path={card.path} />
+                          <div className="flex flex-wrap gap-2">{card.texts.map((s) => <RecruitTextButton key={s} step={s} />)}</div>
                         </div>
                       </div>
 
@@ -194,14 +204,14 @@ export default function FormsPage() {
                   <div className="px-6 py-5 border-b border-white/[0.04]">
                     <h3 className="font-semibold text-foreground text-[15px]">Interview Process</h3>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                      Complete each interview form during your recruiting process. Select the interview you need - no sequence required.
+                      Three calls, in order, a day apart. Book the next call before you hang up. Send the recruit text, never an /app link.
                     </p>
                   </div>
                   <div className="px-6 py-4 space-y-1">
                     {[
-                      { num: 1, text: 'Initial screening and background' },
-                      { num: 2, text: 'Commitment and understanding' },
-                      { num: 3, text: 'Final decision and onboarding' },
+                      { num: 1, text: 'Getting to know them' },
+                      { num: 2, text: 'Pay, schedule, commitment' },
+                      { num: 3, text: 'Decision and offer' },
                     ].map((item, i) => (
                       <div key={item.num} className="flex items-center gap-3.5 py-2 text-sm">
                         <div
@@ -213,9 +223,73 @@ export default function FormsPage() {
                         >
                           <span className="text-white font-semibold text-[10px]">{item.num}</span>
                         </div>
-                        <span className="text-foreground font-medium">Interview {item.num}</span>
+                        <span className="text-foreground font-medium">Call {item.num}</span>
                         <span className="hidden sm:inline text-muted-foreground/70">-</span>
                         <span className="hidden sm:inline text-muted-foreground">{item.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Recruit Videos */}
+                <div className="mt-6 rounded-2xl border border-white/[0.06] bg-card/40 backdrop-blur-sm overflow-hidden">
+                  <div className="px-6 py-5 border-b border-white/[0.04]">
+                    <h3 className="font-semibold text-foreground text-[15px]">Recruit videos</h3>
+                    <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                      Which video goes in each recruit text.
+                    </p>
+                  </div>
+                  <div className="px-6 py-4 space-y-2">
+                    {[
+                      {
+                        label: 'V1 Intro',
+                        recorded: RECRUIT_VIDEOS.v1Intro,
+                        stopgap: "Stopgap in texts: Drive intro video (Drive title says 'Academy')",
+                        stopgapHref: RECRUIT_VIDEOS.introDrive,
+                      },
+                      {
+                        label: 'V2 Summer and pay',
+                        recorded: RECRUIT_VIDEOS.v2Summer,
+                        stopgap: "Stopgap in texts: Drive pay video (Drive title says 'Academy')",
+                        stopgapHref: RECRUIT_VIDEOS.payDrive,
+                      },
+                      {
+                        label: 'V5 Parents',
+                        recorded: RECRUIT_VIDEOS.v5Parents,
+                        stopgap: 'Texts send the Parents page until this is recorded.',
+                        stopgapHref: null as string | null,
+                      },
+                    ].map((row) => (
+                      <div key={row.label} className="flex flex-wrap items-center gap-2.5 py-1.5 text-sm">
+                        <span className="text-foreground font-medium">{row.label}</span>
+                        {row.recorded ? (
+                          <a
+                            href={row.recorded}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4"
+                          >
+                            <span>Watch</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="micro-label rounded-full border border-border/50 px-2.5 py-1 text-muted-foreground">
+                            Not recorded yet
+                          </span>
+                        )}
+                        {row.stopgapHref ? (
+                          <a
+                            href={row.stopgapHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                          >
+                            <span>{row.stopgap}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">{row.stopgap}</span>
+                        )}
                       </div>
                     ))}
                   </div>
