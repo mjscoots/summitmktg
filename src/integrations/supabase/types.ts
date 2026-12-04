@@ -4717,9 +4717,11 @@ export type Database = {
           first_name: string
           id: string
           interest_reason: string | null
+          interview_stage: number
           last_activity_at: string | null
           last_contact_at: string | null
           last_sale_date: string | null
+          next_call_at: string | null
           notes: string | null
           outreach_task_id: string | null
           partner_id: string | null
@@ -4753,9 +4755,11 @@ export type Database = {
           first_name: string
           id?: string
           interest_reason?: string | null
+          interview_stage?: number
           last_activity_at?: string | null
           last_contact_at?: string | null
           last_sale_date?: string | null
+          next_call_at?: string | null
           notes?: string | null
           outreach_task_id?: string | null
           partner_id?: string | null
@@ -4788,9 +4792,11 @@ export type Database = {
           first_name?: string
           id?: string
           interest_reason?: string | null
+          interview_stage?: number
           last_activity_at?: string | null
           last_contact_at?: string | null
           last_sale_date?: string | null
+          next_call_at?: string | null
           notes?: string | null
           outreach_task_id?: string | null
           partner_id?: string | null
@@ -9150,6 +9156,10 @@ export type Database = {
       set_manager_seat: {
         Args: { _grant: boolean; _user_id: string }
         Returns: undefined
+      }
+      set_my_lead_stage: {
+        Args: { _lead_id: string; _next_call_at?: string; _stage: number }
+        Returns: Json
       }
       set_my_winter_plan: { Args: { _answer: string }; Returns: Json }
       set_next_year_status: {
