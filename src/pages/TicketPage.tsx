@@ -56,8 +56,12 @@ export default function TicketPage() {
       path: '/ticket',
     });
     (async () => {
-      const { data } = await (supabase as any).rpc('get_ticket_config');
-      if (data?.calendly_url) setCalendly(data.calendly_url as string);
+      // Audit 2026-12-04 - get_ticket_config only fed the hidden booking button,
+      // and visitors cannot run it (401 in the console). Skipped, kept here.
+      if (false) {
+        const { data } = await (supabase as any).rpc('get_ticket_config');
+        if (data?.calendly_url) setCalendly(data.calendly_url as string);
+      }
       const { data: series } = await (supabase as any).rpc('get_ticket_series_status');
       if (series) {
         setClaimed(Number(series.claimed) || 0);

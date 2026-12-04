@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { Button } from '@/components/ui/button';
 import { setPageMeta } from '@/lib/pageMeta';
@@ -14,6 +14,10 @@ export default function ApplyChooser() {
       path: '/apply',
     });
   }, []);
+
+  // Audit 2026-12-04 - the chooser was an extra tap before the form. /apply now
+  // opens the rookie form, which links to the veteran form. Chooser kept behind ?choose=1.
+  if (!search.includes('choose=1')) return <Navigate to={`/apply/rookie${search}`} replace />;
 
   return (
     <main className="gold-world flex min-h-screen items-center justify-center bg-background px-5 py-12">

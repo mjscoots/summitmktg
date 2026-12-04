@@ -41,9 +41,12 @@ export function PublicHeader() {
             >
               Sign in
             </Link>
-            <Button asChild size="sm" className="min-h-10 px-4">
-              <Link to="/apply/rookie" data-header-apply>Request a seat</Link>
-            </Button>
+            {/* Audit 2026-12-04 - hidden while the form is already open. */}
+            {!pathname.startsWith('/apply') && (
+              <Button asChild size="sm" className="min-h-10 px-4">
+                <Link to="/apply/rookie" data-header-apply>Request a seat</Link>
+              </Button>
+            )}
           </div>
         </nav>
       </header>

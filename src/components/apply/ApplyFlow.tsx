@@ -29,7 +29,7 @@ const INTEREST_BY_VERTICAL: Record<string, string> = {
   life: 'Life insurance',
 };
 
-type StepKind = 'contact' | 'lane' | 'availability';
+type StepKind = 'contact' | 'lane' | 'availability' | 'details';
 
 interface Step {
   id: string;
@@ -71,11 +71,13 @@ export const START_OPTIONS = ['Early May', 'Late May', 'June', 'Not sure yet'] a
 function buildSteps(): Step[] {
   return [
     { id: 'contact', kind: 'contact', title: 'How do we reach you?' },
-    { id: 'lane', kind: 'lane', title: 'What are you most interested in?', options: INTEREST_OPTIONS },
+    // Audit 2026-12-04 - two steps instead of three plus a confirm screen. The
+    // lane question is hidden (the site is Pest only, so interest defaults to
+    // Pest control) and city + start window share one step that submits.
     {
-      id: 'availability',
-      kind: 'availability',
-      title: 'When could you start?',
+      id: 'details',
+      kind: 'details',
+      title: 'Where are you, and when could you start?',
       helper: 'Starts run May through June. Late-May college starts welcome.',
       options: START_OPTIONS,
     },
@@ -105,7 +107,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   const [schedulingUrl, setSchedulingUrl] = useState<string | null>(SCHEDULING_FALLBACK);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
-  const [interests, setInterests] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(['Pest control']);
+  const [showNote, setShowNote] = useState(false);
   const [startWindow, setStartWindow] = useState('');
   const [note, setNote] = useState('');
   const [location, setLocation] = useState('');
@@ -168,6 +171,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
       return fullName.trim() !== '' && phone.trim() !== '' && emailOk(email.trim());
     }
     if (step.kind === 'lane') return interests.length === 1 && location.trim() !== '';
+    if (step.kind === 'details') return location.trim() !== '' && Boolean(startWindow);
     return Boolean(startWindow);
   })();
 
@@ -353,6 +357,10 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
     if (event.target instanceof HTMLButtonElement) return;
     if (!valid) return;
     event.preventDefault();
+    if (index + 1 >= total) {
+      if (!submitting) void submit(false);
+      return;
+    }
     goNext();
   };
 
@@ -481,6 +489,58 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                 />
               )}
 
+              {step.kind === 'details' && (
+                <>
+                  <input
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="City, State"
+                    aria-label="City and state"
+                    autoComplete="address-level2"
+                    className={inputBase}
+                  />
+                  <div className="grid w-full grid-cols-2 gap-2 sm:w-[420px]" role="group" aria-label="When could you start?">
+                    {step.options?.map((option) => {
+                      const on = startWindow === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setStartWindow(option)}
+                          className={`flex min-h-[52px] items-center justify-center rounded-xl border px-3 text-[15px] font-semibold transition-colors ${
+                            on ? 'border-[#0A0A0F] bg-[#0A0A0F] text-white' : 'border-[#E4E4EC] bg-white text-[#0A0A0F]'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {showNote ? (
+                    <input
+                      type="text"
+                      value={note}
+                      maxLength={300}
+                      onChange={(e) => setNote(e.target.value.slice(0, 300))}
+                      placeholder="Optional note"
+                      aria-label="Anything else we should know?"
+                      className={inputBase}
+                      autoFocus
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowNote(true)}
+                      className="min-h-11 text-[14px] font-semibold text-[#5A5A6B] underline underline-offset-2 hover:text-[#0A0A0F]"
+                    >
+                      Add a note (optional)
+                    </button>
+                  )}
+                </>
+              )}
+
               {step.kind === 'contact' && (
                 <>
                   <input
@@ -516,13 +576,42 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                 </>
               )}
 
-              <button type="button" disabled={!valid} onClick={goNext} className={`mt-3 ${primaryBase}`}>
-                Continue
-              </button>
+              {index + 1 >= total ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={!valid || submitting}
+                    onClick={() => submit(false)}
+                    className={`mt-3 ${primaryBase}`}
+                  >
+                    {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                    Request my seat
+                  </button>
+                  <p className="max-w-[420px] text-[13px] leading-snug text-[#5A5A6B]">
+                    Someone from Trinity will reach out to see if it is a good fit.
+                  </p>
+                </>
+              ) : (
+                <button type="button" disabled={!valid} onClick={goNext} className={`mt-3 ${primaryBase}`}>
+                  Continue
+                </button>
+              )}
             </div>
           </div>
         )}
       </div>
+      <p className="mt-4 text-center text-[14px] text-text-secondary">
+        Questions first?{' '}
+        <a
+          href="https://instagram.com/trntyhq"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => { void trackPublicMeta('SchedulingClick'); }}
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          DM SUMMIT on @trntyhq
+        </a>
+      </p>
     </div>
   );
 }

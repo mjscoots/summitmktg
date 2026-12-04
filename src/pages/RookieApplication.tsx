@@ -26,6 +26,8 @@ const RookieApplication = () => {
 
   return (
     <div className="gold-world min-h-screen bg-background">
+      {/* Audit 2026-12-04 - page Back bar hidden: the form card has its own back arrow and the header logo goes home. */}
+      {false && (
       <div className="border-b border-border">
         <div className="max-w-4xl mx-auto px-6 py-4">
           <button
@@ -37,12 +39,12 @@ const RookieApplication = () => {
           </button>
         </div>
       </div>
+      )}
 
       <main className="mx-auto max-w-4xl px-0 pb-16 sm:px-6">
-        <h1 className="px-5 pt-6 text-center text-3xl font-black text-foreground sm:px-0">Request a seat</h1>
-        <p className="px-5 pt-3 text-center text-sm text-text-secondary sm:px-0">No experience needed. If you have sold before, request a veteran seat.</p>
-        <p className="px-5 pt-6 text-center text-sm text-text-secondary sm:px-0">
-          Sold before?{" "}
+        <h1 className="px-5 pt-5 text-center text-3xl font-black text-foreground sm:px-0">Request a seat</h1>
+        <p className="px-5 pt-2 text-center text-sm text-text-secondary sm:px-0">
+          Two quick steps. No experience needed. Sold before?{" "}
           <Link to="/apply/veteran" className="font-semibold text-primary underline-offset-4 hover:underline">
             Request a veteran seat
           </Link>

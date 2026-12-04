@@ -161,14 +161,25 @@ const Index = () => {
           className="cover-open relative px-5 py-16 text-center sm:px-6 md:py-24"
         >
           <div className="relative z-10 mx-auto max-w-xl">
-            <p className="text-base text-text-secondary">Applications take a few minutes.</p>
+            <p className="text-base text-text-secondary">Two quick steps. No experience needed.</p>
             <Link
               to="/apply/rookie"
               className="btn-purple mt-7 inline-flex items-center justify-center gap-2 px-8"
             >
               Request a seat <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <p className="mt-4 text-base text-text-secondary">Starts run May through June.</p>
+            <p className="mt-4 text-base text-text-secondary">Starts run May through June. Late-May college starts welcome.</p>
+            <p className="mt-2 text-sm text-text-secondary">
+              Questions first?{' '}
+              <a
+                href="https://instagram.com/trntyhq"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="public-link inline-flex min-h-11 items-center font-semibold"
+              >
+                DM SUMMIT on @trntyhq
+              </a>
+            </p>
             {COVER_STATS && <ProofSet />}
             <ReferralLookup />
             <p className="mt-8 text-sm text-text-secondary">
