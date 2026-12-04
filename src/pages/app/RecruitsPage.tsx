@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { telHref, smsHref } from '@/hooks/useLeads';
+import { recruitText, type RecruitTextStep } from '@/lib/recruitTexts';
 import { useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -94,7 +96,7 @@ function releaseCountdown(lead: MyLead) {
 const CARD = 'bg-card/60 backdrop-blur-sm border border-white/[0.06] rounded-xl';
 
 export default function RecruitsPage() {
-  const { user, role } = useAuth();
+  const { user, role, profile } = useAuth();
   const isOwner = role === 'owner';
   const isManagerRole = isManagerOrAbove(role);
   const [searchParams] = useSearchParams();
@@ -118,6 +120,39 @@ export default function RecruitsPage() {
 
   const [refOnly, setRefOnly] = useState(false);
   const boardShown = refOnly ? board.filter((l) => !!l.referred_by_name) : board;
+
+  const WAIT_WINDOW_MS = 72 * 3_600_000;
+  const nowMs = Date.now();
+  const sortedBoard = useMemo(() => {
+    const now = Date.now();
+    const age = (l: BoardLead) => now - new Date(l.created_at).getTime();
+    const fresh = boardShown.filter((l) => age(l) < WAIT_WINDOW_MS).sort((a, b) => age(b) - age(a));
+    const older = boardShown.filter((l) => age(l) >= WAIT_WINDOW_MS).sort((a, b) => age(a) - age(b));
+    return [...fresh, ...older];
+  }, [boardShown]);
+  const waitingCount = board.filter((l) => nowMs - new Date(l.created_at).getTime() < WAIT_WINDOW_MS).length;
+  const waitingPill = waitingCount > 0 ? (
+    <span className="rounded-full bg-[#FF6A00] px-2 text-[11px] font-semibold text-white">{waitingCount} waiting</span>
+  ) : null;
+  const waitChip = (iso: string) => {
+    const ms = Math.max(0, nowMs - new Date(iso).getTime());
+    const mins = Math.floor(ms / 60_000);
+    const hrs = Math.floor(ms / 3_600_000);
+    const label = mins < 60 ? `Waiting ${mins}m` : `Waiting ${hrs}h`;
+    const tone = mins < 60
+      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+      : hrs <= 24
+        ? 'border-amber-500/30 bg-amber-500/15 text-amber-400'
+        : 'border-red-500/30 bg-red-500/15 text-red-400';
+    return <span className={cn('rounded-full border px-1.5 py-0.5 text-[10px] font-semibold', tone)}>{label}</span>;
+  };
+  const TEXT_BUTTONS: { step: RecruitTextStep; label: string }[] = [
+    { step: 'before1', label: 'Intro' },
+    { step: 'after1', label: 'After call 1' },
+    { step: 'after2', label: 'Parents' },
+    { step: 'call3Fresh', label: 'Call 3 (fresh rookie)' },
+    { step: 'call3Other', label: 'Call 3 (other)' },
+  ];
 
   const activeClaims = mine.filter((l) => l.status === 'Claimed' || l.status === 'Contacted').length;
   const atLimit = activeClaims >= MAX_ACTIVE_CLAIMS;
@@ -165,6 +200,29 @@ export default function RecruitsPage() {
     toast.success('Lead claimed - phone unlocked');
     setTab('mine');
     load();
+  };
+
+  const callLead = async (lead: BoardLead) => {
+    setClaiming(lead.id);
+    const { data, error } = await (supabase as any).rpc('claim_lead', { _lead_id: lead.id });
+    setClaiming(null);
+    if (error || !data?.success) {
+      toast.error(data?.error || 'Could not claim that lead');
+      load();
+      return;
+    }
+    const phone: string | undefined = data?.lead?.phone;
+    const first = String(data?.lead?.first_name || lead.first_name || 'them').split(' ')[0];
+    const href = telHref(phone);
+    if (href) {
+      toast.success(`Claimed. Calling ${first}`);
+      load();
+      window.location.href = href;
+    } else {
+      toast.success('Claimed. No phone on file, see My leads');
+      setTab('mine');
+      load();
+    }
   };
 
   const updateLead = async (leadId: string, status: string | null, notes: string | null) => {
@@ -255,7 +313,8 @@ export default function RecruitsPage() {
               </button>
             }
           />
-          <div className="mb-5 flex justify-end">
+          <div className="mb-5 flex items-center justify-end gap-2">
+            {tab === 'board' && waitingPill}
             <button
               onClick={load}
               className="micro-label inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border/60 bg-surface px-3 transition-colors hover:border-primary/30 hover:text-foreground"
@@ -288,6 +347,7 @@ export default function RecruitsPage() {
               >
                 <t.icon className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{t.label}</span>
+                {t.id === 'board' && waitingPill}
                 {t.count !== null && (
                   <span className={cn('text-[11px] font-black tabular-nums', tab === t.id ? 'opacity-80' : 'text-primary')}>
                     {t.count}
@@ -390,7 +450,7 @@ export default function RecruitsPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {boardShown.map((lead) => (
+                {sortedBoard.map((lead) => (
 
                   <div key={lead.id} className={cn(CARD, 'p-4 flex flex-col')}>
                     <div className="flex items-start justify-between gap-2">
@@ -403,7 +463,7 @@ export default function RecruitsPage() {
                         )}
                       </div>
                       <span className="shrink-0 text-[11px] text-muted-foreground flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {timeAgo(lead.created_at)}
+                        <Clock className="w-3 h-3" /> {timeAgo(lead.created_at)} {waitChip(lead.created_at)}
                       </span>
                     </div>
 
@@ -434,25 +494,37 @@ export default function RecruitsPage() {
                             disabled
                             className="mt-3 w-full rounded-lg bg-white/[0.03] border border-white/[0.06] py-2 text-[13px] font-semibold text-muted-foreground cursor-not-allowed"
                           >
-                            Claim Lead
+                            Call
                           </button>
                         </TooltipTrigger>
                         <TooltipContent>Close out your current leads first.</TooltipContent>
                       </Tooltip>
                     ) : (
+                      <>
                       <button
-                        onClick={() => claim(lead.id)}
+                        onClick={() => callLead(lead)}
                         disabled={claiming === lead.id}
                         className="mt-3 w-full rounded-lg bg-primary py-2 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-60"
                       >
                         {claiming === lead.id ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Claiming…
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Calling…
                           </span>
                         ) : (
-                          'Claim Lead'
+                          <span className="inline-flex items-center gap-1.5">
+                            <Phone className="w-3.5 h-3.5" /> Call
+                          </span>
                         )}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => claim(lead.id)}
+                        disabled={claiming === lead.id}
+                        className="mt-1.5 self-center text-xs text-muted-foreground hover:underline disabled:opacity-60"
+                      >
+                        Claim only
+                      </button>
+                      </>
                     )}
                   </div>
                 ))}
@@ -514,6 +586,19 @@ export default function RecruitsPage() {
                       <p className="mt-3 inline-flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[12px] text-muted-foreground">
                         <Phone className="w-3.5 h-3.5" /> No phone on file
                       </p>
+                    )}
+                    {lead.phone && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Text:</span>
+                        {TEXT_BUTTONS.map((b) => {
+                          const href = smsHref(lead.phone, recruitText(b.step, (lead.first_name || '').split(' ')[0], profile?.full_name ?? ''));
+                          return href ? (
+                            <a key={b.step} href={href} className="inline-flex min-h-8 items-center rounded-md border border-border/60 px-2 text-[11px] font-semibold text-foreground hover:border-primary/40">
+                              {b.label}
+                            </a>
+                          ) : null;
+                        })}
+                      </div>
                     )}
 
                     <div className="mt-3 flex flex-col sm:flex-row gap-2 sm:items-center">
