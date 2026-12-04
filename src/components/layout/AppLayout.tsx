@@ -61,11 +61,12 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <button onClick={() => navigate('/app')} className="flex flex-shrink-0 items-center" aria-label="Trinity home">
-                      {/* The wordmark is the brand: compact from 360px up, mark only on the narrowest phones. */}
-                      <span className="hidden min-[360px]:flex">
+                      {/* The compact wordmark is ~173px wide. Below 480px it
+                          overlaps the search and menu, so those widths get the mark only. */}
+                      <span className="hidden min-[480px]:flex">
                         <Wordmark variant="compact" height={30} />
                       </span>
-                      <span className="flex min-[360px]:hidden">
+                      <span className="flex min-[480px]:hidden">
                         <Wordmark variant="mark" height={28} />
                       </span>
                     </button>

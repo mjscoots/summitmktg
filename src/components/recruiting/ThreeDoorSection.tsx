@@ -59,20 +59,22 @@ function IndustryTile({ name, line, to, depth }: IndustryTileProps) {
 
 export default function ThreeDoorSection() {
   const industries = [
-    { name: 'Pest control', line: 'Homes and businesses', to: '/industries/pest' },
-    { name: 'Fiber internet', line: 'Homes, in person', to: '/industries/fiber' },
-    { name: 'Life insurance', line: 'Families, licensed', to: '/industries/life' },
+    { name: 'Pest control', line: 'Homes and businesses', to: '/industries/pest', hidden: false },
+    // #1240: Fiber and Life stay in the list so they can come back later.
+    { name: 'Fiber internet', line: 'Homes, in person', to: '/industries/fiber', hidden: true },
+    { name: 'Life insurance', line: 'Families, licensed', to: '/industries/life', hidden: true },
   ];
+  const visible = industries.filter((industry) => !industry.hidden);
 
   return (
     <section id="industries" className="public-section px-5 py-16 text-center md:px-8 md:py-24" data-reveal>
       <div className="mx-auto max-w-5xl">
-        <h2 className="section-title text-foreground"><span className="reveal-clip"><span>Three industries. One team.</span></span></h2>
+        <h2 className="section-title text-foreground"><span className="reveal-clip"><span>Pest control.</span></span></h2>
         <p className="mx-auto mt-5 max-w-[60ch] text-text-secondary">
-          Pest control. Fiber internet. Life insurance. One team. Sell any of them, year round, and find the one that fits you.
+          The main season. Homes and businesses. Request a seat and we will train you.
         </p>
-        <div className="reveal-cards mt-10 grid gap-6 md:grid-cols-3 md:gap-8">
-          {industries.map((industry, index) => (
+        <div className="reveal-cards mx-auto mt-10 grid max-w-md gap-6">
+          {visible.map((industry, index) => (
             <IndustryTile key={industry.name} {...industry} depth={2 + index} />
           ))}
         </div>

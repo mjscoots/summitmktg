@@ -125,7 +125,7 @@ const Index = () => {
           <div className="cover-stage-pin cover-open cover-hero relative isolate px-5 sm:px-6">
             <CoverLogo progress={Math.min(1, Math.max(0, heroProgress / 0.4))} onBurst={onBurst} onWorldLight={onWorldLight} />
             <div className="cover-first-message text-center">
-              <p className="cover-first-line"><span className="block text-sm">Summit Trinity</span><span className="block">One team. Three lanes.</span></p>
+              <p className="cover-first-line"><span className="block text-sm">Summit Trinity</span><span className="block">Pest control.</span></p>
               <ReferrerLine />
               <Button asChild className="cover-first-apply mt-5 min-w-36 px-8">
                 <Link to="/apply/rookie">Request a seat <ArrowRight aria-hidden="true" /></Link>
@@ -137,7 +137,6 @@ const Index = () => {
               </div>
             </div>
             <div className="cover-scroll-cue" data-hidden={heroProgress > 0.04 ? 'true' : 'false'} aria-hidden="true">
-              <span className="cover-scroll-label">See all three</span>
               <span className="cover-scroll-track"><span className="cover-scroll-bead" /></span>
               <span className="cover-scroll-chevron" />
             </div>
