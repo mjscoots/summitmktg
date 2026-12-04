@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo, DragEvent } from 'react';
+import { hideSignedCount } from '@/lib/chatRedact';
 import { supabase } from '@/integrations/supabase/client';
 import { withArchivedSuffix } from '@/lib/archived';
 import { useAuth } from '@/hooks/useAuth';
@@ -114,7 +115,7 @@ function HqMessage({ content }: { content: string }) {
     <div className="my-3 flex justify-center px-4">
       <div className="max-w-[85%] rounded-2xl border border-primary/20 bg-primary/[0.06] px-4 py-3">
         <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-primary/70">Trinity HQ</span>
-        <span className="block text-[13px] leading-relaxed text-foreground/80">{content}</span>
+        <span className="block text-[13px] leading-relaxed text-foreground/80">{hideSignedCount(content)}</span>
       </div>
     </div>
   );
@@ -319,7 +320,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
       return {
         id: r.id,
         user_id: r.user_id,
-        content: r.content,
+        content: hideSignedCount(r.content),
         is_ai: !!r.is_ai,
         created_at: r.created_at,
         reply_to: r.reply_to ?? null,
@@ -443,7 +444,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
         const newMsg: ChatMessage = {
           id: row.id,
           user_id: row.user_id,
-          content: row.content,
+          content: hideSignedCount(row.content),
           is_ai: !!row.is_ai,
           created_at: row.created_at,
           reply_to: row.reply_to ?? null,

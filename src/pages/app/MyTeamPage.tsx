@@ -269,7 +269,7 @@ export default function MyTeamPage() {
         if (t.leader_id && b.user_id === t.leader_id) return 1;
         return byManagerThenName(a, b);
       });
-      return { id: t.id, name: t.name, managerName: t.managerName, repCount: t.repCount, points: t.points, members: leaderFirst };
+      return { id: t.id, name: t.name, managerName: t.managerName, leaderId: t.leader_id ?? null, repCount: t.repCount, points: t.points, members: leaderFirst };
     });
     const teamIds = new Set(teams.map(t => t.id));
     const loose = profiles.filter(p => !p.team_id || !teamIds.has(p.team_id)).sort(byManagerThenName);
@@ -278,6 +278,7 @@ export default function MyTeamPage() {
         id: '__unassigned',
         name: 'No team yet',
         managerName: null,
+        leaderId: null,
         repCount: loose.length,
         points: loose.reduce((sum, m) => sum + (weekPoints.get(m.user_id) ?? 0), 0),
         members: loose,
@@ -595,10 +596,10 @@ export default function MyTeamPage() {
                                     <span
                                       className={cn(
                                         'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                                        managerIds.has(m.user_id) ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
+                                        managerIds.has(m.user_id) || m.user_id === group.leaderId ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
                                       )}
                                     >
-                                      {roleLabel(m.user_id)}
+                                      {m.user_id === group.leaderId ? 'Manager' : roleLabel(m.user_id)}
                                     </span>
                                   </span>
                                   <span className="hidden truncate text-[12px] text-muted-foreground sm:block">{statusLabel(m.status)}</span>

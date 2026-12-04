@@ -37,6 +37,8 @@ const CalendarView = lazy(() => import('./CalendarPage'));
 /** Dec 4 2026 simplify: flip either back to true to restore the old layout. */
 const SHOW_VIEW_SWITCH = false;
 const SHOW_PLANNING_ON_TOP = false;
+/** Upcoming shows the next few first; "Show all" opens the rest. */
+const UPCOMING_PREVIEW = 8;
 
 const CARD = 'bg-card/60 backdrop-blur-sm border border-white/[0.06] rounded-xl';
 
@@ -323,6 +325,7 @@ export default function EventsPage() {
   const [deleting, setDeleting] = useState(false);
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [showPlanning, setShowPlanning] = useState(false);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
 
   const canDelete = role === 'owner' || role === 'admin';
 
@@ -555,7 +558,7 @@ export default function EventsPage() {
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {upcoming.map((ev) => (
+                  {(showAllUpcoming ? upcoming : upcoming.slice(0, UPCOMING_PREVIEW)).map((ev) => (
                     <EventCard
                       key={ev.id}
                       ev={ev}
@@ -569,6 +572,15 @@ export default function EventsPage() {
                       onDelete={onDelete}
                     />
                   ))}
+                  {upcoming.length > UPCOMING_PREVIEW && (
+                    <button
+                      onClick={() => setShowAllUpcoming((v) => !v)}
+                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border/60 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {showAllUpcoming ? 'Show less' : `Show all ${upcoming.length}`}
+                      <ChevronDown className={cn('h-4 w-4 transition-transform', showAllUpcoming && 'rotate-180')} />
+                    </button>
+                  )}
                 </div>
               )}
             </section>

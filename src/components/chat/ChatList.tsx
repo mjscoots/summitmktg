@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { format, isToday, isYesterday } from 'date-fns';
 import { ChannelAvatar } from '@/components/chat/ChannelAvatar';
+import { hideSignedCount } from '@/lib/chatRedact';
 import type { ChatConversation } from '@/hooks/useChatChannels';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -13,7 +14,7 @@ const firstName = (name?: string | null) => (name || '').trim().split(/\s+/)[0] 
 
 /** Plain words for an attachment, so the list never shows a raw prefix. */
 function previewText(row: ChatConversation): string {
-  const body = (row.last_content || '').trim();
+  const body = hideSignedCount(row.last_content || '').trim();
   if (!body) return 'No messages yet';
   if (body.startsWith('img:')) return 'Photo';
   if (body.startsWith('imgs:')) {
