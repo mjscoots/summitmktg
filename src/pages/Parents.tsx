@@ -144,7 +144,7 @@ export default function Parents() {
               to="/apply/rookie"
               className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:text-primary"
             >
-              Start an application
+              Request a seat
             </Link>
             <a
               href={INSTAGRAM_URL}

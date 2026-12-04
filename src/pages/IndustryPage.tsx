@@ -153,7 +153,7 @@ export default function IndustryPage() {
               <p className="mt-3 text-xs text-muted-foreground">
                 Sold before?{' '}
                 <Link to={`/apply/veteran?vertical=${vertical}`} className="inline-flex min-h-11 items-center text-primary hover:underline">
-                  Veteran application
+                  Request a veteran seat
                 </Link>
               </p>
             </section>
