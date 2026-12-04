@@ -155,6 +155,16 @@ function ApplyDoorRedirect() {
   return <Navigate to={`/apply/rookie${search}`} replace />;
 }
 
+/** #1240 personal link stub: /r/:code goes to the rookie form with ?ref= (existing ref handling). Unknown codes still open the form. */
+function RefLinkRedirect() {
+  const { code } = useParams();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (code) params.set('ref', code);
+  const q = params.toString();
+  return <Navigate to={`/apply/rookie${q ? `?${q}` : ''}`} replace />;
+}
+
 function VideoDeepLinkRedirect() {
   const { videoId } = useParams<{ videoId: string }>();
   return <Navigate to={`/app/training/videos/${videoId ?? ''}`} replace />;
@@ -246,6 +256,7 @@ function LazyFallback() {
              <Route path="/apply/rookie" element={<RookieApplication />} />
              <Route path="/apply/veteran" element={<VetApplication />} />
              <Route path="/apply/success" element={<ApplySuccess />} />
+             <Route path="/r/:code" element={<RefLinkRedirect />} />
               <Route path="/login" element={<AuthPage />} />
               {/* #1240: the Nov 2026 portal is hidden (files kept). Its links open the full app. */}
               <Route path="/portal" element={<Navigate to="/app" replace />} />

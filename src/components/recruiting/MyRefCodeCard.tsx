@@ -27,10 +27,8 @@ function useMyRefLink() {
     };
   }, []);
 
-  const path = code
-    ? `/?ref=${encodeURIComponent(code)}&industry=${encodeURIComponent(activeVertical)}`
-    : '';
-  const url = code ? `${window.location.origin}${path}` : '';
+  const path = code ? `/r/${encodeURIComponent(code)}` : '';
+  const url = code ? `https://summitmktgsales.com${path}` : '';
   return { code, url };
 }
 
@@ -39,23 +37,25 @@ function useShareLink(url: string) {
 
   const share = async () => {
     if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+      toast.success('Link copied', { description: url });
+      setTimeout(() => setDone(false), 1800);
+      return;
+    } catch {
+      /* clipboard unavailable - fall back to native share */
+    }
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
     if (nav.share) {
       try {
         await nav.share({ title: 'Trinity Sales', text: 'This is the crew I sell with.', url });
         return;
       } catch {
-        /* cancelled or unavailable - fall through to copy */
+        /* cancelled or unavailable */
       }
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setDone(true);
-      toast.success('Link copied', { description: url });
-      setTimeout(() => setDone(false), 1800);
-    } catch {
-      toast.error('Could not copy link');
-    }
+    toast.error('Could not copy link');
   };
 
   return { share, done, canShare: typeof (navigator as Navigator & { share?: unknown }).share === 'function' };
@@ -84,8 +84,8 @@ export function ShareMyLinkBar({ className }: { className?: string }) {
         onClick={share}
         className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98]"
       >
-        {done ? <Check className="h-4 w-4" /> : canShare ? <Share2 className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
-        {done ? 'Copied' : canShare ? 'Share' : 'Copy'}
+        {done ? <Check className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
+        {done ? 'Copied' : 'Copy my recruit link'}
       </button>
     </div>
   );
@@ -123,8 +123,8 @@ export function MyRefCodeCard() {
               onClick={share}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98]"
             >
-              {done ? <Check className="h-4 w-4" /> : canShare ? <Share2 className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
-              {done ? 'Copied' : canShare ? 'Share my link' : 'Copy my link'}
+              {done ? <Check className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
+              {done ? 'Copied' : 'Copy my recruit link'}
             </button>
           </div>
         </div>
