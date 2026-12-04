@@ -46,9 +46,14 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
             <div className="flex-1 flex flex-col min-w-0">
               {/* Desktop top bar */}
               <header className="hidden lg:flex sticky top-0 z-40 h-14 items-center justify-between bg-background/95 px-8 backdrop-blur-xl">
-                <button onClick={() => navigate('/app')} className="flex items-center" aria-label="Trinity home">
-                  <Wordmark variant="compact" height={36} />
-                </button>
+                {/* Audit 2026-12-04 - the sidebar already shows the logo at this width,
+                    so the top bar copy is hidden (it showed TRNTY twice). */}
+                {false && (
+                  <button onClick={() => navigate('/app')} className="flex items-center" aria-label="Trinity home">
+                    <Wordmark variant="compact" height={36} />
+                  </button>
+                )}
+                <div aria-hidden="true" />
                 <div className="flex items-center gap-3">
                   <GlobalSearch />
                   <StatusBar />
