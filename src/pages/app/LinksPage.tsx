@@ -215,8 +215,15 @@ export default function LinksPage() {
 
   // The audience saved on a link decides who sees it. Admins and owners keep
   // seeing every shared row so they can manage the list.
+  // #1291 / #1214: Mathew's Calendly is only for fresh rookie decision calls, so a
+  // shared link to his Calendly is not shown to reps or managers. Owners and
+  // admins still see the row so they can manage it. Nothing is deleted.
+  const isMathewCalendly = (url: string) =>
+    /^(https?:\/\/)?(www\.)?calendly\.com\/mathewjoyce(\/|\?|#|$)/i.test((url || '').trim());
+
   const filteredLinks = links.filter(l => {
     if (seesEverything) return true;
+    if (isMathewCalendly(l.url)) return false;
     if (l.target_role === 'manager') return isManagerUp;
     if (l.target_role === 'rookie') return !isManagerUp;
     return true;
