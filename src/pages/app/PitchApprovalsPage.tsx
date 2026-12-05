@@ -1,279 +1,119 @@
-import { LoadingList } from '@/components/shared/LoadingList';
-import { useState, useMemo, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { Loader2, Play, Search } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageBackButton } from '@/components/shared/PageBackButton';
-import { useManagerPitchApprovals, PitchApprovalWithDetails } from '@/hooks/usePitchApprovals';
-import { UserAvatar } from '@/components/shared/UserAvatar';
-import { Mic, Clock, CheckCircle2, XCircle, Loader2, AlertTriangle, Filter, Video } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { format, formatDistanceToNow } from 'date-fns';
-import { PitchReviewModal } from '@/components/training/PitchReviewModal';
-import { getTeamColor } from '@/lib/teamColors';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { PairingRequestsPanel } from '@/components/industries/PairingRequestsPanel';
-import { useAuth } from '@/hooks/useAuth';
-import { WorkspaceApplicationsTab } from '@/components/workspace/WorkspaceApplicationsTab';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { LoadingList } from '@/components/shared/LoadingList';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { supabase } from '@/integrations/supabase/client';
 
-const AdminSubmittedVideosTab = lazy(() => import('@/components/admin/AdminSubmittedVideosTab'));
+interface PitchVideo {
+  id: string;
+  user_id: string;
+  lesson_id: string | null;
+  video_url: string;
+  submitted_at: string;
+}
 
 export default function PitchApprovalsPage() {
-  const { requests, isLoading, refresh } = useManagerPitchApprovals();
-  const [reviewingRequest, setReviewingRequest] = useState<PitchApprovalWithDetails | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const [teamFilter, setTeamFilter] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState<'pitches' | 'checklist' | 'workspaces'>('pitches');
-  const { role } = useAuth();
-  const canSeeApplications = role === 'owner' || role === 'admin' || role === 'president';
+  const [videos, setVideos] = useState<PitchVideo[]>([]);
+  const [repNames, setRepNames] = useState<Map<string, string>>(new Map());
+  const [lessonTitles, setLessonTitles] = useState<Map<string, string>>(new Map());
+  const [search, setSearch] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [signingId, setSigningId] = useState<string | null>(null);
+  const [playback, setPlayback] = useState<{ id: string; url: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Get unique teams from requests
-  const teams = useMemo(() => {
-    const teamSet = new Map<string, string>();
-    requests.forEach(r => {
-      if (r.team_name && r.team_id) {
-        teamSet.set(r.team_id, r.team_name);
+  useEffect(() => {
+    const load = async () => {
+      const { data, error: loadError } = await supabase
+        .from('pitch_approval_requests')
+        .select('id, user_id, lesson_id, video_url, submitted_at')
+        .order('submitted_at', { ascending: false });
+      if (loadError) {
+        setError('Pitch videos could not load.');
+        setIsLoading(false);
+        return;
       }
-    });
-    return Array.from(teamSet.entries()).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [requests]);
+      const rows = (data ?? []) as PitchVideo[];
+      setVideos(rows);
+      const userIds = [...new Set(rows.map((row) => row.user_id))];
+      const lessonIds = [...new Set(rows.map((row) => row.lesson_id).filter((id): id is string => Boolean(id)))];
+      const [profilesResult, lessonsResult] = await Promise.all([
+        userIds.length ? supabase.from('profiles').select('user_id, full_name').in('user_id', userIds) : Promise.resolve({ data: [] }),
+        lessonIds.length ? supabase.from('training_lessons').select('id, title').in('id', lessonIds) : Promise.resolve({ data: [] }),
+      ]);
+      setRepNames(new Map((profilesResult.data ?? []).map((profile) => [profile.user_id, profile.full_name])));
+      setLessonTitles(new Map((lessonsResult.data ?? []).map((lesson) => [lesson.id, lesson.title])));
+      setIsLoading(false);
+    };
+    void load();
+  }, []);
 
-  // Filter requests by team
   const filtered = useMemo(() => {
-    if (teamFilter === 'all') return requests;
-    return requests.filter(r => r.team_id === teamFilter);
-  }, [requests, teamFilter]);
+    const term = search.trim().toLowerCase();
+    if (!term) return videos;
+    return videos.filter((video) => (repNames.get(video.user_id) ?? '').toLowerCase().includes(term));
+  }, [videos, repNames, search]);
 
-  const pending = filtered.filter(r => r.status === 'pending');
-  const decided = filtered.filter(r => r.status === 'approved' || r.status === 'rejected');
-
-
-  if (isLoading) {
-    return (
-      <AppLayout>
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
-      </AppLayout>
-    );
-  }
+  const play = async (video: PitchVideo) => {
+    if (playback?.id === video.id) {
+      setPlayback(null);
+      return;
+    }
+    setSigningId(video.id);
+    setError(null);
+    const { data, error: signError } = await supabase.storage
+      .from('pitch-approval-videos')
+      .createSignedUrl(video.video_url, 3600);
+    setSigningId(null);
+    if (signError || !data?.signedUrl) {
+      setError('This video could not be opened.');
+      return;
+    }
+    setPlayback({ id: video.id, url: data.signedUrl });
+  };
 
   return (
     <AppLayout>
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        {/* Back Button */}
-        <PageBackButton to="/app" label="Dashboard" />
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+        <PageBackButton to="/app/manage" label="Manage" />
+        <PageHeader title="Pitch videos" context="Watch recorded pitches." className="mb-5" />
 
-        <PageHeader
-          title="Rep videos"
-          context="Pitch approvals & checklist videos"
-          className="mb-4"
-        />
+        <div className="relative mb-5">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by rep name" className="min-h-11 pl-9" />
+        </div>
+        {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
 
-        {/* Team Filter - only show on pitches tab */}
-        {activeTab === 'pitches' && teams.length > 1 && (
-          <div className="flex justify-end mb-4">
-            <Select value={teamFilter} onValueChange={setTeamFilter}>
-              <SelectTrigger className="w-[180px] bg-card">
-                <Filter className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
-                <SelectValue placeholder="All Teams" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Teams</SelectItem>
-                {teams.map(t => {
-                  const tc = getTeamColor(t.name);
-                  return (
-                    <SelectItem key={t.id} value={t.id}>
-                      <span className="flex items-center gap-2">
-                        <span className={cn("w-2 h-2 rounded-full", tc.bg)} />
-                        {t.name}
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+        {isLoading ? <LoadingList rows={5} /> : filtered.length === 0 ? (
+          <div className="rounded-[var(--radius)] border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {videos.length ? 'No pitch videos found.' : 'No pitch videos yet.'}
           </div>
-        )}
-
-        {/* Tab Toggle */}
-        <div className="flex gap-1 mb-6">
-          <button
-            onClick={() => setActiveTab('pitches')}
-            className={cn(
-              "flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all",
-              activeTab === 'pitches'
-                ? "bg-primary/10 text-primary border border-primary/20"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Mic className="w-4 h-4" />
-            Pitch Approvals
-            {pending.length > 0 && (
-              <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary">{pending.length}</span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('checklist')}
-            className={cn(
-              "flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all",
-              activeTab === 'checklist'
-                ? "bg-primary/10 text-primary border border-primary/20"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Video className="w-4 h-4" />
-            Checklist Videos
-          </button>
-          {canSeeApplications && (
-            <button
-              onClick={() => setActiveTab('workspaces')}
-              className={cn(
-                "flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all",
-                activeTab === 'workspaces'
-                  ? "bg-primary/10 text-primary border border-primary/20"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Workspace applications
-            </button>
-          )}
-        </div>
-
-        <div className="mb-6">
-          <PairingRequestsPanel />
-        </div>
-
-
-        {activeTab === 'workspaces' && canSeeApplications ? (
-          <WorkspaceApplicationsTab />
-        ) : activeTab === 'checklist' ? (
-          <Suspense fallback={<LoadingList rows={4} />}>
-            <AdminSubmittedVideosTab />
-          </Suspense>
         ) : (
-        <>
-
-        {/* Pending */}
-        <div className="mb-6">
-          <h2 className="text-sm font-bold text-foreground tracking-wide mb-3">
-            Pending ({pending.length})
-          </h2>
-          {pending.length === 0 ? (
-            <div className="bg-card rounded-lg border border-border p-6 text-center text-muted-foreground">
-              <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-primary/50" />
-              <p className="text-sm">Nothing waiting right now</p>
-            </div>
-
-          ) : (
-            <div className="space-y-2">
-              {pending.map(req => {
-                const isOverdue = new Date(req.submitted_at).getTime() < Date.now() - 24 * 60 * 60 * 1000;
-                const tc = getTeamColor(req.team_name);
-                return (
-                  <div
-                    key={req.id}
-                    className={cn(
-                      "bg-card rounded-lg border p-4 flex items-center gap-3 transition-colors hover:bg-muted/30",
-                      isOverdue ? "border-primary/40" : "border-border"
-                    )}
-                    style={{ borderLeftWidth: 3, borderLeftColor: `hsl(${tc.hsl})` }}
-                  >
-                    <UserAvatar avatarUrl={req.user_avatar} fullName={req.user_name || ''} size="sm" teamName={req.team_name} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-foreground truncate">{req.user_name}</p>
-                        {req.team_name && (
-                          <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full", tc.bgBadge, tc.text)}>
-                            {req.team_name}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground">{req.lesson_title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] text-muted-foreground">
-                          {formatDistanceToNow(new Date(req.submitted_at), { addSuffix: true })}
-                        </span>
-                        {isOverdue && (
-                          <span className="text-[10px] text-primary font-medium flex items-center gap-0.5">
-                            <AlertTriangle className="w-2.5 h-2.5" /> Needs attention
-                          </span>
-                        )}
-                        {req.attempt_number > 1 && (
-                          <span className="text-[10px] text-muted-foreground">Attempt #{req.attempt_number}</span>
-                        )}
-                      </div>
-                    </div>
-                    <Button size="sm" onClick={() => setReviewingRequest(req)} className="gap-1.5">
-                      Review Now →
-                    </Button>
+          <div className="space-y-3">
+            {filtered.map((video) => (
+              <article key={video.id} className="rounded-[var(--radius)] border border-border bg-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-foreground">{repNames.get(video.user_id) ?? 'Rep'}</h2>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{video.lesson_id ? lessonTitles.get(video.lesson_id) ?? 'Pitch lesson' : 'Pitch practice'}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{format(new Date(video.submitted_at), 'MMM d, yyyy')}</p>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* History */}
-        <div>
-          <button
-            onClick={() => setShowHistory(!showHistory)}
-            className="text-sm font-bold text-foreground tracking-wide mb-3 hover:text-primary transition-colors"
-          >
-            Past decisions ({decided.length}) {showHistory ? '▾' : '▸'}
-          </button>
-          {showHistory && (
-            <div className="space-y-2">
-              {decided.map(req => {
-                const tc = getTeamColor(req.team_name);
-                const wasApproved = req.status === 'approved';
-                return (
-                  <div 
-                    key={req.id} 
-                    className="bg-card rounded-lg border border-border p-3 flex items-center gap-3 opacity-70"
-                    style={{ borderLeftWidth: 3, borderLeftColor: `hsl(${tc.hsl})` }}
-                  >
-                    {wasApproved ? (
-                      <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    )}
-                    <UserAvatar avatarUrl={req.user_avatar} fullName={req.user_name || ''} size="xs" teamName={req.team_name} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-medium text-foreground truncate">{req.user_name} · {req.lesson_title}</p>
-                        {req.team_name && (
-                          <span className={cn("text-[9px] font-medium px-1 py-0.5 rounded-full", tc.bgBadge, tc.text)}>
-                            {req.team_name}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-muted-foreground">
-                        {wasApproved ? 'Approved' : 'Sent back'} {req.reviewed_at && format(new Date(req.reviewed_at), 'MMM d')} by {req.reviewer_name || 'manager'}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-          )}
-        </div>
-
-        {/* Review Modal */}
-        <PitchReviewModal
-          request={reviewingRequest}
-          open={!!reviewingRequest}
-          onClose={() => setReviewingRequest(null)}
-          onAction={refresh}
-        />
-        </>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={signingId === video.id} onClick={() => void play(video)}>
+                    {signingId === video.id ? <Loader2 className="animate-spin" /> : <Play />}
+                    {playback?.id === video.id ? 'Close' : 'Play'}
+                  </Button>
+                </div>
+                {playback?.id === video.id && (
+                  <video src={playback.url} controls playsInline preload="none" className="mt-4 aspect-video w-full rounded-lg bg-muted" aria-label="Recorded pitch" />
+                )}
+              </article>
+            ))}
+          </div>
         )}
       </main>
     </AppLayout>

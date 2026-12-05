@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Wordmark } from '@/components/brand/Wordmark';
-import { LogOut, User, Shield } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -16,11 +16,10 @@ import {
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
-import { useAdminCounts } from '@/hooks/useAdminCounts';
 import { useNewLeads } from '@/hooks/useNewLeads';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
-import { desktopMain, manageFor, canSeeAdmin, type NavDest } from '@/lib/appNav';
+import { desktopMain, manageFor, type NavDest } from '@/lib/appNav';
 
 
 type NavItem = NavDest;
@@ -34,7 +33,6 @@ export function AppSidebar() {
   const { state, setOpenMobile, isMobile } = useSidebar();
   const collapsed = state === 'collapsed';
   const { unreadCount: unreadChat, markRead: markChatRead } = useUnreadChat();
-  const adminCounts = useAdminCounts();
   const { newCount: newLeads } = useNewLeads();
   const { activeVertical } = useWorkspace();
   const { workspaces } = useWorkspace();
@@ -49,7 +47,7 @@ export function AppSidebar() {
   const roleLabel = isOwner
     ? 'Owner'
     : role === 'admin'
-      ? 'Pillar'
+      ? 'Admin'
       : role === 'president'
         ? `Manager${presidedName ? ` · ${presidedName}` : ''}`
         : isManager
@@ -103,7 +101,7 @@ export function AppSidebar() {
     return 0;
   };
 
-  const visibleMainNavItems: NavItem[] = desktopMain(activeVertical);
+  const visibleMainNavItems: NavItem[] = desktopMain(activeVertical, role, profile?.experience);
 
   const managementNavItems = manageFor(activeVertical, role);
 
@@ -121,19 +119,19 @@ export function AppSidebar() {
       className={cn(
         "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors duration-200 relative group",
         active
-          ? "text-foreground"
-          : "text-[hsl(var(--text-muted))] hover:text-foreground hover:bg-sidebar-accent",
+          ? item.key === 'manage' ? "bg-manage text-manage-foreground" : "text-foreground"
+          : item.key === 'manage' ? "text-manage hover:bg-manage/10" : "text-[hsl(var(--text-muted))] hover:text-foreground hover:bg-sidebar-accent",
         collapsed && "justify-center px-2"
       )}
     >
       {/* Active indicator - the workspace accent as a left rule */}
       {active && (
         <div
-          className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full"
-          style={{ background: 'hsl(var(--workspace-accent))' }}
+          className={cn("absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full", item.key === 'manage' && 'bg-manage')}
+          style={{ background: item.key === 'manage' ? undefined : 'hsl(var(--workspace-accent))' }}
         />
       )}
-      {active && (
+      {active && item.key !== 'manage' && (
         <div
           className="absolute inset-0 pointer-events-none"
           style={{ background: 'hsl(var(--workspace-accent) / 0.1)', borderRadius: 12 }}
@@ -227,43 +225,6 @@ export function AppSidebar() {
 
         {/* Spacer */}
         <div className="flex-1" />
-
-        {/* Admin (Admin tier and up, plus presidents for their workspace) */}
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className="space-y-0.5">
-              {(canSeeAdmin(role) || role === 'president') && (
-                <SidebarMenuItem>
-                  <button
-                    onClick={() => { navigate('/admin/requests'); if (isMobile) setOpenMobile(false); }}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-colors duration-200 relative group",
-                      isActive('/admin')
-                        ? "text-foreground"
-                        : "text-[hsl(var(--text-muted))] hover:text-foreground hover:bg-sidebar-accent",
-                      collapsed && "justify-center px-2"
-                    )}
-                  >
-                    {isActive('/admin') && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full" style={{ background: 'hsl(var(--workspace-accent))' }} />
-                    )}
-                    <Shield className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
-                    {!collapsed && <span className="text-[12px] font-medium">Pillar</span>}
-
-                    {adminCounts.total > 0 && (
-                      <span className={cn(
-                        "flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold leading-none",
-                        collapsed ? "absolute -top-1 -right-1 w-4 h-4" : "ml-auto min-w-[18px] h-[18px] px-1"
-                      )}>
-                        {adminCounts.total > 99 ? '99+' : adminCounts.total}
-                      </span>
-                    )}
-                  </button>
-                </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
 
       </SidebarContent>
 

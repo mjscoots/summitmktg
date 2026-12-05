@@ -88,3 +88,6 @@ verify_jwt = false
 
 [functions.invite-signed-rep]
 verify_jwt = false
+
+[functions.grade-pitch-step]
+verify_jwt = true

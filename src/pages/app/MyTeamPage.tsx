@@ -36,7 +36,6 @@ import { GoingColdCard } from '@/components/team/GoingColdCard';
 import { NewRepsPanel } from '@/components/team/NewRepsPanel';
 import { GatedRecruitsPanel } from '@/components/team/GatedRecruitsPanel';
 import { DarkRepRadar } from '@/components/team/DarkRepRadar';
-import PillarLinksPanel from '@/components/pillar/PillarLinksPanel';
 import OnboardingTrackerPanel from '@/components/onboarding/OnboardingTrackerPanel';
 import { OwedThisWeek } from '@/components/team/OwedThisWeek';
 import { useRollover } from '@/hooks/useRollover';
@@ -360,8 +359,6 @@ export default function MyTeamPage() {
 
           <OwedThisWeek />
 
-          {isManagerRole && <PillarLinksPanel />}
-
           {isManagerRole && <OnboardingTrackerPanel canPlace={canAddMembers} />}
 
           {isManagerRole && <DarkRepRadar />}
@@ -464,12 +461,6 @@ export default function MyTeamPage() {
         {isManagerRole && toolsOpen && (
           <div className="mb-5">
             <ThisWeekStrip />
-          </div>
-        )}
-
-        {isManagerRole && toolsOpen && (
-          <div className="mb-5">
-            <PillarLinksPanel />
           </div>
         )}
 

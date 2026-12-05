@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { BookOpen, ChevronDown, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -41,19 +41,6 @@ export function practiceSeed(entry: Pick<PlaybookEntry, 'kind' | 'title'>) {
     case 'pricing': return `Let me practice the price sheet: ${entry.title}`;
     default: return `Let me practice: ${entry.title}`;
   }
-}
-
-function PracticeButton({ entry }: { entry: PlaybookEntry }) {
-  const navigate = useNavigate();
-  return (
-    <Button
-      size="sm"
-      className="min-h-11 rounded-full px-5"
-      onClick={() => navigate(`/app/ask?practice=${encodeURIComponent(practiceSeed(entry))}`)}
-    >
-      Practice this
-    </Button>
-  );
 }
 
 function EntryCard({
@@ -126,7 +113,6 @@ function EntryCard({
             <p className="text-[12px] text-muted-foreground">{entry.tags.join(' · ')}</p>
           )}
 
-          <PracticeButton entry={entry} />
         </div>
       )}
     </div>

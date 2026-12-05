@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Swords, FileText, Users, BookOpen, Video } from 'lucide-react';
+import { Swords, FileText, Users, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -15,7 +15,6 @@ const MANAGER_ACTIONS: QuickAction[] = [
   { icon: <FileText className="w-4 h-4" />, label: 'Forms', path: '/app/forms', color: 'blue' },
   { icon: <Users className="w-4 h-4" />, label: 'Funnel Tracker', path: '/app/recruits', color: 'cyan' },
   { icon: <BookOpen className="w-4 h-4" />, label: 'Resources', path: '/app/links', color: 'amber' },
-  { icon: <Video className="w-4 h-4" />, label: 'Pitch Approvals', path: '/app/pitch-approvals', color: 'purple' },
 ];
 
 const COLOR_MAP: Record<string, { text: string; border: string; bg: string; hoverBorder: string }> = {

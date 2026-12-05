@@ -175,7 +175,7 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
           </ul>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button variant="outline" size="sm" onClick={() => navigate('/admin/requests')}>
-              Open the pillar area
+              Open admin
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate('/app/recruits')}>
               Referral link

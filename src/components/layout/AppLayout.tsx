@@ -32,14 +32,28 @@ interface AppLayoutProps {
   fullHeight?: boolean;
 }
 
+function explicitBackRoute(pathname: string): string {
+  if (/^\/app\/training\/pitch\/[^/]+/.test(pathname)) return '/app/training/pitch';
+  if (pathname === '/app/training/pitch') return '/app/training';
+  if (pathname === '/app/training/manager-videos') return '/app/manage';
+  if (/^\/app\/training\/videos\/[^/]+/.test(pathname)) return '/app/training/videos';
+  if (pathname === '/app/training/videos') return '/app/training';
+  if (/^\/app\/training\/manager-manual\/[^/]+/.test(pathname)) return '/app/training/manager-manual';
+  if (pathname === '/app/training/manager-manual') return '/app/manage';
+  const lessonMatch = pathname.match(/^\/app\/training\/([^/]+)\/[^/]+/);
+  if (lessonMatch) return `/app/training/${lessonMatch[1]}`;
+  if (/^\/app\/training\/[^/]+/.test(pathname)) return '/app/training';
+  if (pathname === '/app/manage') return '/app';
+  if (/^\/app\/person\/[^/]+/.test(pathname)) return '/app/team';
+  if (['/app/team', '/app/rep-pipeline', '/app/forms', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
+  return '/app';
+}
+
 export function AppLayout({ children, fullHeight }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const showBack = location.pathname !== '/app';
-  const goBack = () => {
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate('/app');
-  };
+  const goBack = () => navigate(explicitBackRoute(location.pathname));
   const { role } = useAuth();
   const isManager = isManagerOrAbove(role);
   useSmartNotifications();

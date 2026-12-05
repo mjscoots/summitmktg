@@ -6,7 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { OtherWorkspaceNotice } from '@/components/workspace/OtherWorkspaceNotice';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { courseInWorkspace } from '@/lib/courseScope';
-import { ArrowLeft, CheckCircle2, BookOpen, Loader2, ArrowRight, AlertCircle, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, BookOpen, Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -16,9 +16,6 @@ import { LessonContent } from '@/components/training/LessonContent';
 import { useStreak } from '@/hooks/useStreak';
 import { useScrollGate } from '@/hooks/useScrollGate';
 import { LessonDebugPanel } from '@/components/training/LessonDebugPanel';
-import { useLessonPitchStatus } from '@/hooks/usePitchApprovals';
-import { PitchApprovalCard } from '@/components/training/PitchApprovalCard';
-import { PitchRecordingModal } from '@/components/training/PitchRecordingModal';
 import { sanitizeUrl } from '@/lib/sanitizeUrl';
 import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
@@ -59,12 +56,11 @@ type ButtonState = 'locked' | 'ready' | 'finalReady';
 export default function LessonPage() {
   const { courseSlug, lessonId } = useParams();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const { activeVertical } = useWorkspace();
   const [otherWorkspace, setOtherWorkspace] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { recordActivity, streakData, showStreakCelebration, clearStreakCelebration, getStreakMessage, clearMilestone } = useStreak();
-  const { pitchRequest, requiresPitch, refresh: refreshPitch } = useLessonPitchStatus(lessonId);
   
   // Core state
   const [lesson, setLesson] = useState<Lesson | null>(null);
@@ -79,7 +75,6 @@ export default function LessonPage() {
   // Celebration state
   const [showCelebration, setShowCelebration] = useState(false);
   const [nextModuleName, setNextModuleName] = useState<string | null>(null);
-  const [showPitchModal, setShowPitchModal] = useState(false);
 
   const isRookieCourse = ROOKIE_COURSES.includes(courseSlug || '');
 
@@ -117,17 +112,16 @@ export default function LessonPage() {
     return siblingLessons[currentLessonIndex + 1];
   }, [currentLessonIndex, siblingLessons]);
 
-  // Determine if user can proceed (no quiz gate - pitch is optional)
+  // The old pitch approval column is ignored; reading completion unlocks navigation.
   const scrollUnlocked = atBottom || lessonCompleted;
-  const pitchBlocking = false; // Pitch upload is now optional - reps can skip
   const canProceed = scrollUnlocked;
 
   // Button state machine
   const buttonState: ButtonState = useMemo(() => {
-    if (!scrollUnlocked || pitchBlocking) return 'locked';
+    if (!scrollUnlocked) return 'locked';
     if (isLastLesson) return 'finalReady';
     return 'ready';
-  }, [scrollUnlocked, isLastLesson, pitchBlocking]);
+  }, [scrollUnlocked, isLastLesson]);
 
   // Button label based on state
   const buttonLabel = useMemo(() => {
@@ -324,8 +318,6 @@ export default function LessonPage() {
     nextLesson, 
     navigate, 
     courseSlug,
-    requiresPitch,
-    pitchRequest
   ]);
 
   // Handle celebration continue
@@ -357,6 +349,19 @@ export default function LessonPage() {
 
     navigate(`/app/training/${courseSlug}`);
   }, [moduleInfo, currentModuleIndex, allModules, navigate, courseSlug]);
+
+  const openChapter = useCallback(async (moduleIndex: number) => {
+    const target = allModules[moduleIndex];
+    if (!target) return;
+    const { data } = await supabase
+      .from('training_lessons')
+      .select('id')
+      .eq('module_id', target.id)
+      .eq('is_active', true)
+      .order('display_order');
+    const firstLesson = (data ?? []).find((candidate) => !isHiddenLesson(candidate.id));
+    if (firstLesson) navigate(`/app/training/${courseSlug}/${firstLesson.id}`);
+  }, [allModules, courseSlug, navigate]);
 
   // Notify manager only when rep hits 100% training completion
   const notifyManagerOf100PercentCompletion = async () => {
@@ -543,7 +548,7 @@ export default function LessonPage() {
 
         {/* Breadcrumbs */}
         <Breadcrumbs items={[
-          { label: 'Training', to: '/app/training' },
+          { label: courseSlug === 'manager-manual' ? 'Manage' : 'Learn', to: courseSlug === 'manager-manual' ? '/app/manage' : '/app/training' },
           { label: moduleInfo?.title || 'Course', to: `/app/training/${courseSlug}` },
           { label: lesson.title },
         ]} />
@@ -671,32 +676,6 @@ export default function LessonPage() {
           </div>
         )}
 
-        {/* Pitch Approval Gate */}
-        <PitchApprovalCard
-          lessonId={lesson.id}
-          lessonTitle={lesson.title}
-          pitchRequest={pitchRequest}
-          requiresPitch={requiresPitch}
-          lessonCompleted={lessonCompleted}
-          managerName={profile?.direct_manager || undefined}
-          isRookieCourse={isRookieCourse}
-          onRefresh={refreshPitch}
-        />
-
-        {/* Pitch status info (non-blocking) */}
-        {requiresPitch && pitchRequest?.status === 'pending' && (
-          <div className={cn(
-            "text-center py-4 px-4 rounded-lg border border-dashed mt-4",
-            "border-primary/30 bg-primary/5"
-          )}>
-            <Clock className="w-5 h-5 text-primary mx-auto mb-2" />
-            <p className="text-sm font-semibold text-primary">Pitch Submitted - Awaiting Review</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              You can continue to the next lesson while your manager reviews your pitch.
-            </p>
-          </div>
-        )}
-
         {/* Scroll indicator if not scrolled */}
         {!scrollUnlocked && !lessonCompleted && (
           <div className="text-center py-3 text-xs text-muted-foreground">
@@ -704,6 +683,27 @@ export default function LessonPage() {
             Scroll to bottom to continue ({Math.round(scrollProgress)}%)
           </div>
         )}
+
+        <nav className="mt-5 flex items-center justify-between gap-3" aria-label="Chapter navigation">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={currentModuleIndex <= 0}
+            onClick={() => void openChapter(currentModuleIndex - 1)}
+          >
+            <ArrowLeft />Previous chapter
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={currentModuleIndex < 0 || currentModuleIndex >= allModules.length - 1}
+            onClick={() => void openChapter(currentModuleIndex + 1)}
+          >
+            Next chapter<ArrowRight />
+          </Button>
+        </nav>
       </main>
 
       {/* Fixed Bottom Navigation */}
@@ -757,33 +757,13 @@ export default function LessonPage() {
                 )
               )}
             >
-              {pitchBlocking && !pitchRequest
-                ? 'Submit Pitch'
-                : pitchBlocking && pitchRequest?.status === 'pending'
-                  ? 'Awaiting Approval'
-                  : pitchBlocking && pitchRequest?.status === 'rejected'
-                    ? 'Re-record Pitch'
-                    : buttonLabel}
-              {!pitchBlocking && <ArrowRight className="w-3.5 h-3.5" />}
+              {buttonLabel}
+              <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Pitch Recording Modal */}
-      {lesson && (
-        <PitchRecordingModal
-          open={showPitchModal}
-          onClose={() => setShowPitchModal(false)}
-          lessonId={lesson.id}
-          lessonTitle={lesson.title}
-          attemptNumber={(pitchRequest?.attempt_number || 0) + 1}
-          onSubmitted={() => {
-            refreshPitch();
-            setShowPitchModal(false);
-          }}
-        />
-      )}
     </AppLayout>
   );
 }

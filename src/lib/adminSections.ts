@@ -24,7 +24,7 @@ export const ADMIN_SECTIONS: { key: AdminSection; label: string; path: string; b
     key: 'requests',
     label: 'Requests',
     path: '/admin/requests',
-    blurb: 'Everything waiting on a decision: approvals, applications, vertical access, pitches.',
+    blurb: 'Everything waiting on a decision: approvals, applications and vertical access.',
   },
   {
     key: 'money',

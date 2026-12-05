@@ -4,6 +4,7 @@ import { phoneBar } from '@/lib/appNav';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
 import { useComposerKeyboard } from '@/lib/composerKeyboard';
+import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
 /**
@@ -18,7 +19,8 @@ export function MobileBottomNav() {
   const { unreadCount, markRead } = useUnreadChat();
   const { focused } = useComposerKeyboard();
   const { activeVertical } = useWorkspace();
-  const items = phoneBar(activeVertical);
+  const { role, profile } = useAuth();
+  const items = phoneBar(activeVertical, role, profile?.experience);
 
   const isActive = (path: string) =>
     path === '/app' ? location.pathname === '/app' : location.pathname.startsWith(path);
@@ -99,7 +101,9 @@ export function MobileBottomNav() {
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'press relative z-[1] flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1.5 transition-colors',
-                active ? 'text-[hsl(var(--workspace-accent))]' : 'text-muted-foreground'
+                item.key === 'manage'
+                  ? active ? 'bg-manage text-manage-foreground' : 'text-manage'
+                  : active ? 'text-[hsl(var(--workspace-accent))]' : 'text-muted-foreground'
               )}
             >
               <item.icon className={cn('h-[22px] w-[22px]', popped === i && 'nav-icon-pop')} strokeWidth={active ? 2 : 1.75} />

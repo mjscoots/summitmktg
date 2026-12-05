@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 5 training rebuild and app cleanup
+- [ ] Rebuild Learn around sequential AI-graded pitch practice, locked Sales Manual and Videos, and one-tap manual chapters
+- [ ] Add the approved pitch practice tables, functions, private storage and grading endpoint without writing app data
+- [ ] Add the manager and veteran Manage tab, Blueprint access and read-only downline pitch practice
+- [ ] Hide pillar, pitch approval, workspace application and tree entry points while retaining their files, routes and account approval flow
+- [ ] Verify protected files and run only the TypeScript check and production build
+
 ## Draft manager tools and training follow-up
 - [x] Add Ask navigation, shell-owned Back controls and one device-only install step
 - [x] Add manager downline tree using existing reads with honest missing-data states

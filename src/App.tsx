@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { sectionForTab } from "@/lib/adminSections";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -37,7 +37,6 @@ const NotFound = lazyRoute(() => import("./pages/NotFound"));
 
 const IndustryPage = lazyRoute(() => import("./pages/IndustryPage"));
 const InvitePage = lazyRoute(() => import("./pages/InvitePage"));
-const PillarJoinPage = lazyRoute(() => import("./pages/PillarJoinPage"));
 const JoinRedirect = lazyRoute(() => import("./pages/JoinRedirect"));
 const Recruiting = lazyRoute(() => import("./pages/Recruiting"));
 const Parents = lazyRoute(() => import("./pages/Parents"));
@@ -65,6 +64,13 @@ const PortalClaimLeads = lazyRoute(() => import("./pages/portal/PortalClaimLeads
 const PortalLibrary = lazyRoute(() => import("./pages/portal/PortalLibrary"));
 const DashboardPage = lazyRoute(() => import("./pages/app/DashboardPage"));
 const TrainingPage = lazyRoute(() => import("./pages/app/TrainingPage"));
+const PitchTrackPage = lazyRoute(() => import("./pages/app/PitchTrackPage"));
+const PitchStepPage = lazyRoute(() => import("./pages/app/PitchStepPage"));
+const ManagePage = lazyRoute(() => import("./pages/app/ManagePage"));
+const PitchVideoLibraryGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.PitchVideoLibraryGate })));
+const PitchVideoPlayerGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.PitchVideoPlayerGate })));
+const ManageAccessGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.ManageAccessGate })));
+const BlueprintGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.BlueprintGate })));
 const ProgressPage = lazyRoute(() => import("./pages/app/ProgressPage"));
 const RewardsPage = lazyRoute(() => import("./pages/app/RewardsPage"));
 
@@ -175,6 +181,11 @@ function VideoDeepLinkRedirect() {
   return <Navigate to={`/app/training/videos/${videoId ?? ''}`} replace />;
 }
 
+function TrainingCourseAccess({ children }: { children: ReactNode }) {
+  const { courseSlug } = useParams();
+  return courseSlug === 'manager-manual' ? <BlueprintGate>{children}</BlueprintGate> : <>{children}</>;
+}
+
 function LazyFallback() {
   return (
     <div className="min-h-[50vh] bg-background px-4 py-6" aria-busy="true">
@@ -254,8 +265,8 @@ function LazyFallback() {
              <Route path="/industries/:slug" element={<PestOnlyIndustryRoute />} />
              <Route path="/join" element={<JoinRedirect />} />
              <Route path="/invite/:token" element={<InvitePage />} />
-             {/* The permanent pillar recruit link */}
-             <Route path="/p/:token" element={<PillarJoinPage />} />
+             {/* Pillar recruiting links are retired; the page file remains. */}
+             <Route path="/p/:token" element={<Navigate to="/" replace />} />
              <Route path="/apply" element={<ApplyDoorRedirect />} />
 
              <Route path="/apply/rookie" element={<RookieApplication />} />
@@ -399,19 +410,25 @@ function LazyFallback() {
                      <TrainingPage />
                  </ProtectedRoute>
                } />
+               <Route path="/app/training/pitch" element={
+                 <ProtectedRoute skipAppGates><PitchTrackPage /></ProtectedRoute>
+               } />
+               <Route path="/app/training/pitch/:stepKey" element={
+                 <ProtectedRoute skipAppGates><PitchStepPage /></ProtectedRoute>
+               } />
                <Route path="/app/training/videos" element={
                  <ProtectedRoute skipAppGates>
-                     <TrainingVideosPage />
+                    <PitchVideoLibraryGate><TrainingVideosPage /></PitchVideoLibraryGate>
                  </ProtectedRoute>
                } />
                <Route path="/app/training/manager-videos" element={
                  <ProtectedRoute skipAppGates>
-                     <ManagerTrainingVideosPage />
-                 </ProtectedRoute>
+                    <BlueprintGate><ManagerTrainingVideosPage /></BlueprintGate>
+                  </ProtectedRoute>
                } />
                <Route path="/app/training/videos/:videoId" element={
                  <ProtectedRoute skipAppGates>
-                     <VideoPlayerPage />
+                    <PitchVideoPlayerGate><VideoPlayerPage /></PitchVideoPlayerGate>
                  </ProtectedRoute>
                } />
                {/* One video library: /app/training/videos */}
@@ -419,12 +436,12 @@ function LazyFallback() {
                <Route path="/app/videos/:videoId" element={<ProtectedRoute skipAppGates><VideoDeepLinkRedirect /></ProtectedRoute>} />
                <Route path="/app/training/:courseSlug" element={
                  <ProtectedRoute skipAppGates>
-                     <TrainingCoursePage />
+                    <TrainingCourseAccess><TrainingCoursePage /></TrainingCourseAccess>
                  </ProtectedRoute>
                } />
                <Route path="/app/training/:courseSlug/:lessonId" element={
                  <ProtectedRoute skipAppGates>
-                     <LessonPage />
+                    <TrainingCourseAccess><LessonPage /></TrainingCourseAccess>
                  </ProtectedRoute>
                } />
 
@@ -675,7 +692,7 @@ function LazyFallback() {
                   </ProtectedRoute>
                 } />
 
-               {/* Pitch Approvals (Manager+) */}
+               {/* Watch-only pitch videos (Manager+) */}
                <Route path="/app/pitch-approvals" element={
                  <ProtectedRoute requiredRole="manager">
                    <PitchApprovalsPage />
@@ -700,9 +717,12 @@ function LazyFallback() {
                {/* Redirect old Hub/Operations to Calendar */}
                <Route path="/app/operations" element={<Navigate to="/app/events" replace />} />
 
-              {/* Manage Hub (replaces Analytics) */}
-              {/* Manage hub dissolved - everything lives in the sidebar now */}
-              <Route path="/app/manage" element={<Navigate to="/app" replace />} />
+              {/* Manager and veteran learning hub */}
+              <Route path="/app/manage" element={
+                <ProtectedRoute>
+                  <ManageAccessGate><ManagePage /></ManageAccessGate>
+                </ProtectedRoute>
+              } />
               {/* Legacy recruit pipeline routes now point at the unified leads funnel */}
               <Route path="/app/spreadsheets" element={<Navigate to="/app/recruits" replace />} />
               <Route path="/app/recruit-pipeline" element={<Navigate to="/app/recruits" replace />} />

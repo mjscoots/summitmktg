@@ -6,7 +6,6 @@ import {
   EyeOff,
   Clock,
   UserCheck,
-  Video,
   MessageSquare,
   GitBranch,
   FileText,
@@ -42,7 +41,6 @@ const TYPE_META: Record<QueueItemType, { label: string; icon: typeof Inbox; acti
   application: { label: 'Application', icon: FileText, actionable: false },
   team_lead: { label: 'Team lead application', icon: Flag, actionable: false },
   pairing: { label: 'Pairing request', icon: Users, actionable: false },
-  pitch: { label: 'Pitch review', icon: Video, actionable: true },
   feedback: { label: 'Feedback', icon: MessageSquare, actionable: false },
   resign: { label: 'Re-sign intent', icon: Handshake, actionable: true },
   sync: { label: 'Hierarchy sync', icon: GitBranch, actionable: false },
@@ -115,7 +113,6 @@ export function AdminQueueTab() {
             ['Approvals', counts.pendingApprovals],
             ['Applications', counts.pendingApplications],
             ['Vertical requests', counts.verticalRequests],
-            ['Pitches', counts.pendingPitches],
             ['Re-sign intents', counts.resignIntents],
             ['Stack changes, 7 days', counts.stackChanges7d],
           ] as const
@@ -234,7 +231,7 @@ export function AdminQueueTab() {
           title={counts.total === 0 ? 'Nothing waiting right now' : 'Nothing matches these filters'}
           description={
             counts.total === 0
-              ? 'No approvals, pitch reviews, feedback or sync issues are waiting.'
+              ? 'No approvals, feedback or sync issues are waiting.'
               : 'Adjust the type or age filter to see other pending items.'
           }
           className="py-12"

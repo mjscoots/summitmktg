@@ -3,18 +3,16 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { BarChart3, Activity, Users, Clock, Network } from 'lucide-react';
+import { Activity, Users, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DownlineTab } from '@/components/warroom/DownlineTab';
-import { TeamsTab } from '@/components/warroom/TeamsTab';
 import { PulseTab } from '@/components/warroom/PulseTab';
 import { ActivityTab } from '@/components/warroom/ActivityTab';
 
-type WarRoomTab = 'downline' | 'teams' | 'pulse' | 'activity';
+type WarRoomTab = 'downline' | 'pulse' | 'activity';
 
 const TABS: { id: WarRoomTab; label: string; icon: typeof Activity }[] = [
   { id: 'downline', label: 'Downline', icon: Users },
-  { id: 'teams', label: 'Teams', icon: Network },
   { id: 'pulse', label: 'Pulse', icon: Activity },
   { id: 'activity', label: 'Activity', icon: Clock },
 ];
@@ -60,7 +58,6 @@ export default function WarRoomPage() {
           </div>
 
           {activeTab === 'downline' && <DownlineTab managerName={profile?.full_name || ''} userId={user?.id || ''} />}
-          {activeTab === 'teams' && <TeamsTab managerName={profile?.full_name || ''} />}
           {activeTab === 'pulse' && <PulseTab managerName={profile?.full_name || ''} userId={user?.id || ''} />}
           {activeTab === 'activity' && <ActivityTab managerName={profile?.full_name || ''} userId={user?.id || ''} />}
         </div>

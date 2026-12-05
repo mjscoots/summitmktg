@@ -7,7 +7,7 @@ import { AppBackContext } from '@/contexts/AppBackContext';
 interface PageBackButtonProps {
   /** Label to show next to the arrow. Defaults to "Back" */
   label?: string;
-  /** Override the default browser back behavior with a specific path */
+  /** Explicit parent route for this page. */
   to?: string;
   className?: string;
 }
@@ -18,14 +18,7 @@ export function PageBackButton({ label = 'Back', to, className }: PageBackButton
   if (shellOwnsBack) return null;
 
   const handleClick = () => {
-    // Always go back in browser history for natural navigation
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else if (to) {
-      navigate(to);
-    } else {
-      navigate('/app');
-    }
+    navigate(to || '/app');
   };
 
   return (

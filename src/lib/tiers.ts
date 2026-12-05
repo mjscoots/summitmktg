@@ -28,7 +28,7 @@ export function tierLabel(tier: Tier): string {
     case 'owner':
       return 'Owner';
     case 'admin':
-      return 'Pillar';
+      return 'Admin';
     case 'manager':
       return 'Manager';
     default:

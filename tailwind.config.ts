@@ -55,6 +55,10 @@ export default {
           elevated: "hsl(var(--surface-elevated))",
         },
         "secondary-label": "hsl(var(--secondary-label, var(--muted-foreground)))",
+        manage: {
+          DEFAULT: "#FF6A00",
+          foreground: "#080C14",
+        },
         // Blue secondary: links, active secondary controls, unread dots.
         ice: "hsl(var(--ice))",
         popover: {

@@ -12,7 +12,6 @@ import OwedByManagerSection from "@/components/command/OwedByManagerSection";
 import AuditLogPanel from "@/components/command/AuditLogPanel";
 import RegionSheet from "@/components/command/RegionSheet";
 import RosterGapCounters from "@/components/roster/RosterGapCounters";
-import { WorkspaceApplicationsCount } from "@/components/workspace/WorkspaceApplicationsCount";
 import DataHealthPanel from "@/components/command/DataHealthPanel";
 
 import RegionPace from "@/components/command/RegionPace";
@@ -644,12 +643,6 @@ export default function CommandCenterPage() {
         </div>
 
 
-        {/* WORKSPACE APPLICATIONS */}
-        <SectionHeader title="Workspace Applications" tag="Owner" />
-        <div style={{ marginBottom: 40 }}>
-          <WorkspaceApplicationsCount />
-        </div>
-
         {/* ROSTER GAPS */}
         <SectionHeader title="Off-season" tag="Owner" />
         <div style={{ marginBottom: 40 }}>
@@ -701,33 +694,6 @@ export default function CommandCenterPage() {
           }}
         >
           30-day active is the number to grow.
-        </div>
-
-        {/* LIFE PILLARS */}
-        <SectionHeader title="Life Pillars" />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
-          {PILLARS.map((p) => {
-            const v = Number(settings[p.key] ?? "0") || 0;
-            return (
-              <Panel key={p.key} style={{ padding: 20 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <div style={{ fontFamily: fontDisplay, fontSize: 15, fontWeight: 500 }}>{p.label}</div>
-                  <div style={{ fontFamily: fontMono, fontSize: 18, color: COLORS.gold }}>{v}%</div>
-                </div>
-                <GoldBar pct={v} />
-                <div style={{ marginTop: 12 }}>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={v}
-                    onChange={(e) => saveSetting(p.key, e.target.value)}
-                    style={{ width: "100%", accentColor: COLORS.gold }}
-                  />
-                </div>
-              </Panel>
-            );
-          })}
         </div>
 
         {loading && (

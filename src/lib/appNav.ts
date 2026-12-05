@@ -56,26 +56,36 @@ export const PHONE_BAR: NavDest[] = [
   { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   // My money is hidden for now (Dec 4 2026); it comes back later for projections.
-  { key: 'training', label: 'Training', path: '/app/training', icon: GraduationCap },
+  { key: 'training', label: 'Learn', path: '/app/training', icon: GraduationCap },
   { key: 'more', label: 'More', path: '/app/more', icon: MoreHorizontal },
 ];
 
-/** The phone bottom bar. Every workspace shares it. */
-export function phoneBar(_vertical?: string | null): NavDest[] {
-  return PHONE_BAR;
+export function canOpenManage(role: string | null | undefined, experience?: string | null): boolean {
+  return tierOf(role) !== 'sales' || experience === 'veteran';
+}
+
+/** The phone bottom bar keeps Manage visible for leaders and veterans. */
+export function phoneBar(_vertical?: string | null, role?: string | null, experience?: string | null): NavDest[] {
+  if (!canOpenManage(role, experience)) return PHONE_BAR;
+  return [
+    PHONE_BAR[0],
+    PHONE_BAR[3],
+    PHONE_BAR[1],
+    PHONE_BAR[2],
+    { key: 'manage', label: 'Manage', path: '/app/manage', icon: Wrench },
+    PHONE_BAR[4],
+  ];
 }
 
 
 
 /** Everything else a rep can reach. One definition, used by the phone sheet and the sidebar. */
 export const DESTINATIONS: NavDest[] = [
-  { key: 'tree', label: 'My tree', path: '/app/tree', icon: Network, minTier: 'manager' },
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
   { key: 'leads', label: 'Leads', path: '/app/leads', icon: PhoneCall, minTier: 'manager' },
   { key: 'team', label: 'Team', path: '/app/team', icon: Users, minTier: 'manager' },
-  { key: 'approvals', label: 'Approvals', path: '/app/pitch-approvals', icon: Video, minTier: 'manager' },
-  { key: 'admin', label: 'Pillar', path: '/admin/requests', icon: Shield, minTier: 'admin' },
+  { key: 'approvals', label: 'Pitch videos', path: '/app/pitch-approvals', icon: Video, minTier: 'manager' },
   { key: 'profile', label: 'Profile', path: '/app/profile', icon: User },
 ];
 
@@ -91,13 +101,14 @@ export const DESKTOP_MAIN: NavDest[] = [
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
 ];
 
-export const MANAGE_KEYS = ['tree', 'team', 'leads', 'approvals'];
+export const MANAGE_KEYS = ['team', 'leads', 'approvals'];
 
 /** Every destination a workspace can offer, keyed for the filters below. */
 const ALL: Record<string, NavDest> = {
   tree: { key: 'tree', label: 'My tree', path: '/app/tree', icon: Network, minTier: 'manager' },
   home: { key: 'home', label: 'Home', path: '/app', icon: Home },
   learn: { key: 'learn', label: 'Learn', path: '/app/training', icon: GraduationCap },
+  manage: { key: 'manage', label: 'Manage', path: '/app/manage', icon: Wrench },
   chat: { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
   money: { key: 'money', label: 'My money', path: '/app/money', icon: DollarSign },
   events: { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
@@ -169,15 +180,15 @@ const ALL: Record<string, NavDest> = {
   },
   approvals: {
     key: 'approvals',
-    label: 'Approvals',
+    label: 'Pitch videos',
     path: '/app/pitch-approvals',
     icon: Video,
     minTier: 'manager',
-    purpose: 'Watch pitch videos and pass or send them back.',
+    purpose: 'Watch recorded pitch videos.',
   },
   admin: {
     key: 'admin',
-    label: 'Pillar',
+    label: 'Admin',
     path: '/admin/requests',
     icon: Shield,
     minTier: 'admin',
@@ -302,10 +313,10 @@ export function moreGroups(
 
   const manageKeys =
     w === 'fiber'
-      ? ['tree', 'repPipeline', 'team', 'leads', 'forms', 'recruits', 'admin']
+      ? ['repPipeline', 'team', 'leads', 'forms']
       : w === 'life'
-        ? ['tree', 'repPipeline', 'team', 'forms', 'recruits', 'admin']
-        : ['tree', 'interviews', 'repPipeline', 'team', 'leads', 'approvals', 'recruits', 'admin'];
+        ? ['repPipeline', 'team', 'forms']
+        : ['interviews', 'repPipeline', 'team', 'leads', 'approvals'];
 
   const groups: NavGroup[] = [
     { title: 'Your work', items: [...new Set([...MAIN_KEYS[w], ...workspaceKeys])].map((k) => ALL[k]) },
@@ -337,13 +348,14 @@ const MAIN_KEYS: Record<Workspace, string[]> = {
 
 /** The Manage group per workspace. */
 const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
-  pest: ['tree', 'interviews', 'repPipeline', 'team', 'leads', 'approvals'],
-  fiber: ['tree', 'repPipeline', 'team', 'leads'],
-  life: ['tree', 'repPipeline', 'team'],
+  pest: ['interviews', 'repPipeline', 'team', 'leads', 'approvals'],
+  fiber: ['repPipeline', 'team', 'leads'],
+  life: ['repPipeline', 'team'],
 };
 
-export function desktopMain(vertical: string | null | undefined): NavDest[] {
-  return MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
+export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
+  const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
+  return canOpenManage(role, experience) ? [...items, ALL.manage] : items;
 }
 
 export function manageFor(vertical: string | null | undefined, role: string | null | undefined): NavDest[] {
@@ -360,8 +372,8 @@ export function destinations(
   role: string | null | undefined
 ): NavDest[] {
   const tier = tierOf(role);
-  const tail = [ALL.admin, ALL.profile].filter((d) => allowed(d, tier));
-  return [...desktopMain(vertical), ...manageFor(vertical, role), ...tail];
+  const tail = [ALL.profile].filter((d) => allowed(d, tier));
+  return [...desktopMain(vertical, role), ...manageFor(vertical, role), ...tail];
 }
 
 export function manageDestinations(role: string | null | undefined): NavDest[] {

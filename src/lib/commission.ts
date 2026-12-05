@@ -22,7 +22,7 @@ export const PAY_SCALE_LABELS: Record<PayScale, string> = {
 };
 
 /** Shown wherever a rate is missing. */
-export const NOT_CONFIRMED = 'Your pay scale is not confirmed yet. Ask your Pillar.';
+export const NOT_CONFIRMED = 'Your pay scale is not confirmed yet. Ask your admin.';
 
 /** The bracket a revenue figure lands in, for a ladder read from the database. */
 export function tierFor(tiers: Tier[], revenue: number): Tier | null {

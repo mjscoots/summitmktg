@@ -16,7 +16,6 @@ export type QueueItemType =
   | 'application'
   | 'team_lead'
   | 'pairing'
-  | 'pitch'
   | 'feedback'
   | 'resign'
   | 'sync';
@@ -40,7 +39,6 @@ export interface QueueCounts {
   pendingApplications: number;
   teamLeadApplications: number;
   pairingRequests: number;
-  pendingPitches: number;
   newFeedback: number;
   resignIntents: number;
   syncIssues: number;
@@ -68,7 +66,6 @@ const EMPTY_COUNTS: QueueCounts = {
   pendingApplications: 0,
   teamLeadApplications: 0,
   pairingRequests: 0,
-  pendingPitches: 0,
   newFeedback: 0,
   resignIntents: 0,
   syncIssues: 0,
@@ -121,7 +118,6 @@ export function useAdminQueue() {
       const [
         profilesRes,
         rolesRes,
-        pitchesRes,
         feedbackRes,
         dismissedRes,
         applicationsRes,
@@ -139,10 +135,6 @@ export function useAdminQueue() {
           )
           .eq('archived', false),
         supabase.from('user_roles').select('user_id, role'),
-        supabase
-          .from('pitch_approval_requests')
-          .select('id, user_id, lesson_id, submitted_at, video_url')
-          .eq('status', 'pending'),
         (supabase.from('app_feedback' as any) as any)
           .select('id, user_id, feedback_type, message, created_at')
           .eq('status', 'open'),
@@ -254,19 +246,6 @@ export function useAdminQueue() {
         });
       });
 
-      // === PENDING PITCHES ===
-      ((pitchesRes.data as any[]) || []).forEach((r) => {
-        next.push({
-          key: `pitch:${r.id}`,
-          type: 'pitch',
-          id: r.id,
-          title: nameByUser.get(r.user_id) || 'Pitch submission',
-          subtitle: 'Awaiting pitch review',
-          createdAt: r.submitted_at || null,
-          meta: { userId: r.user_id, lessonId: r.lesson_id },
-        });
-      });
-
       // === NEW FEEDBACK ===
       ((feedbackRes.data as any[]) || []).forEach((f) => {
         next.push({
@@ -352,7 +331,6 @@ export function useAdminQueue() {
       setItems(live);
       const approvals = live.filter((i) => i.type === 'approval').length;
       const applications = live.filter((i) => i.type === 'application').length;
-      const pitches = live.filter((i) => i.type === 'pitch').length;
       const resigns = live.filter((i) => i.type === 'resign').length;
       // Informational only. Never part of the decisions badge total.
       const stackRes = await (supabase as any).rpc('stack_changes_7d');
@@ -365,14 +343,12 @@ export function useAdminQueue() {
         pendingApplications: applications,
         teamLeadApplications: live.filter((i) => i.type === 'team_lead').length,
         pairingRequests: live.filter((i) => i.type === 'pairing').length,
-        pendingPitches: pitches,
         newFeedback: live.filter((i) => i.type === 'feedback').length,
         resignIntents: live.filter((i) => i.type === 'resign').length,
         syncIssues: live.filter((i) => i.type === 'sync').length,
         stackChanges7d: stackChanges,
-        // The badge counts decisions only: approvals, applications, vertical
-        // requests, pitch reviews and reactivations. Nothing else.
-        total: approvals + applications + verticalRequests + pitches + reactivations + resigns,
+        // The badge counts account and access decisions only.
+        total: approvals + applications + verticalRequests + reactivations + resigns,
       });
     } catch {
       if (mountedRef.current) {
@@ -396,11 +372,6 @@ export function useAdminQueue() {
     const channel = supabase
       .channel('admin-queue')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => fetchQueue())
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'pitch_approval_requests' },
-        () => fetchQueue()
-      )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_feedback' }, () =>
         fetchQueue()
       )
@@ -438,11 +409,10 @@ export function useAdminQueue() {
     [fetchQueue, user?.id]
   );
 
-  /** Approves everything that supports approval (reps + pitch submissions). */
+  /** Approves account and re-sign requests. */
   const approveItems = useCallback(
     async (targets: QueueItem[]) => {
       const approvalIds = targets.filter((i) => i.type === 'approval').map((i) => i.id);
-      const pitchIds = targets.filter((i) => i.type === 'pitch').map((i) => i.id);
       const resignIds = targets.filter((i) => i.type === 'resign').map((i) => i.id);
 
       for (const id of resignIds) {
@@ -465,26 +435,15 @@ export function useAdminQueue() {
           } catch (err) { toast.error(err instanceof Error ? err.message : 'Approved, but the manager link could not be set.'); }
         }
       }
-      if (pitchIds.length) {
-        await supabase
-          .from('pitch_approval_requests')
-          .update({
-            status: 'approved',
-            reviewed_at: new Date().toISOString(),
-            reviewed_by: user?.id ?? null,
-          })
-          .in('id', pitchIds);
-      }
       await fetchQueue();
     },
     [fetchQueue, user?.id]
   );
 
-  /** Denies everything that supports denial (reps + pitch submissions). */
+  /** Denies account and re-sign requests. */
   const denyItems = useCallback(
     async (targets: QueueItem[]) => {
       const approvalIds = targets.filter((i) => i.type === 'approval').map((i) => i.id);
-      const pitchIds = targets.filter((i) => i.type === 'pitch').map((i) => i.id);
       const resignIds = targets.filter((i) => i.type === 'resign').map((i) => i.id);
 
       for (const id of resignIds) {
@@ -496,16 +455,6 @@ export function useAdminQueue() {
           .from('profiles')
           .update({ status: 'rejected' as any })
           .in('id', approvalIds);
-      }
-      if (pitchIds.length) {
-        await supabase
-          .from('pitch_approval_requests')
-          .update({
-            status: 'rejected',
-            reviewed_at: new Date().toISOString(),
-            reviewed_by: user?.id ?? null,
-          })
-          .in('id', pitchIds);
       }
       await fetchQueue();
     },

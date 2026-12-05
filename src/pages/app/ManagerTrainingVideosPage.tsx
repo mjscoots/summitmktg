@@ -116,7 +116,7 @@ export default function ManagerTrainingVideosPage() {
     <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Back Button */}
-        <PageBackButton to="/app/training" label="Training" />
+        <PageBackButton to="/app/manage" label="Manage" />
 
         <PageHeader
           title="Manager training videos"

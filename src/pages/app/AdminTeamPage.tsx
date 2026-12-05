@@ -54,7 +54,6 @@ import OnboardingTrackerPanel from '@/components/onboarding/OnboardingTrackerPan
 
 
 
-const LazyPitchApprovals = lazy(() => import('@/components/admin/AdminPitchApprovalsTab'));
 const LazyRecruiting = lazy(() => import('@/components/admin/AdminRecruitingTab'));
 const LazyExport = lazy(() =>
   import('@/components/admin/AdminExportTab').then((m) => ({ default: m.AdminExportTab }))
@@ -326,7 +325,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
   const handleAssignLeader = async (teamId: string, leaderId: string | null) => {
     const { error } = await supabase.from('teams').update({ leader_id: leaderId }).eq('id', teamId);
     if (error) toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Pillar Leader Updated' }); fetchData(); }
+    else { toast({ title: 'Team Leader Updated' }); fetchData(); }
   };
 
   const handleToggleRetired = async (team: TeamRow) => {
@@ -382,7 +381,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
         <PageBackButton to="/app" label="Dashboard" />
 
         <PageHeader
-          title="Pillar"
+          title="Admin"
           context="Your system: people, requests and the controls you own"
           className="mb-4"
           action={isAdmin ? (
@@ -569,7 +568,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
                 <thead>
                   <tr className="border-b border-border/20 bg-card/30">
                     <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Team</th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Pillar Leader</th>
+                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Team Leader</th>
                     <th className="text-center px-3 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Members</th>
                     <th className="text-center px-3 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Active</th>
                     <th className="text-center px-3 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Summer Ready</th>
@@ -754,9 +753,6 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
                     <LazyReactivations />
                   </Suspense>
                   {isAdmin && <VerticalRequestsPanel />}
-                  <Suspense fallback={<LoadingList rows={4} />}>
-                    <LazyPitchApprovals />
-                  </Suspense>
                 </div>
               )}
             </div>

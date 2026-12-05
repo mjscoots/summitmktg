@@ -49,7 +49,7 @@ export function WelcomeFirstOpen() {
       to: gate.locked ? '/recruit-course' : '/app/training',
     },
     {
-      title: 'Meet your Pillar',
+      title: 'Meet your manager',
       button: 'Open the message',
       to: managerId ? `/app/chat?person=${managerId}` : '/app/chat',
     },

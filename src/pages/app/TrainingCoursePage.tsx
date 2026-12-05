@@ -16,7 +16,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { PitchRecordingModal } from '@/components/training/PitchRecordingModal';
 import { isHiddenLesson, isHiddenDrill, isHiddenScript } from '@/lib/hiddenTraining';
 
 interface Module {
@@ -33,8 +32,6 @@ interface Lesson {
   display_order: number;
   completed: boolean;
   quiz_passed: boolean;
-  requires_pitch_approval?: boolean;
-  pitch_status?: 'pending' | 'approved' | 'rejected' | null;
 }
 
 interface Course {
@@ -76,8 +73,6 @@ export default function TrainingCoursePage() {
   
   // Pass 83 - mastery checks: one per chapter, unlocked when its lessons are done
   const [masteryDone, setMasteryDone] = useState<Set<string>>(new Set());
-  const [practiceModule, setPracticeModule] = useState<Module | null>(null);
-  const [practiceReview, setPracticeReview] = useState(false);
 
   // Manual re-read tracking
   const [manualReadCount, setManualReadCount] = useState(0);
@@ -123,7 +118,7 @@ export default function TrainingCoursePage() {
           .from('training_modules')
           .select(`
             id, title, description, display_order,
-            training_lessons (id, title, display_order, requires_pitch_approval)
+            training_lessons (id, title, display_order)
           `)
           .eq('course_id', courseData.id)
           .eq('is_active', true)
@@ -157,24 +152,6 @@ export default function TrainingCoursePage() {
           );
         }
 
-        // Fetch pitch approval statuses for lessons that require them
-        const pitchLessonIds = (modulesData || []).flatMap(
-          m => (m.training_lessons || []).filter(l => l.requires_pitch_approval).map(l => l.id)
-        );
-        let pitchMap = new Map<string, string>();
-        if (pitchLessonIds.length > 0) {
-          const { data: pitchData } = await supabase
-            .from('pitch_approval_requests')
-            .select('lesson_id, status')
-            .eq('user_id', user.id)
-            .in('lesson_id', pitchLessonIds)
-            .order('attempt_number', { ascending: false });
-          // Only keep the latest status per lesson
-          (pitchData || []).forEach(p => {
-            if (!pitchMap.has(p.lesson_id)) pitchMap.set(p.lesson_id, p.status);
-          });
-        }
-
         const modulesWithLessons = (modulesData || []).map(module => {
           const sortedLessons = [...(module.training_lessons || [])].sort(
             (a, b) => a.display_order - b.display_order
@@ -183,9 +160,6 @@ export default function TrainingCoursePage() {
             ...lesson,
             completed: !!progressMap.get(lesson.id)?.completed_at,
             quiz_passed: !!progressMap.get(lesson.id)?.quiz_passed,
-            pitch_status: lesson.requires_pitch_approval
-              ? (pitchMap.get(lesson.id) as 'pending' | 'approved' | 'rejected' | undefined) || null
-              : null,
           }));
           return { ...module, lessons };
         });
@@ -403,7 +377,7 @@ export default function TrainingCoursePage() {
     <AppLayout>
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         {/* Back Button */}
-        <PageBackButton to="/app/training" label="Training" />
+        <PageBackButton to={courseSlug === 'manager-manual' ? '/app/manage' : '/app/training'} label={courseSlug === 'manager-manual' ? 'Manage' : 'Learn'} />
 
         {/* Course Header */}
         <div className="mb-8">
@@ -463,7 +437,10 @@ export default function TrainingCoursePage() {
             const handleModuleClick = (e: React.MouseEvent) => {
               e.stopPropagation();
               if (isModuleLocked) return;
-              // Toggle accordion
+              if (module.lessons.length === 1) {
+                navigate(`/app/training/${courseSlug}/${module.lessons[0].id}`);
+                return;
+              }
               setExpandedModuleId(isExpanded ? null : module.id);
             };
 
@@ -604,24 +581,6 @@ export default function TrainingCoursePage() {
                           )}>
                             {lesson.title}
                           </span>
-                          {/* Pitch approval status badge */}
-                          {lesson.requires_pitch_approval && lesson.quiz_passed && (
-                            <span className={cn(
-                              "text-[10px] font-medium px-1.5 py-0.5 rounded-full ml-1",
-                              lesson.pitch_status === 'approved'
-                                ? "bg-primary/15 text-primary"
-                                : lesson.pitch_status === 'pending'
-                                  ? "bg-primary/15 text-primary"
-                                  : lesson.pitch_status === 'rejected'
-                                    ? "bg-destructive/15 text-destructive"
-                                    : "bg-primary/15 text-primary"
-                            )}>
-                              {lesson.pitch_status === 'approved' ? 'Approved' 
-                                : lesson.pitch_status === 'pending' ? 'Pending'
-                                : lesson.pitch_status === 'rejected' ? 'Re-record'
-                                : 'Required'}
-                            </span>
-                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           {isAdmin && (
@@ -650,21 +609,11 @@ export default function TrainingCoursePage() {
                   {(() => {
                     const unlocked = !blockedByPrevious && module.lessons.length > 0 && module.lessons.every(isLessonSatisfied);
                     const done = masteryDone.has(module.id);
-                    const isPitchChapter =
-                      /pitch|script|close|objection/i.test(module.title) ||
-                      module.lessons.some((l) => l.requires_pitch_approval);
                     return (
                       <button
                         onClick={() => {
-                          if (done) {
-                            setPracticeReview(true);
-                            setPracticeModule(module);
-                            return;
-                          }
-                          if (!unlocked) return;
-                          setPracticeReview(false);
-                          if (isPitchChapter) setPracticeModule(module);
-                          else void markMastery(module.id, 'self');
+                          if (done || !unlocked) return;
+                          void markMastery(module.id, 'self');
                         }}
                         disabled={!unlocked && !done}
                         className={cn(
@@ -680,16 +629,13 @@ export default function TrainingCoursePage() {
                           ) : (
                             <Lock className="h-5 w-5 flex-shrink-0 text-muted-foreground" />
                           )}
-                          <span className="text-sm font-medium text-foreground">{done ? 'Mastery check, done. Tap to review' : 'Mastery check'}</span>
+                          <span className="text-sm font-medium text-foreground">{done ? 'Mastery check, done' : 'Mastery check'}</span>
                           {!unlocked && !done && (
                             <span className="text-xs text-muted-foreground">
                               Unlocks when the {module.lessons.filter((l) => !isLessonSatisfied(l)).length} remaining{' '}
                               {module.lessons.filter((l) => !isLessonSatisfied(l)).length === 1 ? 'lesson' : 'lessons'} in
                               this chapter are done
                             </span>
-                          )}
-                          {unlocked && !done && isPitchChapter && (
-                            <span className="chip-warm text-[10px]">Record your pitch</span>
                           )}
                         </div>
                         {unlocked && !done && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
@@ -703,25 +649,6 @@ export default function TrainingCoursePage() {
           })}
         </div>
       </main>
-
-      {/* Mastery check roleplay - the existing practice pitch recorder */}
-      {practiceModule && (
-        <PitchRecordingModal
-          open={!!practiceModule}
-          onClose={() => setPracticeModule(null)}
-          lessonId={null}
-          lessonTitle={`Mastery check - ${practiceModule.title}`}
-          attemptNumber={1}
-          maxDurationSeconds={120}
-          maxFileSizeMb={200}
-          review={practiceReview}
-          onSubmitted={() => {
-            const id = practiceModule.id;
-            setPracticeModule(null);
-            if (!practiceReview) void markMastery(id, 'practice');
-          }}
-        />
-      )}
 
       {/* Admin Quick Edit Modal */}
       <Dialog open={!!editingLesson} onOpenChange={(open) => !open && setEditingLesson(null)}>
