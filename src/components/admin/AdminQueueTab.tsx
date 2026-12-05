@@ -307,7 +307,7 @@ function QueueRow({
             </span>
           )}
         </div>
-        <p className="truncate text-xs text-muted-foreground">{item.subtitle}</p>
+        <p className={cn('text-xs text-muted-foreground', item.type === 'approval' ? 'break-words' : 'truncate')}>{item.subtitle}</p>
       </div>
       <div className="shrink-0 text-right">
         <p className="micro-label">{meta.label}</p>

@@ -9,6 +9,19 @@ import { toast } from "sonner";
 import { CheckCircle } from "lucide-react";
 import { RidgelineMark } from '@/components/brand/RidgelineMark';
 import { setPageMeta } from '@/lib/pageMeta';
+import { Button } from '@/components/ui/button';
+import type { TablesUpdate } from '@/integrations/supabase/types';
+
+const SIGNUP_REF_KEY = 'trinity_signup_ref';
+const SIGNUP_REQUEST_KEY = 'trinity_signup_request';
+
+function readSignupStorage(key: string): string {
+  try {
+    return sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
 
 const AuthPage = () => {
   const navigate = useNavigate();
@@ -17,9 +30,18 @@ const AuthPage = () => {
   const declinedReason = searchParams.get("reason") === "declined";
   const { signIn, isAuthenticated } = useAuth();
   
-  // Self sign-up is closed. Invites are the only way in, so /signup and
-  // /auth?mode=signup both land on sign in.
-  const [mode, setMode] = useState<'signin' | 'forgot'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(() =>
+    searchParams.get('mode') === 'signup' || searchParams.has('ref') ? 'signup' : 'signin'
+  );
+  const [signupRef, setSignupRef] = useState(() => searchParams.get('ref')?.trim() || readSignupStorage(SIGNUP_REF_KEY));
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
+  const [profileSaveFailed, setProfileSaveFailed] = useState(false);
+  const [redirectRetry, setRedirectRetry] = useState(0);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   
@@ -30,6 +52,19 @@ const AuthPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [awaitingAuthRedirect, setAwaitingAuthRedirect] = useState(false);
+
+  useEffect(() => {
+    const ref = searchParams.get('ref')?.trim();
+    if (ref) {
+      setSignupRef(ref);
+      try {
+        sessionStorage.setItem(SIGNUP_REF_KEY, ref);
+      } catch {
+        setError('Your browser could not keep your referral link. Please allow session storage.');
+      }
+    }
+    if (searchParams.get('mode') === 'signup' || searchParams.has('ref')) setMode('signup');
+  }, [searchParams]);
 
   useEffect(() => {
     setPageMeta({
@@ -54,14 +89,48 @@ const AuthPage = () => {
     return candidate;
   };
 
-  // Redirect as soon as auth session is present (profile can hydrate afterward)
+  // Finish only this browser's new OTP account before the existing gates run.
   useEffect(() => {
-    if (isAuthenticated) {
-      setAwaitingAuthRedirect(false);
-      setIsLoading(false);
-      navigate(resolveRedirect(), { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    const finish = async () => {
+      setIsLoading(true);
+      setProfileSaveFailed(false);
+      try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (cancelled) return;
+        if (userError) throw userError;
+        if (!user) throw new Error('Please sign in again.');
+        const requestId = readSignupStorage(SIGNUP_REQUEST_KEY);
+        if (requestId && user.user_metadata.self_signup_request === requestId) {
+          const metadata = user.user_metadata;
+          const ref = typeof metadata.ref_code === 'string' ? metadata.ref_code.trim() : '';
+          const updates: TablesUpdate<'profiles'> = {
+            phone: typeof metadata.phone === 'string' ? metadata.phone : null,
+            ...(ref ? { referred_by: ref, recruiter: ref, recruited_by_name: ref } : {}),
+          };
+          const { error: profileError } = await supabase.from('profiles')
+            .update(updates).eq('user_id', user.id).select('user_id').single();
+          if (profileError) throw profileError;
+          if (cancelled) return;
+          sessionStorage.removeItem(SIGNUP_REQUEST_KEY);
+          sessionStorage.removeItem(SIGNUP_REF_KEY);
+        }
+        if (cancelled) return;
+        setAwaitingAuthRedirect(false);
+        setIsLoading(false);
+        navigate(resolveRedirect(), { replace: true });
+      } catch {
+        if (cancelled) return;
+        setAwaitingAuthRedirect(false);
+        setIsLoading(false);
+        setProfileSaveFailed(true);
+        setError('We could not finish your account details. Please try again.');
+      }
+    };
+    void finish();
+    return () => { cancelled = true; };
+  }, [isAuthenticated, navigate, redirectRetry]);
 
   // Safety net: never leave the button stuck on "Signing in"
   useEffect(() => {
@@ -95,6 +164,61 @@ const AuthPage = () => {
     setAwaitingAuthRedirect(true);
   };
 
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLoading) return;
+    setError('');
+    if (!firstName.trim() || !lastName.trim() || !signupEmail.trim() || !phone.trim()) {
+      setError('Enter your name, email and phone.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const requestId = readSignupStorage(SIGNUP_REQUEST_KEY) || crypto.randomUUID();
+      sessionStorage.setItem(SIGNUP_REQUEST_KEY, requestId);
+      if (signupRef) sessionStorage.setItem(SIGNUP_REF_KEY, signupRef);
+      const { error: signupError } = await supabase.auth.signInWithOtp({
+        email: signupEmail.trim(),
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}/login?mode=signup`,
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            full_name: `${firstName.trim()} ${lastName.trim()}`,
+            phone: phone.trim(),
+            self_signup_request: requestId,
+            ...(signupRef ? { ref_code: signupRef, referred_by: signupRef } : {}),
+          },
+        },
+      });
+      if (signupError) throw signupError;
+      setCodeStep(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send your code. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLoading) return;
+    setError('');
+    setIsLoading(true);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: signupEmail.trim(), token: code.trim(), type: 'email',
+      });
+      if (verifyError) throw verifyError;
+      if (!data.session) throw new Error('Please request a new code and try again.');
+      setAwaitingAuthRedirect(true);
+    } catch (err) {
+      setIsLoading(false);
+      setError(err instanceof Error ? err.message : 'Could not verify your code. Please try again.');
+    }
+  };
+
   return (
     <div className="gold-world public-auth min-h-screen flex items-center justify-center px-5 py-10 sm:px-6 sm:py-12">
       {/* The range sits behind the sign in card, bottom aligned. */}
@@ -117,10 +241,10 @@ const AuthPage = () => {
             <Wordmark variant="heroMono" height={84} />
           </div>
           <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground mb-1">
-            Welcome back
+            {mode === 'signup' ? 'Create your account' : 'Welcome back'}
           </h1>
           <p className="text-muted-foreground text-sm">
-            Sign in to Trinity.
+            {mode === 'signup' ? 'Your account will need approval.' : 'Sign in to Trinity.'}
           </p>
         </div>
 
@@ -137,7 +261,11 @@ const AuthPage = () => {
         )}
 
         {/* SIGN IN */}
-        {mode === 'signin' && (
+        {profileSaveFailed ? (
+          <Button className="w-full min-h-11" onClick={() => { setError(''); setRedirectRetry((value) => value + 1); }}>
+            Try again
+          </Button>
+        ) : mode === 'signin' && (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">Email address</label>
@@ -155,6 +283,9 @@ const AuthPage = () => {
             <button type="submit" disabled={isLoading} className="btn-primary w-full mt-6">
               {isLoading ? (<><Loader2 className="w-4 h-4 animate-spin" /> Signing in</>) : "Sign in"}
             </button>
+            <Button type="button" variant="outline" disabled={isLoading} onClick={() => { setError(''); setMode('signup'); }} className="w-full min-h-11">
+              Create an account
+            </Button>
             <button
               type="button"
               onClick={() => setMode('forgot')}
@@ -166,6 +297,52 @@ const AuthPage = () => {
         )}
 
         {/* SIGN UP */}
+        {mode === 'signup' && !profileSaveFailed && (
+          codeStep ? (
+            <form onSubmit={handleVerify} className="space-y-4">
+              <p className="text-sm text-muted-foreground">Enter the code sent to {signupEmail}.</p>
+              <div>
+                <label htmlFor="signup-code" className="block text-sm font-medium text-foreground mb-2">Email code</label>
+                <input id="signup-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="input-field" required disabled={isLoading} />
+              </div>
+              <Button type="submit" disabled={isLoading} className="w-full min-h-12">
+                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Verify email
+              </Button>
+              <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setCodeStep(false); setCode(''); setError(''); }} className="w-full min-h-11">
+                Change details or resend code
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={handleSignup} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="signup-first" className="block text-sm font-medium text-foreground mb-2">First name</label>
+                  <input id="signup-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="input-field" required disabled={isLoading} />
+                </div>
+                <div>
+                  <label htmlFor="signup-last" className="block text-sm font-medium text-foreground mb-2">Last name</label>
+                  <input id="signup-last" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" className="input-field" required disabled={isLoading} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="signup-email" className="block text-sm font-medium text-foreground mb-2">Email</label>
+                <input id="signup-email" type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} autoComplete="email" className="input-field" required disabled={isLoading} />
+              </div>
+              <div>
+                <label htmlFor="signup-phone" className="block text-sm font-medium text-foreground mb-2">Phone</label>
+                <input id="signup-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" className="input-field" required disabled={isLoading} />
+              </div>
+              <Button type="submit" disabled={isLoading} className="w-full min-h-12">
+                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Send email code
+              </Button>
+              <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setMode('signin'); setError(''); }} className="w-full min-h-11">
+                Back to sign in
+              </Button>
+            </form>
+          )
+        )}
         {/* FORGOT PASSWORD */}
         {mode === 'forgot' && (
           <div className="space-y-4">

@@ -86,8 +86,7 @@ const PendingApproval = () => {
           Your account is awaiting admin approval to unlock full access.
         </p>
         <p className="text-muted-foreground text-sm mb-8">
-          You'll receive an email once your manager approves you. This page checks your status
-          automatically.
+          Keep this page open. It checks your status every 20 seconds and tells you when you are approved.
         </p>
         {liveApproved && (
           <div className="mb-8 rounded-2xl border border-primary/40 bg-primary/10 p-4">

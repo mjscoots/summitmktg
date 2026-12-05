@@ -129,11 +129,12 @@ export function useAdminQueue() {
         verticalRes,
         reactivationRes,
         resignRes,
+        refCodesRes,
       ] = await Promise.all([
         supabase
           .from('profiles')
           .select(
-            'id, user_id, full_name, status, approved, onboarding_status, direct_manager, recruiter, team_id, created_at'
+            'id, user_id, full_name, status, approved, onboarding_status, direct_manager, recruiter, referred_by, recruited_by_name, team_id, created_at'
           )
           .eq('archived', false),
         supabase.from('user_roles').select('user_id, role'),
@@ -157,6 +158,7 @@ export function useAdminQueue() {
         supabase.rpc('get_vertical_requests' as never, { _status: 'pending' } as never),
         supabase.rpc('get_reactivation_requests' as never),
         supabase.rpc('list_resign_intents' as never),
+        supabase.from('recruiting_ref_codes').select('code, assigned_user_id'),
       ]);
 
       if (!mountedRef.current) return;
@@ -167,6 +169,21 @@ export function useAdminQueue() {
 
       const profiles = (profilesRes.data as any[]) || [];
       const nameByUser = new Map(profiles.map((p) => [p.user_id, p.full_name]));
+      const missingRecruiterIds = [...new Set((refCodesRes.data || [])
+        .map((ref) => ref.assigned_user_id)
+        .filter((id): id is string => !!id && !nameByUser.has(id)))];
+      if (missingRecruiterIds.length) {
+        const { data: recruiterProfiles } = await supabase.from('profiles')
+          .select('user_id, full_name').in('user_id', missingRecruiterIds);
+        if (!mountedRef.current) return;
+        (recruiterProfiles || []).forEach((p) => nameByUser.set(p.user_id, p.full_name));
+      }
+      const recruiterByCode = new Map(
+        (refCodesRes.data || []).map((ref) => [
+          ref.code.toLowerCase(),
+          ref.assigned_user_id ? nameByUser.get(ref.assigned_user_id) : null,
+        ])
+      );
 
       const next: QueueItem[] = [];
 
@@ -177,12 +194,19 @@ export function useAdminQueue() {
         // Waiting means: not archived (query), never approved, and not NLC.
         .filter((p) => p.approved === false && p.status !== 'nlc' && p.status !== 'rejected' && !isFakeProfile(p))
         .forEach((p) => {
+          const ref = p.referred_by?.trim() || p.recruiter?.trim() || '';
+          const recruitedBy = recruiterByCode.get(p.referred_by?.trim().toLowerCase() || '')
+            || recruiterByCode.get(p.recruiter?.trim().toLowerCase() || '')
+            || p.recruited_by_name || ref;
           next.push({
             key: `approval:${p.id}`,
             type: 'approval',
             id: p.id,
             title: p.full_name || 'Unnamed rep',
-            subtitle: p.direct_manager ? `Manager: ${p.direct_manager}` : 'No manager assigned',
+            subtitle: [
+              recruitedBy ? `Recruited by ${recruitedBy}` : null,
+              p.direct_manager ? `Manager: ${p.direct_manager}` : recruitedBy ? null : 'No manager assigned',
+            ].filter(Boolean).join(' · '),
             createdAt: p.created_at || null,
             meta: { userId: p.user_id },
           });

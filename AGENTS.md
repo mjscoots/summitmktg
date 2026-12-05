@@ -14,3 +14,5 @@ Roster-invited approval bypass reads only session user app_metadata.roster_invit
 Non-owner RecruitsPage loads only get_my_leads; shared boards and other reps' referrals remain owner-only to protect captured contacts.
 Portal resources read active shared managed_links with existing audience filtering; production tables remain on the leaderboard rather than the resource list.
 The roster invite endpoint uses a server-held shared-secret guard before any privileged lookup; absent configuration must leave invitations inactive and roles unchanged.
+Self sign-up uses email OTP metadata and a browser request marker; finish only the matching new user's phone and referral text before existing gates run, so existing accounts and privileged profile fields stay untouched.
+Approval attribution resolves referral codes only in the admin queue and falls back to profile text, so public sign-up never reads another user's code or writes recruiter IDs.

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Self sign-up with approval retained
+- [x] Add public email-code sign-up and session-persistent referral metadata without changing invites or gates
+- [x] Add personal sign-up copy buttons and admin approval attribution
+- [x] Update only the requested pending-approval paragraph and review code/protected hashes on main without running the app or tests
+
 ## Rep access, paperwork and optional home onboarding
 - [x] Update password links, signed-in root redirect and roster-invited approval handling
 - [x] Add session-cached paperwork gate and acceptance page using existing tables only
