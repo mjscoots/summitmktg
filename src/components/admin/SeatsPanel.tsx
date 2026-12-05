@@ -10,6 +10,9 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { tierOf } from '@/lib/tiers';
 import MovePersonSheet from '@/components/admin/MovePersonSheet';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 
 interface SeatRow {
   user_id: string;
@@ -69,6 +72,12 @@ export default function SeatsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [bulk, setBulk] = useState<string>('');
   const [moving, setMoving] = useState<SeatRow | null>(null);
+  const [resetRow, setResetRow] = useState<SeatRow | null>(null);
+  const [firstName, setFirstName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pickedManager, setPickedManager] = useState('');
+  const [signedRepText, setSignedRepText] = useState('');
+  const [makingLink, setMakingLink] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,8 +102,51 @@ export default function SeatsPanel() {
   );
 
   const copy = async (text: string) => {
-    await navigator.clipboard.writeText(text);
-    toast.success('Copied');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Copied');
+    } catch { toast.error('Could not copy.'); }
+  };
+
+  const signupLink = async (managerId: string) => {
+    const { data: codes, error } = await supabase.from('recruiting_ref_codes')
+      .select('code').eq('assigned_user_id', managerId).order('created_at').limit(1);
+    if (error) throw error;
+    const code = codes?.[0]?.code;
+    if (!code) throw new Error('No code yet. It is made when they are approved.');
+    return `${window.location.origin}/login?ref=${encodeURIComponent(code)}`;
+  };
+
+  const copySignup = async (row: SeatRow) => {
+    setBusy(row.user_id);
+    try { await copy(await signupLink(row.user_id)); }
+    catch (err) { toast.error(err instanceof Error ? err.message : 'Could not read the sign-up link.'); }
+    finally { setBusy(null); }
+  };
+
+  const makeSignedRepLink = async () => {
+    if (!firstName.trim() || !pickedManager) return;
+    setMakingLink(true);
+    setSignedRepText('');
+    try {
+      const link = await signupLink(pickedManager);
+      setSignedRepText(`hey ${firstName.trim()}, here's your link to get on the trinity app: ${link}  make your account and you're in once a manager approves you.`);
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not make the link.'); }
+    finally { setMakingLink(false); }
+  };
+
+  const sendReset = async (row: SeatRow) => {
+    setResetRow(null);
+    setBusy(row.user_id);
+    try {
+      const { data: person, error } = await supabase.from('profiles').select('email').eq('user_id', row.user_id).maybeSingle();
+      if (error) throw error;
+      if (!person?.email) throw new Error('No email on this account.');
+      const result = await supabase.auth.resetPasswordForEmail(person.email, { redirectTo: `${window.location.origin}/reset-password` });
+      if (result.error) throw result.error;
+      toast.success(`Reset email sent to ${person.email}`);
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not send the reset email.'); }
+    finally { setBusy(null); }
   };
 
   const createInvite = async (row: SeatRow) => {
@@ -153,10 +205,25 @@ export default function SeatsPanel() {
 
   return (
     <div className="space-y-3">
-      <p className="text-[13px] text-muted-foreground">
-        Coldest first. An invite is a link, and only people without an account need one. Nothing is emailed or texted
-        from here.
-      </p>
+      <div className="space-y-1 text-[13px] text-muted-foreground">
+        <p>Locked out: tap Send reset email on their row.</p>
+        <p>No account yet: Create invite link, then text it.</p>
+        <p>New signed rep: Invite a signed rep, pick their manager, copy the text.</p>
+      </div>
+
+      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <h2 className="font-semibold text-foreground">Invite a signed rep</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div><Label htmlFor="signed-first">First name</Label><Input id="signed-first" value={firstName} onChange={(e) => { setFirstName(e.target.value); setSignedRepText(''); }} className="mt-1 min-h-11" /></div>
+          <div><Label htmlFor="signed-phone">Phone (optional)</Label><Input id="signed-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1 min-h-11" /></div>
+          <div><Label htmlFor="signed-manager">Manager</Label><Select value={pickedManager} onValueChange={(value) => { setPickedManager(value); setSignedRepText(''); }}><SelectTrigger id="signed-manager" className="mt-1 min-h-11"><SelectValue placeholder="Pick a manager" /></SelectTrigger><SelectContent>{liveManagers.map((manager) => <SelectItem key={manager.user_id} value={manager.user_id}>{manager.full_name}</SelectItem>)}</SelectContent></Select></div>
+        </div>
+        <Button className="min-h-11" disabled={makingLink || !firstName.trim() || !pickedManager} onClick={() => void makeSignedRepLink()}>{makingLink && <Loader2 className="h-4 w-4 animate-spin" />}Make link</Button>
+        {signedRepText && <div className="space-y-2">
+          <p className="whitespace-pre-wrap break-words text-sm text-foreground">{signedRepText}</p>
+          <Button variant="outline" className="min-h-11" onClick={() => void copy(signedRepText)}>Copy text</Button>
+        </div>}
+      </section>
 
       <div className="flex flex-wrap gap-2">
         <span className="rounded-[var(--radius)] border border-border/60 bg-surface px-3 py-2 text-[12px] text-muted-foreground">
@@ -203,7 +270,7 @@ export default function SeatsPanel() {
       )}
 
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        <div className="space-y-2" aria-busy="true"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>
       ) : filtered.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">No active people to show.</p>
       ) : (
@@ -244,9 +311,12 @@ export default function SeatsPanel() {
                 {!row.has_account && (
                   <Button size="sm" variant="outline" className="min-h-11" disabled={busy === row.user_id} onClick={() => createInvite(row)}>
                     {busy === row.user_id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Create invite
+                    {row.invite_state === 'expired' || row.invite_state === 'revoked' ? 'New invite link' : 'Create invite link'}
                   </Button>
                 )}
+
+                {row.has_account && <Button size="sm" variant="outline" className="min-h-11" disabled={busy === row.user_id} onClick={() => setResetRow(row)}>Send reset email</Button>}
+                {row.effective_manager && <Button size="sm" variant="outline" className="min-h-11" disabled={busy === row.user_id} onClick={() => void copySignup(row)}>Copy sign-up link</Button>}
 
                 {row.invite_token && row.invite_state === 'open' && (
                   <>
@@ -312,6 +382,16 @@ export default function SeatsPanel() {
           onMoved={load}
         />
       )}
+      <AlertDialog open={!!resetRow} onOpenChange={(open) => { if (!open) setResetRow(null); }}>
+        <AlertDialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
+          <AlertDialogTitle>Send a password reset email to {resetRow?.full_name}?</AlertDialogTitle>
+          <AlertDialogDescription>They can choose a new password from the email.</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11" onClick={() => { if (resetRow) void sendReset(resetRow); }}>Send reset email</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -18,6 +18,8 @@ import { VideoPlayer } from '@/components/VideoPlayer';
 import { parseEmbedUrl } from '@/lib/videoUtils';
 import { ALL_VIDEO_CATEGORIES } from '@/lib/trainingConstants';
 import type { Database } from '@/integrations/supabase/types';
+import { isManagerOrAbove } from '@/lib/roles';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type TrainingVideo = Database['public']['Tables']['training_videos']['Row'];
 type AppRole = Database['public']['Enums']['app_role'];
@@ -27,6 +29,8 @@ type VideoSource = 'url' | 'upload';
 export function TrainingVideosManager() {
   const { user, role } = useAuth();
   const isAdmin = role === 'admin' || role === 'owner';
+  const canAdd = isManagerOrAbove(role);
+  const canEdit = (video: TrainingVideo) => isAdmin || (canAdd && video.added_by === user?.id);
 
   const [videos, setVideos] = useState<TrainingVideo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,11 +89,13 @@ export function TrainingVideosManager() {
   };
 
   const openAddDialog = () => {
+    if (!user || !canAdd) return;
     resetForm();
     setIsDialogOpen(true);
   };
 
   const openEditDialog = (video: TrainingVideo) => {
+    if (!canEdit(video)) return;
     setEditingVideo(video);
     setTitle(video.title);
     setDescription(video.description || '');
@@ -112,6 +118,7 @@ export function TrainingVideosManager() {
   };
 
   const handleSave = async () => {
+    if (!user || !canAdd || (editingVideo && !canEdit(editingVideo))) return;
     const finalUrl = videoSource === 'url' ? externalUrl.trim() : uploadedUrl;
     if (!title.trim()) {
       toast.error('Title is required');
@@ -130,22 +137,23 @@ export function TrainingVideosManager() {
         category,
         target_role: targetRole === 'all' ? null : targetRole,
         video_url: finalUrl,
-        is_active: isPublished,
+        is_active: editingVideo ? (isAdmin ? isPublished : editingVideo.is_active) : true,
         vertical: audienceToVertical(audience),
-        added_by: user?.id,
       };
 
       if (editingVideo) {
-        const { error } = await supabase
+        let query = supabase
           .from('training_videos')
           .update(videoData)
           .eq('id', editingVideo.id);
+        if (!isAdmin) query = query.eq('added_by', user.id);
+        const { error } = await query.select('id').single();
         if (error) throw error;
         toast.success('Video updated');
       } else {
         const { error } = await supabase
           .from('training_videos')
-          .insert(videoData);
+          .insert({ ...videoData, added_by: user.id, is_active: true });
         if (error) throw error;
         toast.success('Video added');
       }
@@ -155,34 +163,28 @@ export function TrainingVideosManager() {
       fetchVideos();
     } catch (err: any) {
       console.error('Error saving video:', err);
-      toast.error('Failed to save video');
+      toast.error(err?.message || 'Failed to save video');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (video: TrainingVideo) => {
-    if (!confirm(`Delete "${video.title}"? This cannot be undone.`)) return;
+    if (!isAdmin || !user) return;
+    if (!confirm(`Archive "${video.title}"?`)) return;
     setDeletingId(video.id);
     try {
       const { error } = await supabase
         .from('training_videos')
-        .delete()
+        .update({ is_active: false })
         .eq('id', video.id);
       if (error) throw error;
 
-      if (video.video_url?.includes('training-videos')) {
-        const fileName = video.video_url.split('/').pop();
-        if (fileName) {
-          await supabase.storage.from('training-videos').remove([fileName]);
-        }
-      }
-
-      toast.success('Video deleted');
+      toast.success('Video archived');
       fetchVideos();
     } catch (err) {
       console.error('Error deleting video:', err);
-      toast.error('Failed to delete video');
+      toast.error('Failed to archive video');
     } finally {
       setDeletingId(null);
     }
@@ -190,8 +192,9 @@ export function TrainingVideosManager() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      <div className="space-y-3 py-6" aria-busy="true">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-40 w-full" />
       </div>
     );
   }
@@ -199,15 +202,15 @@ export function TrainingVideosManager() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-foreground">Training Videos</h2>
           <p className="text-sm text-muted-foreground">Manage all training video content</p>
         </div>
-        <Button onClick={openAddDialog} className="gap-2">
+        {canAdd && <Button onClick={openAddDialog} className="min-h-11 gap-2">
           <Plus className="w-4 h-4" />
           Add Video
-        </Button>
+        </Button>}
       </div>
 
       {/* Video List */}
@@ -216,10 +219,10 @@ export function TrainingVideosManager() {
           <Film className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
           <h3 className="text-lg font-semibold text-foreground mb-2">No videos yet</h3>
           <p className="text-muted-foreground mb-6">Add your first training video to get started</p>
-          <Button onClick={openAddDialog}>
+          {canAdd && <Button onClick={openAddDialog} className="min-h-11">
             <Plus className="w-4 h-4 mr-2" />
             Add Video
-          </Button>
+          </Button>}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -260,19 +263,19 @@ export function TrainingVideosManager() {
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{video.description}</p>
                 )}
                 <div className="flex items-center gap-2 mt-3">
-                  <Button variant="outline" size="sm" onClick={() => openEditDialog(video)}>
+                  {canEdit(video) && <Button variant="outline" size="sm" className="min-h-11" onClick={() => openEditDialog(video)}>
                     <Pencil className="w-3 h-3 mr-1" />
                     Edit
-                  </Button>
-                  <Button
+                  </Button>}
+                  {isAdmin && <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleDelete(video)}
                     disabled={deletingId === video.id}
-                    className="text-destructive hover:text-destructive"
+                    className="min-h-11 text-destructive hover:text-destructive"
                   >
-                    {deletingId === video.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Trash2 className="w-3 h-3 mr-1" />Delete</>}
-                  </Button>
+                    {deletingId === video.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Trash2 className="w-3 h-3 mr-1" />Archive</>}
+                  </Button>}
                 </div>
               </div>
             </div>
@@ -332,7 +335,7 @@ export function TrainingVideosManager() {
                     <p className="text-xs font-medium text-muted-foreground px-3 py-1.5 bg-muted">Preview</p>
                     <div className="aspect-video">
                       <iframe
-                        src={parseEmbedUrl(externalUrl)!}
+                        src={parseEmbedUrl(externalUrl) || ''}
                         className="w-full h-full"
                         allow="autoplay; fullscreen; picture-in-picture"
                         allowFullScreen
@@ -404,10 +407,10 @@ export function TrainingVideosManager() {
             </div>
 
             {/* Published Toggle */}
-            <div className="flex items-center justify-between">
+            {isAdmin && editingVideo && <div className="flex items-center justify-between">
               <Label>Published (visible to users)</Label>
               <Switch checked={isPublished} onCheckedChange={setIsPublished} />
-            </div>
+            </div>}
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-2">

@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useContext } from 'react';
+import { AppBackContext } from '@/contexts/AppBackContext';
 
 interface PageBackButtonProps {
   /** Label to show next to the arrow. Defaults to "Back" */
@@ -12,6 +14,8 @@ interface PageBackButtonProps {
 
 export function PageBackButton({ label = 'Back', to, className }: PageBackButtonProps) {
   const navigate = useNavigate();
+  const shellOwnsBack = useContext(AppBackContext);
+  if (shellOwnsBack) return null;
 
   const handleClick = () => {
     // Always go back in browser history for natural navigation

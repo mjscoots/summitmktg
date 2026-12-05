@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Lock, Palette, Bell, User, Shield } from 'lucide-react';
+import { ChevronRight, Lock, Palette, Bell, User, Shield, Smartphone } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
+import { isStandalone } from '@/lib/installPrompt';
 
 /**
  * The Settings list. Profile, Appearance with its two children, Notifications
@@ -14,6 +16,14 @@ export function SettingsList() {
   const navigate = useNavigate();
   const { role } = useAuth();
   const [lookOpen, setLookOpen] = useState(false);
+  const [standalone, setStandalone] = useState(isStandalone);
+  useEffect(() => {
+    const mode = window.matchMedia('(display-mode: standalone)');
+    const update = () => setStandalone(isStandalone());
+    mode.addEventListener('change', update);
+    window.addEventListener('trnty:installed', update);
+    return () => { mode.removeEventListener('change', update); window.removeEventListener('trnty:installed', update); };
+  }, []);
 
   const row =
     'press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 text-left transition-colors hover:bg-secondary';
@@ -22,6 +32,11 @@ export function SettingsList() {
 
   return (
     <div className="motion-stagger space-y-2">
+      {!standalone && <Button variant="ghost" onClick={() => window.dispatchEvent(new Event('trnty:open-install'))} className={row}>
+        <span className={tile}><Smartphone className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
+        <span className="flex-1 truncate text-[15px] text-foreground">Add to home screen</span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Button>}
       <button onClick={() => navigate('/app/profile')} className={row}>
         <span className={tile}>
           <User className="h-[18px] w-[18px]" strokeWidth={1.75} />

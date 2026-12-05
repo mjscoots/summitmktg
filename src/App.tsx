@@ -14,6 +14,7 @@ import { lazyRoute, isChunkLoadError, recoverFromStaleBuild, clearChunkRetryLatc
 import RootOverlays from "@/components/layout/RootOverlays";
 import { PublicHeader } from "@/components/recruiting/PublicHeader";
 import RootRoute from "@/components/RootRoute";
+import { InstallAppStep } from '@/components/shared/InstallAppStep';
 
 /** Adds the orange accent on every path except the cover ("/"). */
 function ThemeOrangeScope() {
@@ -78,6 +79,8 @@ const LessonPage = lazyRoute(() => import("./pages/app/LessonPage"));
 const LeaderboardPage = lazyRoute(() => import("./pages/app/LeaderboardPage"));
 const EventsPage = lazyRoute(() => import("./pages/app/EventsPage"));
 const MyTeamPage = lazyRoute(() => import("./pages/app/MyTeamPage"));
+const MyTreePage = lazyRoute(() => import('./pages/app/MyTreePage'));
+const PersonAppLayout = lazyRoute(() => import('./components/layout/AppLayout').then((module) => ({ default: module.AppLayout })));
 
 const ProfilePage = lazyRoute(() => import("./pages/app/ProfilePage"));
 const ChatLookPage = lazyRoute(() => import("./pages/app/ChatLookPage"));
@@ -268,7 +271,7 @@ function LazyFallback() {
               <Route path="/portal/resources" element={<Navigate to="/app/links" replace />} />
               <Route path="/portal/calendar" element={<Navigate to="/app/calendar" replace />} />
               <Route path="/portal/*" element={<Navigate to="/app" replace />} />
-              <Route path="/pending-approval" element={<PendingApproval />} />
+              <Route path="/pending-approval" element={<><PendingApproval /><InstallAppStep /></>} />
               {/* Redirect any signup attempts to login */}
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -276,7 +279,7 @@ function LazyFallback() {
               {/* ========== DAY ONE WATCH COURSE ========== */}
               <Route path="/recruit-course" element={
                 <ProtectedRoute>
-                  <RecruitCoursePage />
+                  <><RecruitCoursePage /><InstallAppStep /></>
                 </ProtectedRoute>
               } />
 
@@ -419,6 +422,7 @@ function LazyFallback() {
                } />
 
               {/* My Team (Manager only) */}
+              <Route path="/app/tree" element={<ProtectedRoute requiredRole="manager"><MyTreePage /></ProtectedRoute>} />
               <Route path="/app/team" element={
                 <ProtectedRoute requiredRole="manager">
                   <MyTeamPage />
@@ -449,7 +453,7 @@ function LazyFallback() {
               {/* Person profile - everything the app knows about one person */}
               <Route path="/app/person/:userId" element={
                 <ProtectedRoute>
-                  <PersonProfilePage />
+                  <PersonAppLayout><PersonProfilePage /></PersonAppLayout>
                 </ProtectedRoute>
               } />
 

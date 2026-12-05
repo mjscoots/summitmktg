@@ -19,6 +19,8 @@ interface PitchRecordingModalProps {
   maxDurationSeconds?: number;
   /** upload size cap in MB (default 500) */
   maxFileSizeMb?: number;
+  /** Local practice only: never upload or create approval records. */
+  review?: boolean;
 }
 
 type RecordingState = 'idle' | 'recording' | 'preview' | 'uploading' | 'done';
@@ -32,6 +34,7 @@ export function PitchRecordingModal({
   onSubmitted,
   maxDurationSeconds = 300,
   maxFileSizeMb = 500,
+  review = false,
 }: PitchRecordingModalProps) {
   const { user, profile } = useAuth();
   const [mode, setMode] = useState<'choose' | 'record' | 'upload'>('choose');
@@ -153,6 +156,12 @@ export function PitchRecordingModal({
   };
 
   const handleSubmit = async () => {
+    if (review) {
+      stopRecording();
+      onSubmitted();
+      onClose();
+      return;
+    }
     if (!user) return;
     const recordedExt = recordedMimeRef.current.includes('mp4') ? 'mp4' : 'webm';
     const fileToUpload =
@@ -243,7 +252,7 @@ export function PitchRecordingModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Video className="w-5 h-5 text-primary" />
-            Record Pitch - {lessonTitle}
+            {review ? 'Review practice' : 'Record Pitch'} - {lessonTitle}
           </DialogTitle>
         </DialogHeader>
 
@@ -336,7 +345,7 @@ export function PitchRecordingModal({
               </Button>
               <Button onClick={handleSubmit} className="flex-1 gap-2 bg-primary hover:bg-primary">
                 <CheckCircle2 className="w-4 h-4" />
-                Submit for Approval
+                {review ? 'Finish review' : 'Submit for Approval'}
               </Button>
             </div>
           </div>

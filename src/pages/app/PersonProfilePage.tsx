@@ -4,7 +4,8 @@ import { SelfReportedSales } from '@/components/sales/SelfReportedSales';
 import { MasteryChecksCard } from '@/components/training/MasteryChecksCard';
 import { AllMoneyCard } from '@/components/money/AllMoneyCard';
 import { NewRepDayOneCard } from '@/components/team/NewRepDayOneCard';
-import { ChevronLeft, ChevronDown, Phone, Mail, Pencil } from 'lucide-react';
+import { ChevronDown, Phone, Mail, Pencil } from 'lucide-react';
+import { PageBackButton } from '@/components/shared/PageBackButton';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
@@ -283,9 +284,7 @@ export default function PersonProfilePage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-8">
         <p className="text-sm text-muted-foreground">You do not have access to this profile.</p>
-        <Button variant="outline" className="mt-3 min-h-11" onClick={() => navigate(-1)}>
-          Go back
-        </Button>
+        <PageBackButton />
       </div>
     );
   }
@@ -297,14 +296,7 @@ export default function PersonProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-3 pb-10">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate(-1)}
-          className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" /> Back
-        </button>
-      </div>
+      <PageBackButton />
 
       {/* Header */}
       <Card className="p-4">

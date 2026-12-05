@@ -308,6 +308,7 @@ function QueueRow({
           )}
         </div>
         <p className={cn('text-xs text-muted-foreground', item.type === 'approval' ? 'break-words' : 'truncate')}>{item.subtitle}</p>
+        {item.type === 'approval' && typeof item.meta?.joinTeamName === 'string' && <p className="break-words text-xs text-muted-foreground">Joins {item.meta.joinTeamName}'s team when approved</p>}
       </div>
       <div className="shrink-0 text-right">
         <p className="micro-label">{meta.label}</p>

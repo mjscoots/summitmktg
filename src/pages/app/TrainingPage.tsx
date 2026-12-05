@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { TrainingVideosManager } from '@/components/training/TrainingVideosManager';
 
 type TrainingView = 'selection' | 'rookie' | 'manager';
 
@@ -30,6 +32,7 @@ export default function TrainingPage() {
   const [lessonsCompleted, setLessonsCompleted] = useState(0);
   const [showWelcome, setShowWelcome] = useState(true);
   const [managerManualComplete, setManagerManualComplete] = useState(false);
+  const [addTrainingOpen, setAddTrainingOpen] = useState(false);
   
   const isManager = isManagerOrAbove(role);
   const { activeVertical, isPresidentOfActive } = useWorkspace();
@@ -44,7 +47,9 @@ export default function TrainingPage() {
     ...(isManager ? [{ label: 'Manager videos', path: '/app/training/manager-videos', icon: Play }] : []),
   ];
   const toolRow = (
-    <nav className="mb-8 flex gap-2 overflow-x-auto pb-1" aria-label="Learn and tools">
+    <>
+    <nav className="mb-8 flex flex-wrap gap-2 pb-1" aria-label="Learn and tools">
+      {isManager && <Button className="min-h-11" onClick={() => setAddTrainingOpen(true)}>Add training</Button>}
       {tools.map((tool) => (
         <button key={tool.path} onClick={() => navigate(tool.path)} className="flex min-h-11 shrink-0 items-center gap-2 rounded bg-secondary px-4 text-[14px] text-foreground">
           <tool.icon className="h-4 w-4 text-primary" />
@@ -52,6 +57,15 @@ export default function TrainingPage() {
         </button>
       ))}
     </nav>
+    {isManager && <Sheet open={addTrainingOpen} onOpenChange={setAddTrainingOpen}>
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto [&>button]:min-h-11 [&>button]:min-w-11">
+        <div className="mx-auto max-w-4xl space-y-5">
+          <SheetHeader className="pr-8"><SheetTitle>Add training video</SheetTitle></SheetHeader>
+          {addTrainingOpen && <TrainingVideosManager />}
+        </div>
+      </SheetContent>
+    </Sheet>}
+    </>
   );
 
 
@@ -324,6 +338,7 @@ export default function TrainingPage() {
       <div className="max-w-5xl mx-auto px-4 py-6">
         {/* Single back button - goes to selection for managers, dashboard for rookies */}
         <PageHeader title={isRookieView ? 'Sales training' : 'Manager training'} className="mb-6" />
+        {toolRow}
 
         {isManager ? (
           <Button
@@ -333,7 +348,7 @@ export default function TrainingPage() {
             className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2 mb-4"
           >
             <ChevronLeft className="w-4 h-4" />
-            Back
+            Change track
           </Button>
         ) : (
           <PageBackButton to="/app" label="Back" />

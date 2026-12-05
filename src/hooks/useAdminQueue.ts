@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 import {
   getCanonicalName,
   getEffectiveManager,
@@ -134,7 +135,7 @@ export function useAdminQueue() {
         supabase
           .from('profiles')
           .select(
-            'id, user_id, full_name, status, approved, onboarding_status, direct_manager, recruiter, referred_by, recruited_by_name, team_id, created_at'
+            'id, user_id, full_name, status, approved, onboarding_status, direct_manager, manager_id, recruiter, referred_by, recruited_by_name, team_id, created_at'
           )
           .eq('archived', false),
         supabase.from('user_roles').select('user_id, role'),
@@ -184,6 +185,7 @@ export function useAdminQueue() {
           ref.assigned_user_id ? nameByUser.get(ref.assigned_user_id) : null,
         ])
       );
+      const assignedByCode = new Map((refCodesRes.data || []).map((ref) => [ref.code.toLowerCase(), ref.assigned_user_id]));
 
       const next: QueueItem[] = [];
 
@@ -198,6 +200,9 @@ export function useAdminQueue() {
           const recruitedBy = recruiterByCode.get(p.referred_by?.trim().toLowerCase() || '')
             || recruiterByCode.get(p.recruiter?.trim().toLowerCase() || '')
             || p.recruited_by_name || ref;
+          const assignedUser = assignedByCode.get(p.referred_by?.trim().toLowerCase() || '')
+            || assignedByCode.get(p.recruiter?.trim().toLowerCase() || '');
+          const autoManagerId = p.manager_id == null && assignedUser && assignedUser !== p.user_id ? assignedUser : null;
           next.push({
             key: `approval:${p.id}`,
             type: 'approval',
@@ -208,7 +213,7 @@ export function useAdminQueue() {
               p.direct_manager ? `Manager: ${p.direct_manager}` : recruitedBy ? null : 'No manager assigned',
             ].filter(Boolean).join(' · '),
             createdAt: p.created_at || null,
-            meta: { userId: p.user_id },
+            meta: { userId: p.user_id, autoManagerId, joinTeamName: autoManagerId ? nameByUser.get(autoManagerId) || recruitedBy : null },
           });
         });
 
@@ -445,10 +450,20 @@ export function useAdminQueue() {
       }
 
       if (approvalIds.length) {
-        await supabase
+        const { data: approvedRows, error: approvalError } = await supabase
           .from('profiles')
           .update({ approved: true, status: 'active' as any })
-          .in('id', approvalIds);
+          .in('id', approvalIds).select('id, user_id, manager_id');
+        if (approvalError) throw approvalError;
+        for (const person of approvedRows || []) {
+          const item = targets.find((target) => target.type === 'approval' && target.id === person.id);
+          const managerId = item?.meta?.autoManagerId;
+          if (person.manager_id != null || typeof managerId !== 'string' || managerId === person.user_id) continue;
+          try {
+            const { error } = await supabase.rpc('seat_set_manager', { _user_id: person.user_id, _new_manager: managerId });
+            if (error) toast.error(error.message);
+          } catch (err) { toast.error(err instanceof Error ? err.message : 'Approved, but the manager link could not be set.'); }
+        }
       }
       if (pitchIds.length) {
         await supabase

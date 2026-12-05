@@ -77,6 +77,7 @@ export default function TrainingCoursePage() {
   // Pass 83 - mastery checks: one per chapter, unlocked when its lessons are done
   const [masteryDone, setMasteryDone] = useState<Set<string>>(new Set());
   const [practiceModule, setPracticeModule] = useState<Module | null>(null);
+  const [practiceReview, setPracticeReview] = useState(false);
 
   // Manual re-read tracking
   const [manualReadCount, setManualReadCount] = useState(0);
@@ -180,8 +181,8 @@ export default function TrainingCoursePage() {
           );
           const lessons = sortedLessons.map(lesson => ({
             ...lesson,
-            completed: progressMap.has(lesson.id) && !!progressMap.get(lesson.id)!.completed_at,
-            quiz_passed: progressMap.has(lesson.id) && !!progressMap.get(lesson.id)!.quiz_passed,
+            completed: !!progressMap.get(lesson.id)?.completed_at,
+            quiz_passed: !!progressMap.get(lesson.id)?.quiz_passed,
             pitch_status: lesson.requires_pitch_approval
               ? (pitchMap.get(lesson.id) as 'pending' | 'approved' | 'rejected' | undefined) || null
               : null,
@@ -450,7 +451,9 @@ export default function TrainingCoursePage() {
             
             const isModuleComplete = moduleProgress === 100;
             const prevModule = moduleIndex > 0 ? modules[moduleIndex - 1] : null;
-            const isModuleLocked = moduleIndex > 0 && !!prevModule?.lessons.some(l => !isLessonSatisfied(l));
+            const hasReview = module.lessons.some(isLessonSatisfied) || masteryDone.has(module.id);
+            const blockedByPrevious = moduleIndex > 0 && !!prevModule?.lessons.some(l => !isLessonSatisfied(l));
+            const isModuleLocked = !hasReview && blockedByPrevious;
 
             const isCurrentModule = !isModuleLocked && !isModuleComplete && 
               (moduleIndex === 0 || !modules[moduleIndex - 1].lessons.some(l => !isLessonSatisfied(l)));
@@ -547,8 +550,8 @@ export default function TrainingCoursePage() {
                      const isLessonComplete = isLessonSatisfied(lesson);
                      const prevLesson = lessonIndex > 0 ? module.lessons[lessonIndex - 1] : null;
                       const prevLessonComplete = prevLesson ? isLessonSatisfied(prevLesson) : true;
-                     const isLessonLocked = isModuleLocked || 
-                       (lessonIndex > 0 && !prevLessonComplete);
+                     const isLessonLocked = !isLessonComplete && (blockedByPrevious ||
+                       (lessonIndex > 0 && !prevLessonComplete));
                     
                      const isCurrentLesson = !isLessonLocked && !isLessonComplete && prevLessonComplete;
 
@@ -645,7 +648,7 @@ export default function TrainingCoursePage() {
 
                   {/* Mastery check - the chapter's last row, locked until the lessons are done */}
                   {(() => {
-                    const unlocked = module.lessons.length > 0 && module.lessons.every(isLessonSatisfied);
+                    const unlocked = !blockedByPrevious && module.lessons.length > 0 && module.lessons.every(isLessonSatisfied);
                     const done = masteryDone.has(module.id);
                     const isPitchChapter =
                       /pitch|script|close|objection/i.test(module.title) ||
@@ -653,14 +656,20 @@ export default function TrainingCoursePage() {
                     return (
                       <button
                         onClick={() => {
-                          if (!unlocked || done) return;
+                          if (done) {
+                            setPracticeReview(true);
+                            setPracticeModule(module);
+                            return;
+                          }
+                          if (!unlocked) return;
+                          setPracticeReview(false);
                           if (isPitchChapter) setPracticeModule(module);
                           else void markMastery(module.id, 'self');
                         }}
-                        disabled={!unlocked || done}
+                        disabled={!unlocked && !done}
                         className={cn(
                           'flex w-full items-center justify-between p-4 text-left transition-all',
-                          !unlocked ? 'cursor-not-allowed opacity-40' : done ? 'opacity-60' : 'hover:bg-muted/50'
+                          !unlocked && !done ? 'cursor-not-allowed opacity-40' : 'min-h-11 hover:bg-muted/50'
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -671,8 +680,8 @@ export default function TrainingCoursePage() {
                           ) : (
                             <Lock className="h-5 w-5 flex-shrink-0 text-muted-foreground" />
                           )}
-                          <span className="text-sm font-medium text-foreground">Mastery check</span>
-                          {!unlocked && (
+                          <span className="text-sm font-medium text-foreground">{done ? 'Mastery check, done. Tap to review' : 'Mastery check'}</span>
+                          {!unlocked && !done && (
                             <span className="text-xs text-muted-foreground">
                               Unlocks when the {module.lessons.filter((l) => !isLessonSatisfied(l)).length} remaining{' '}
                               {module.lessons.filter((l) => !isLessonSatisfied(l)).length === 1 ? 'lesson' : 'lessons'} in
@@ -705,10 +714,11 @@ export default function TrainingCoursePage() {
           attemptNumber={1}
           maxDurationSeconds={120}
           maxFileSizeMb={200}
+          review={practiceReview}
           onSubmitted={() => {
             const id = practiceModule.id;
             setPracticeModule(null);
-            void markMastery(id, 'practice');
+            if (!practiceReview) void markMastery(id, 'practice');
           }}
         />
       )}

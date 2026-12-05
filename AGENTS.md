@@ -16,3 +16,9 @@ Portal resources read active shared managed_links with existing audience filteri
 The roster invite endpoint uses a server-held shared-secret guard before any privileged lookup; absent configuration must leave invitations inactive and roles unchanged.
 Self sign-up uses email OTP metadata and a browser request marker; finish only the matching new user's phone and referral text before existing gates run, so existing accounts and privileged profile fields stay untouched.
 Approval attribution resolves referral codes only in the admin queue and falls back to profile text, so public sign-up never reads another user's code or writes recruiter IDs.
+AppLayout provides AppBackContext and owns history-aware Back controls; PageBackButton stays visible only outside the shell to prevent duplicate navigation.
+Install guidance captures the browser prompt before React mounts and uses device-only dismissal state; keep manifest-only installability and existing push workers untouched.
+My tree uses existing edge RPCs and permitted profile/training reads, never fabricated missing metrics; root switching is limited to admin/owner and existing visible manager candidates.
+Training video managers edit their own rows without changing authorship; admin/owner removal archives the row and never deletes a video or its storage object.
+Referral team assignment runs only after a successful explicit approval, only for an unassigned profile, and RPC failures do not undo approval.
+Completed mastery review uses the existing recorder with a review flag that returns before uploads and writes; completed training remains reachable without unlocking unfinished lessons.

@@ -21,6 +21,7 @@ import {
   Palette,
   Bell,
   Lock,
+  Network,
 
   type LucideIcon,
 } from 'lucide-react';
@@ -67,6 +68,7 @@ export function phoneBar(_vertical?: string | null): NavDest[] {
 
 /** Everything else a rep can reach. One definition, used by the phone sheet and the sidebar. */
 export const DESTINATIONS: NavDest[] = [
+  { key: 'tree', label: 'My tree', path: '/app/tree', icon: Network, minTier: 'manager' },
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
   { key: 'leads', label: 'Leads', path: '/app/leads', icon: PhoneCall, minTier: 'manager' },
@@ -77,20 +79,22 @@ export const DESTINATIONS: NavDest[] = [
 ];
 
 /** Desktop sidebar main group: the same five plus Schedule and Leaderboard. */
-export const DESKTOP_MAIN_KEYS = ['home', 'learn', 'chat', 'events', 'leaderboard'];
+export const DESKTOP_MAIN_KEYS = ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard'];
 
 export const DESKTOP_MAIN: NavDest[] = [
   { key: 'home', label: 'Home', path: '/app', icon: Home },
   { key: 'learn', label: 'Learn', path: '/app/training', icon: GraduationCap },
+  { key: 'ask', label: 'Ask Trinity', path: '/app/ask', icon: Sparkles },
   { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
 ];
 
-export const MANAGE_KEYS = ['team', 'leads', 'approvals'];
+export const MANAGE_KEYS = ['tree', 'team', 'leads', 'approvals'];
 
 /** Every destination a workspace can offer, keyed for the filters below. */
 const ALL: Record<string, NavDest> = {
+  tree: { key: 'tree', label: 'My tree', path: '/app/tree', icon: Network, minTier: 'manager' },
   home: { key: 'home', label: 'Home', path: '/app', icon: Home },
   learn: { key: 'learn', label: 'Learn', path: '/app/training', icon: GraduationCap },
   chat: { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
@@ -289,13 +293,13 @@ export function moreGroups(
 
   const manageKeys =
     w === 'fiber'
-      ? ['team', 'leads', 'forms', 'recruits', 'admin']
+      ? ['tree', 'team', 'leads', 'forms', 'recruits', 'admin']
       : w === 'life'
-        ? ['team', 'forms', 'recruits', 'admin']
-        : ['interviews', 'team', 'leads', 'approvals', 'recruits', 'admin'];
+        ? ['tree', 'team', 'forms', 'recruits', 'admin']
+        : ['tree', 'interviews', 'team', 'leads', 'approvals', 'recruits', 'admin'];
 
   const groups: NavGroup[] = [
-    { title: 'Your work', items: workspaceKeys.map((k) => ALL[k]) },
+    { title: 'Your work', items: [...new Set([...MAIN_KEYS[w], ...workspaceKeys])].map((k) => ALL[k]) },
     { title: 'Manage', items: manageKeys.map((k) => ALL[k]) },
     { title: 'Account', items: ['profile', 'settings'].map((k) => ALL[k]) },
   ];
@@ -316,17 +320,17 @@ function ws(vertical: string | null | undefined): Workspace {
 
 /** The main group per workspace: every surface shows the same set. */
 const MAIN_KEYS: Record<Workspace, string[]> = {
-  pest: ['home', 'learn', 'chat', 'events', 'leaderboard'],
+  pest: ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard'],
   // Fiber Learn only appears once the Fiber training has published content.
-  fiber: ['home', 'chat', 'events', 'board'],
-  life: ['home', 'pipeline', 'chat', 'learn', 'events'],
+  fiber: ['home', 'ask', 'chat', 'events', 'board'],
+  life: ['home', 'pipeline', 'chat', 'learn', 'ask', 'events'],
 };
 
 /** The Manage group per workspace. */
 const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
-  pest: ['interviews', 'team', 'leads', 'approvals'],
-  fiber: ['team', 'leads'],
-  life: ['team'],
+  pest: ['tree', 'interviews', 'team', 'leads', 'approvals'],
+  fiber: ['tree', 'team', 'leads'],
+  life: ['tree', 'team'],
 };
 
 export function desktopMain(vertical: string | null | undefined): NavDest[] {

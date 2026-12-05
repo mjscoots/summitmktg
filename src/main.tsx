@@ -6,6 +6,7 @@ import "./index.css";
 import "./styles/theme-orange.css";
 import { registerServiceWorker } from "./lib/registerSW";
 import { rememberCodeFromUrl } from "./lib/source";
+import './lib/installPrompt';
 
 // Pass 224 - a referral code is remembered before the first render, so it
 // survives the cover, a scroll, a refresh and the whole application flow.

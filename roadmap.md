@@ -1,5 +1,14 @@
 # Roadmap
 
+## Draft manager tools and training follow-up
+- [x] Add Ask navigation, shell-owned Back controls and one device-only install step
+- [x] Add manager downline tree using existing reads with honest missing-data states
+- [x] Mount manager video tools with own-video edits and archive-only admin controls
+- [x] Add Seats reset help and local sign-up-link text builder, retaining invite actions
+- [x] Assign referral managers after successful approval without changing gates
+- [x] Correct practice prompts, lesson rendering and completed mastery review
+- [x] Review code and protected hashes only; no app interaction, data calls or publishing
+
 ## Public link previews and input polish
 - [x] Update only requested head metadata and preserve the uploaded share image unchanged
 - [x] Replace redirect-only sitemap entries with the existing start page

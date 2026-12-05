@@ -20,6 +20,10 @@ import { WorkspaceSheet } from './WorkspaceSheet';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { useAppearanceSync } from '@/hooks/useAppearance';
 import { VerticalRouteGuard } from '@/components/workspace/VerticalRouteGuard';
+import { ChevronLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { AppBackContext } from '@/contexts/AppBackContext';
+import { InstallAppStep } from '@/components/shared/InstallAppStep';
 
 
 
@@ -30,12 +34,19 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, fullHeight }: AppLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const showBack = location.pathname !== '/app';
+  const goBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/app');
+  };
   const { role } = useAuth();
   const isManager = isManagerOrAbove(role);
   useSmartNotifications();
   useAppearanceSync();
 
   return (
+    <AppBackContext.Provider value={true}>
     <ThemeProvider initialRole={isManager ? 'manager' : 'rookie'}>
         <WorkspaceThemeProvider>
         <SidebarProvider defaultOpen={true}>
@@ -53,7 +64,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                     <Wordmark variant="compact" height={36} />
                   </button>
                 )}
-                <div aria-hidden="true" />
+                {showBack ? <Button variant="ghost" className="min-h-11 gap-1 px-2" onClick={goBack}><ChevronLeft className="h-4 w-4" />Back</Button> : <div aria-hidden="true" />}
                 <div className="flex items-center gap-3">
                   <GlobalSearch />
                   <StatusBar />
@@ -65,7 +76,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
               <header className="lg:hidden sticky top-0 z-40 bg-background/95 px-5 py-2 backdrop-blur-xl">
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <button onClick={() => navigate('/app')} className="flex flex-shrink-0 items-center" aria-label="Trinity home">
+                    {showBack ? <Button variant="ghost" className="min-h-11 shrink-0 gap-1 px-1" onClick={goBack}><ChevronLeft className="h-4 w-4" />Back</Button> : <button onClick={() => navigate('/app')} className="flex flex-shrink-0 items-center" aria-label="Trinity home">
                       {/* The compact wordmark is ~173px wide. Below 480px it
                           overlaps the search and menu, so those widths get the mark only. */}
                       <span className="hidden min-[480px]:flex">
@@ -74,7 +85,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                       <span className="flex min-[480px]:hidden">
                         <Wordmark variant="mark" height={28} />
                       </span>
-                    </button>
+                    </button>}
 
 
 
@@ -89,7 +100,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                     </button>
 
                     <GlobalSearch />
-                    <StatusBar />
+                    <div className={showBack ? 'hidden min-[480px]:block' : ''}><StatusBar /></div>
                     <NotificationBell />
                   </div>
                 </div>
@@ -98,6 +109,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
               <WorkspaceScopedMain fullHeight={fullHeight}>{children}</WorkspaceScopedMain>
               <MobileBottomNav />
               <LockedInMoment />
+              <InstallAppStep />
 
 
 
@@ -106,6 +118,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
         </SidebarProvider>
         </WorkspaceThemeProvider>
     </ThemeProvider>
+    </AppBackContext.Provider>
   );
 }
 

@@ -33,9 +33,14 @@ type ChipKey = (typeof CHIPS)[number]['key'];
 
 /** The line Ask Trinity practice mode opens with for one entry. */
 export function practiceSeed(entry: Pick<PlaybookEntry, 'kind' | 'title'>) {
-  return entry.kind === 'close'
-    ? `Let me practice the ${entry.title}`
-    : `Run the objection: ${entry.title}`;
+  switch (entry.kind) {
+    case 'objection': return `Run the objection: ${entry.title}`;
+    case 'close': return `Let me practice the ${entry.title}`;
+    case 'script': return `Let me practice the script: ${entry.title}`;
+    case 'talk_track': return `Let me practice the backyard talk: ${entry.title}`;
+    case 'pricing': return `Let me practice the price sheet: ${entry.title}`;
+    default: return `Let me practice: ${entry.title}`;
+  }
 }
 
 function PracticeButton({ entry }: { entry: PlaybookEntry }) {

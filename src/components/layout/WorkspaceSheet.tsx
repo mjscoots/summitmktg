@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { moreGroups, phoneBar } from '@/lib/appNav';
+import { moreGroups, desktopMain } from '@/lib/appNav';
 
 /**
  * The top-left control on phones: a small icon button that slides in the
@@ -17,8 +17,10 @@ export function WorkspaceSheet() {
   const { role, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const { activeVertical } = useWorkspace();
-  const bar = phoneBar(activeVertical).filter((d) => d.key !== 'more');
-  const groups = [{ title: 'Daily', items: bar }, ...moreGroups(activeVertical, role)];
+  const bar = desktopMain(activeVertical);
+  const dailyKeys = new Set(bar.map((item) => item.key));
+  const extraGroups = moreGroups(activeVertical, role).map((group) => ({ ...group, items: group.items.filter((item) => !dailyKeys.has(item.key)) })).filter((group) => group.items.length > 0);
+  const groups = [{ title: 'Daily', items: bar }, ...extraGroups];
 
   const go = (path: string) => {
     setOpen(false);

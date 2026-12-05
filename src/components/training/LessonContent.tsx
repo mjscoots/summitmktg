@@ -31,10 +31,17 @@ export function LessonContent({ content, isRookieCourse = true }: LessonContentP
 
   const processedContent = useMemo(() => {
     if (isHtmlContent) {
-      return DOMPurify.sanitize(content, {
+      const sanitized = DOMPurify.sanitize(content, {
         ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'strong', 'em', 'b', 'i', 'u', 's', 'br', 'blockquote', 'hr', 'span', 'div', 'ul', 'ol', 'li', 'code', 'pre', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'sub', 'sup'],
         ALLOWED_ATTR: ['class', 'style', 'href', 'src', 'alt', 'target', 'rel', 'width', 'height'],
       });
+      const template = document.createElement('template');
+      template.innerHTML = sanitized;
+      template.content.querySelectorAll<HTMLElement>('[style]').forEach((element) => {
+        element.style.removeProperty('color');
+        if (!element.getAttribute('style')?.trim()) element.removeAttribute('style');
+      });
+      return template.innerHTML;
     }
 
     // Strip any HTML wrapper tags to get raw markdown text
@@ -52,6 +59,10 @@ export function LessonContent({ content, isRookieCourse = true }: LessonContentP
       .replace(/&gt;/gi, '>')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
+
+    raw = raw.replace(/ --- /g, '\n\n---\n\n')
+      .replace(/([^\n]) (#{1,3}) /g, '$1\n$2 ')
+      .replace(/\.\.\*\*/g, '.');
 
     // Markdown → HTML transforms
     let html = raw
