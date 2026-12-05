@@ -20,6 +20,7 @@ import {
   Wrench,
   Palette,
   Bell,
+  Gift,
   Lock,
   Network,
 
@@ -109,6 +110,7 @@ const ALL: Record<string, NavDest> = {
     icon: Trophy,
     purpose: 'See where you rank this week against everyone else.',
   },
+  rewards: { key: 'rewards', label: 'Rewards', path: '/app/rewards', icon: Gift },
   board: { key: 'board', label: 'Board', path: '/app/leaderboard', icon: Trophy, purpose: 'See where you rank this week against everyone else.' },
   season: { key: 'season', label: 'Season', path: '/app/season', icon: Trophy },
   installs: {
@@ -140,6 +142,13 @@ const ALL: Record<string, NavDest> = {
     icon: Users,
     minTier: 'manager',
     purpose: 'Your roster, the structure under you, and the war room.',
+  },
+  repPipeline: {
+    key: 'repPipeline',
+    label: 'New Rep Pipeline',
+    path: '/app/rep-pipeline',
+    icon: ClipboardList,
+    minTier: 'manager',
   },
   week: { key: 'week', label: 'My week', path: '/app/week', icon: CalendarClock, minTier: 'manager' },
   leads: {
@@ -286,17 +295,17 @@ export function moreGroups(
   // Screens that are empty by construction for a workspace never appear in it.
   const workspaceKeys =
     w === 'fiber'
-      ? ['leaderboard', 'installs', 'stacks']
+      ? ['leaderboard', 'rewards', 'installs', 'stacks']
       : w === 'life'
-        ? ['pipeline', 'leaderboard']
-        : ['leaderboard', 'doors'];
+        ? ['pipeline', 'leaderboard', 'rewards']
+        : ['leaderboard', 'rewards', 'doors'];
 
   const manageKeys =
     w === 'fiber'
-      ? ['tree', 'team', 'leads', 'forms', 'recruits', 'admin']
+      ? ['tree', 'repPipeline', 'team', 'leads', 'forms', 'recruits', 'admin']
       : w === 'life'
-        ? ['tree', 'team', 'forms', 'recruits', 'admin']
-        : ['tree', 'interviews', 'team', 'leads', 'approvals', 'recruits', 'admin'];
+        ? ['tree', 'repPipeline', 'team', 'forms', 'recruits', 'admin']
+        : ['tree', 'interviews', 'repPipeline', 'team', 'leads', 'approvals', 'recruits', 'admin'];
 
   const groups: NavGroup[] = [
     { title: 'Your work', items: [...new Set([...MAIN_KEYS[w], ...workspaceKeys])].map((k) => ALL[k]) },
@@ -320,17 +329,17 @@ function ws(vertical: string | null | undefined): Workspace {
 
 /** The main group per workspace: every surface shows the same set. */
 const MAIN_KEYS: Record<Workspace, string[]> = {
-  pest: ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard'],
+  pest: ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard', 'rewards'],
   // Fiber Learn only appears once the Fiber training has published content.
-  fiber: ['home', 'ask', 'chat', 'events', 'board'],
-  life: ['home', 'pipeline', 'chat', 'learn', 'ask', 'events'],
+  fiber: ['home', 'ask', 'chat', 'events', 'board', 'rewards'],
+  life: ['home', 'pipeline', 'chat', 'learn', 'ask', 'events', 'rewards'],
 };
 
 /** The Manage group per workspace. */
 const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
-  pest: ['tree', 'interviews', 'team', 'leads', 'approvals'],
-  fiber: ['tree', 'team', 'leads'],
-  life: ['tree', 'team'],
+  pest: ['tree', 'interviews', 'repPipeline', 'team', 'leads', 'approvals'],
+  fiber: ['tree', 'repPipeline', 'team', 'leads'],
+  life: ['tree', 'repPipeline', 'team'],
 };
 
 export function desktopMain(vertical: string | null | undefined): NavDest[] {

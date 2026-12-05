@@ -66,6 +66,7 @@ const PortalLibrary = lazyRoute(() => import("./pages/portal/PortalLibrary"));
 const DashboardPage = lazyRoute(() => import("./pages/app/DashboardPage"));
 const TrainingPage = lazyRoute(() => import("./pages/app/TrainingPage"));
 const ProgressPage = lazyRoute(() => import("./pages/app/ProgressPage"));
+const RewardsPage = lazyRoute(() => import("./pages/app/RewardsPage"));
 
 
 // Lazy-loaded pages (loaded on demand to reduce initial bundle)
@@ -110,6 +111,7 @@ const PitchApprovalsPage = lazyRoute(() => import("./pages/app/PitchApprovalsPag
 const WarRoomPage = lazyRoute(() => import("./pages/app/WarRoomPage"));
 const EstimateEarningsPage = lazyRoute(() => import("./pages/app/EstimateEarningsPage"));
 const RepLogisticsPage = lazyRoute(() => import("./pages/app/RepLogisticsPage"));
+const RepPipelinePage = lazyRoute(() => import("./pages/app/RepPipelinePage"));
 const CommandCenterPage = lazyRoute(() => import("./pages/app/CommandCenterPage"));
 const ManagerMeetingPage = lazyRoute(() => import("./pages/app/ManagerMeetingPage"));
 const RosterSweepPage = lazyRoute(() => import("./pages/app/RosterSweepPage"));
@@ -343,6 +345,11 @@ function LazyFallback() {
                  <ProgressPage />
                </ProtectedRoute>
              } />
+             <Route path="/app/rewards" element={
+               <ProtectedRoute>
+                 <RewardsPage />
+               </ProtectedRoute>
+             } />
 
               {/* More - every destination the phone bar does not carry */}
               <Route path="/app/more" element={
@@ -426,6 +433,13 @@ function LazyFallback() {
               <Route path="/app/team" element={
                 <ProtectedRoute requiredRole="manager">
                   <MyTeamPage />
+                </ProtectedRoute>
+              } />
+
+              {/* New Rep Pipeline (Manager only) */}
+              <Route path="/app/rep-pipeline" element={
+                <ProtectedRoute requiredRole="manager">
+                  <RepPipelinePage />
                 </ProtectedRoute>
               } />
 

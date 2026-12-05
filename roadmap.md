@@ -287,3 +287,18 @@
 - [x] Removed only by a successful cover mount, no timeout; stays if the app never mounts
 - [x] Prove no flash of the block on cold /apply/rookie and /login
 - [x] Measure raw-HTML grep, throttled time to a hit-testable apply link, headline counts through swap, backgrounds, 16 header hit tests, Get in at 0/200/1000/4000ms, latch sweeps, 390 overflow, proof line, row counts
+
+## Home points climb and weekly board nudge
+- [x] Add configurable placeholder all-time climb tiers and a Home card using the existing points hook
+- [x] Add the weekly subtitle and client-computed personal nudge to the existing weekly leaderboard fallback
+- [x] Review code only, with no app interaction, data writes or backend changes
+
+## New Rep Pipeline
+- [x] Add the manager-only read-only pipeline page using existing first-week rows and profile names
+- [x] Add manager navigation, the protected route and the disabled Add a rep dialog
+- [x] Review code only, with no app interaction, data writes or backend changes
+
+## Rewards and swag placeholders
+- [x] Add signed-in achievement cards using existing training rows, badge definitions and the own-user badge RPC
+- [x] Add Rewards navigation, the Home climb link, disabled claims and the static manager claim queue
+- [x] Review code only, with no app interaction, data writes or backend changes

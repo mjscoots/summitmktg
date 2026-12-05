@@ -7,6 +7,7 @@ import { AnnouncementBox } from '@/components/dashboard/AnnouncementBox';
 import { StreakCelebration } from '@/components/training/StreakCelebration';
 import { useStreak } from '@/hooks/useStreak';
 import { CommandCenterHeader } from '@/components/dashboard/CommandCenterHeader';
+import { PointsClimbCard } from '@/components/dashboard/PointsClimbCard';
 import { QuickActions } from '@/components/dashboard/QuickActions';
 import { OnboardingQuest } from '@/components/dashboard/OnboardingQuest';
 import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
@@ -231,6 +232,8 @@ export function ClassicDashboard() {
             )}
           </div>
         )}
+
+        <PointsClimbCard />
 
         {/* Announcement Box */}
         <AnnouncementBox />

@@ -211,29 +211,9 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
     return <LoadingList rows={6} />;
   }
 
-  if (entries.length === 0) {
-    return (
-      <EmptyState
-        icon={GraduationCap}
-        title={mode === 'overall' ? 'No all-time activity yet' : 'Nothing logged this week'}
-        description="Rankings fill in as reps train, log time, and close."
-      />
-    );
-  }
-
   const isWeekly = mode === 'weekly';
   const myTeam = entries.find((e) => e.user_id === user?.id)?.teamName || null;
   const scoped = scope === 'team' && myTeam ? entries.filter((e) => e.teamName === myTeam) : entries;
-
-  if (scoped.length === 0) {
-    return (
-      <EmptyState
-        icon={Users}
-        title="Nothing from your team yet"
-        description="Your team appears here once someone logs points."
-      />
-    );
-  }
 
   // Equal counts share a rank.
   const ranked: { entry: LeaderboardEntry; rank: number }[] = [];
@@ -249,6 +229,59 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
   const rest = hasPodium ? ranked.slice(3) : ranked;
   const mine = ranked.find((r) => r.entry.user_id === user?.id) || null;
 
+  let weeklyNudge = 'Get on the board this week. Finish a lesson or video today.';
+  if (mine && mine.entry.totalPoints > 0) {
+    const mineIndex = ranked.findIndex((row) => row.entry.user_id === user?.id);
+    // Ties share a rank, so the row directly above can be level with me and
+    // name the wrong spot. Walk up to the nearest row with strictly more points.
+    let above: { entry: LeaderboardEntry; rank: number } | null = null;
+    for (let i = mineIndex - 1; i >= 0; i -= 1) {
+      if (ranked[i].entry.totalPoints > mine.entry.totalPoints) {
+        above = ranked[i];
+        break;
+      }
+    }
+    if (!above) {
+      weeklyNudge = "You're #1 this week. Hold the spot.";
+    } else {
+      const gap = above.entry.totalPoints - mine.entry.totalPoints + 1;
+      weeklyNudge = `${gap} more pts this week moves you to #${above.rank}`;
+    }
+  }
+
+  const weeklyBoardNudge = isWeekly ? (
+    <div className="mx-3 mt-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5">
+      <p className="text-[10px] text-muted-foreground">This week. New week starts Monday.</p>
+      <p className="mt-1 text-xs font-semibold text-primary">{weeklyNudge}</p>
+    </div>
+  ) : null;
+
+  if (entries.length === 0) {
+    return (
+      <div className="relative">
+        {weeklyBoardNudge}
+        <EmptyState
+          icon={GraduationCap}
+          title={mode === 'overall' ? 'No all-time activity yet' : 'Nothing logged this week'}
+          description="Rankings fill in as reps train, log time, and close."
+        />
+      </div>
+    );
+  }
+
+  if (scoped.length === 0) {
+    return (
+      <div className="relative">
+        {weeklyBoardNudge}
+        <EmptyState
+          icon={Users}
+          title="Nothing from your team yet"
+          description="Your team appears here once someone logs points."
+        />
+      </div>
+    );
+  }
+
   const PODIUM = [
     { slot: 1, height: 'min-h-[96px]' },
     { slot: 0, height: 'min-h-[120px]' },
@@ -257,6 +290,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
 
   return (
     <div className="relative">
+      {weeklyBoardNudge}
+
       {/* Podium */}
       {hasPodium && (
         <div className="relative overflow-hidden px-3 pt-6 pb-4">
