@@ -195,7 +195,7 @@ const AuthPage = () => {
       if (signupError) throw signupError;
       setCodeStep(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send your code. Please try again.');
+      setError(err instanceof Error ? err.message : 'Could not send your email. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -300,9 +300,9 @@ const AuthPage = () => {
         {mode === 'signup' && !profileSaveFailed && (
           codeStep ? (
             <form onSubmit={handleVerify} className="space-y-4">
-              <p className="text-sm text-muted-foreground">Enter the code sent to {signupEmail}.</p>
+              <p className="text-sm text-muted-foreground">We emailed {signupEmail} a sign-in link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
               <div>
-                <label htmlFor="signup-code" className="block text-sm font-medium text-foreground mb-2">Email code</label>
+                <label htmlFor="signup-code" className="block text-sm font-medium text-foreground mb-2">Code from the email (only if it has one)</label>
                 <input id="signup-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="input-field" required disabled={isLoading} />
               </div>
               <Button type="submit" disabled={isLoading} className="w-full min-h-12">
@@ -310,7 +310,7 @@ const AuthPage = () => {
                 Verify email
               </Button>
               <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setCodeStep(false); setCode(''); setError(''); }} className="w-full min-h-11">
-                Change details or resend code
+                Change details or resend the email
               </Button>
             </form>
           ) : (
@@ -335,7 +335,7 @@ const AuthPage = () => {
               </div>
               <Button type="submit" disabled={isLoading} className="w-full min-h-12">
                 {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Send email code
+                Email me a sign-in link
               </Button>
               <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setMode('signin'); setError(''); }} className="w-full min-h-11">
                 Back to sign in

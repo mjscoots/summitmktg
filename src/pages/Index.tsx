@@ -197,7 +197,7 @@ const Index = () => {
           <div className="flex items-center gap-3">
             <RidgelineMark size={20} animate={false} />
             <div className="text-left">
-              <p className="text-sm font-semibold text-foreground">Trinity Sales</p>
+              <p className="text-sm font-semibold text-foreground">Summit Trinity</p>
               <p className="text-xs text-text-muted">2026</p>
             </div>
           </div>

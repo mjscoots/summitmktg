@@ -2689,3 +2689,16 @@ html[data-appearance='light'] .btn-gradient {
   font-size: 0.9rem;
   line-height: 1.4;
 }
+/* Dec 4 2026, Mathew approved 5:11 PM AZ: cover hero, header and mobile sticky buttons are orange #FF6A00. Colors only. */
+.public-world .cover-first-apply,
+header.public-site-header [data-header-apply],
+.public-mobile-apply a {
+  background: #FF6A00;
+  color: #0A0A0A;
+}
+.public-world .cover-first-apply:hover,
+header.public-site-header [data-header-apply]:hover,
+.public-mobile-apply a:hover {
+  background: #FF6A00;
+  filter: brightness(0.92);
+}

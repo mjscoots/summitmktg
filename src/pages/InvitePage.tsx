@@ -198,10 +198,10 @@ const InvitePage = () => {
   if (codeStep) {
     return shell(
       <form onSubmit={verify} className="public-surface p-6">
-        <h1 className="text-lg font-extrabold text-foreground">Check your email for your code</h1>
-        <p className="mt-1 text-sm text-muted-foreground">We sent a sign-in code to {email}.</p>
+        <h1 className="text-lg font-extrabold text-foreground">Check your email</h1>
+        <p className="mt-1 text-sm text-muted-foreground">We emailed {email} a sign-in link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
         <div className="mt-4">
-          <Label htmlFor="code">Code</Label>
+          <Label htmlFor="code">Code (only if the email has one)</Label>
           <Input
             id="code"
             value={code}
