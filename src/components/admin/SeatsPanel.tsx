@@ -78,6 +78,7 @@ export default function SeatsPanel() {
   const [pickedManager, setPickedManager] = useState('');
   const [signedRepText, setSignedRepText] = useState('');
   const [makingLink, setMakingLink] = useState(false);
+  const [makingInvite, setMakingInvite] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,6 +134,24 @@ export default function SeatsPanel() {
       setSignedRepText(`hey ${firstName.trim()}, here's your link to get on the trinity app: ${link}  make your account and you're in once a manager approves you.`);
     } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not make the link.'); }
     finally { setMakingLink(false); }
+  };
+
+  const makeOneTimeInvite = async () => {
+    if (makingLink || makingInvite || !firstName.trim() || !pickedManager) return;
+    setMakingInvite(true);
+    setSignedRepText('');
+    try {
+      const { data: res, error } = await (supabase.rpc as any)('create_invite_for_manager', {
+        _first_name: firstName.trim(),
+        _manager_id: pickedManager,
+        _last_name: null,
+        _phone: phone.trim() || null,
+      });
+      if (error) return toast.error(error.message);
+      const link = `${window.location.origin}/invite/${res.token}`;
+      setSignedRepText(`hey ${firstName.trim()}, here's your one-time link to get on the trinity app: ${link}  it works once and expires in 7 days. make your account and you're in once a manager approves you.`);
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not make the invite.'); }
+    finally { setMakingInvite(false); }
   };
 
   const sendReset = async (row: SeatRow) => {
@@ -218,7 +237,11 @@ export default function SeatsPanel() {
           <div><Label htmlFor="signed-phone">Phone (optional)</Label><Input id="signed-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-1 min-h-11" /></div>
           <div><Label htmlFor="signed-manager">Manager</Label><Select value={pickedManager} onValueChange={(value) => { setPickedManager(value); setSignedRepText(''); }}><SelectTrigger id="signed-manager" className="mt-1 min-h-11"><SelectValue placeholder="Pick a manager" /></SelectTrigger><SelectContent>{liveManagers.map((manager) => <SelectItem key={manager.user_id} value={manager.user_id}>{manager.full_name}</SelectItem>)}</SelectContent></Select></div>
         </div>
-        <Button className="min-h-11" disabled={makingLink || !firstName.trim() || !pickedManager} onClick={() => void makeSignedRepLink()}>{makingLink && <Loader2 className="h-4 w-4 animate-spin" />}Make link</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11" disabled={makingLink || !firstName.trim() || !pickedManager} onClick={() => void makeSignedRepLink()}>{makingLink && <Loader2 className="h-4 w-4 animate-spin" />}Make link</Button>
+          <Button variant="outline" className="min-h-11" disabled={makingLink || makingInvite || !firstName.trim() || !pickedManager} onClick={() => void makeOneTimeInvite()}>{makingInvite && <Loader2 className="h-4 w-4 animate-spin" />}Make one-time invite</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Make link copies the manager's sign-up link. Make one-time invite saves a single-use invite for this person under that manager.</p>
         {signedRepText && <div className="space-y-2">
           <p className="whitespace-pre-wrap break-words text-sm text-foreground">{signedRepText}</p>
           <Button variant="outline" className="min-h-11" onClick={() => void copy(signedRepText)}>Copy text</Button>
