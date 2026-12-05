@@ -45,7 +45,7 @@ const RookieApplication = () => {
         <h1 className="px-5 pt-5 text-center text-3xl font-black text-foreground sm:px-0">Request a seat</h1>
         <p className="px-5 pt-2 text-center text-sm text-text-secondary sm:px-0">
           Two quick steps. No experience needed. Sold before?{" "}
-          <Link to="/apply/veteran" className="font-semibold text-primary underline-offset-4 hover:underline">
+          <Link to="/apply/veteran" className="py-3 font-semibold text-primary underline-offset-4 hover:underline">
             Request a veteran seat
           </Link>
         </p>

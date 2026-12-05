@@ -185,6 +185,7 @@ export function VideoPlayer({ src, title, onEnded, onProgress, onTimeUpdate, sta
       <div className={cn("aspect-video w-full rounded-lg overflow-hidden bg-black", className)}>
         <iframe
           src={`https://www.youtube.com/embed/${videoId}?rel=0`}
+          loading="lazy"
           title={title || 'Video'}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen

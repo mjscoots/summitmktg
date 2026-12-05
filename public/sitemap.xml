@@ -36,13 +36,8 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://summitmktgsales.com/industries/fiber</loc>
+    <loc>https://summitmktgsales.com/start</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://summitmktgsales.com/industries/life</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.7</priority>
   </url>
 </urlset>

@@ -414,6 +414,10 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="john@example.com"
                   aria-label="Email address"
+                  autoComplete="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   className={inputBase}
                 />
               )}
@@ -549,6 +553,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="John Smith"
                     aria-label="Full name"
+                    autoComplete="name"
+                    autoCapitalize="words"
                     className={inputBase}
                   />
                   <input
@@ -557,6 +563,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="(555) 123-4567"
                     aria-label="Phone number"
+                    autoComplete="tel"
+                    inputMode="tel"
                     className={inputBase}
                   />
                   <input
@@ -565,6 +573,10 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="john@example.com"
                     aria-label="Email address"
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     className={inputBase}
                   />
                   <p className="max-w-[420px] text-[13px] leading-snug text-[#5A5A6B]">
@@ -607,7 +619,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => { void trackPublicMeta('SchedulingClick'); }}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
+          className="py-3 font-semibold text-primary underline-offset-4 hover:underline"
         >
           DM SUMMIT on @trntyhq
         </a>

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Public link previews and input polish
+- [x] Update only requested head metadata and preserve the uploaded share image unchanged
+- [x] Replace redirect-only sitemap entries with the existing start page
+- [x] Add requested autofill attributes, inline tap padding and YouTube lazy loading without changing logic
+- [x] Review file changes and protected hashes only, without running the app, tests or database calls
+
 ## Self sign-up with approval retained
 - [x] Add public email-code sign-up and session-persistent referral metadata without changing invites or gates
 - [x] Add personal sign-up copy buttons and admin approval attribution
