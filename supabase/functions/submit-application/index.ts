@@ -65,6 +65,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const phone = cap(body.phone, 30);
     const cityState = cap(body.city_state, 160);
     const referralSource = cap(body.referral_source, 200);
+    const pillarToken = cap(body.pillar_token, 80);
     const vertical = cap(body.vertical, 40) || null;
     const previousCompany = cap(body.previous_company, 2000) || null;
     const yearsRaw = String(body.years_experience ?? "").replace(/[^0-9]/g, "");
@@ -118,19 +119,32 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ]);
     if (ipAllowed === false || emailAllowed === false) return send({ error: TOO_MANY }, 429);
 
+    let pillarReferrer: string | null = null;
+    let pillarName = "";
+    if (pillarToken) {
+      const { data: resolved, error: resolveError } = await admin.rpc("pillar_link_resolve", {
+        p_token: pillarToken,
+      });
+      const pillar = (resolved || {}) as { valid?: boolean; leader_id?: string; pillar_name?: string };
+      if (!resolveError && pillar.valid === true && pillar.leader_id) {
+        pillarReferrer = cap(pillar.leader_id, 60);
+        pillarName = cap(pillar.pillar_name, 200);
+      }
+    }
+
     const { data: inserted, error } = await admin.from("applications").insert({
       application_type: type,
       full_name: fullName,
       email,
       phone,
       city_state: cityState,
-      referral_source: referralSource || null,
+      referral_source: pillarName || referralSource || null,
       vertical: vertical === "unsure" ? null : vertical,
       previous_company: previousCompany,
       years_experience: Number.isFinite(yearsExperience as number) ? yearsExperience : null,
-      source_type: cap(body.source_type, 40) || "organic",
-      source_code: cap(body.source_code, 60) || null,
-      referrer_user_id: cap(body.referrer_user_id, 60) || null,
+      source_type: pillarToken ? (pillarReferrer ? "rep_referral" : "organic") : cap(body.source_type, 40) || "organic",
+      source_code: pillarToken || cap(body.source_code, 60) || null,
+      referrer_user_id: pillarToken ? pillarReferrer : cap(body.referrer_user_id, 60) || null,
       partner_id: cap(body.partner_id, 60) || null,
       interested_in: interestedIn.length ? interestedIn : null,
       sales_style: salesStyle,
@@ -155,6 +169,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
           email,
           city: cityState.slice(0, 80),
           last_activity_at: new Date().toISOString(),
+          ...(pillarToken ? {
+            source_type: pillarReferrer ? "rep_referral" : "organic",
+            source_code: pillarToken,
+            referrer_user_id: pillarReferrer,
+          } : {}),
         })
         .eq("client_key", clientKey);
       if (linkError) console.error("partial link failed:", linkError.message);

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Public referral credit and scheduling
+- [x] Preserve pillar and personal referral attribution through the rookie application save
+- [x] Add a mobile-friendly Calendly embed with browser-only name and email prefill
+- [x] Verify pure referral and prefill rules without submitting applications or creating rows
+- [x] Document the handoff in docs/FINAL_REPORT.md and leave the app unpublished
+- [ ] Shared-data security read scopes await the owner's choice; no database rules changed
+
 ## December 5 training rebuild and app cleanup
 - [ ] Rebuild Learn around sequential AI-graded pitch practice, locked Sales Manual and Videos, and one-tap manual chapters
 - [ ] Add the approved pitch practice tables, functions, private storage and grading endpoint without writing app data

@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { setPageMeta } from "@/lib/pageMeta";
 import { SCHEDULING_FALLBACK, loadSchedulingUrl } from "@/lib/scheduling";
 import { PublicContactActions } from "@/components/recruiting/PublicContactActions";
+import { calendlyEmbedUrl, readApplicationSuccessContact } from "@/lib/applicationHandoff";
 
 const LANE_NEXT_STEPS = {
   Pest: {
@@ -34,6 +35,8 @@ const ApplySuccess = () => {
     : null;
   const [schedulingUrl, setSchedulingUrl] = useState<string | null>(null);
   const [loadingCall, setLoadingCall] = useState(wantsCall);
+  const [contact] = useState(readApplicationSuccessContact);
+  const embedUrl = calendlyEmbedUrl(SCHEDULING_FALLBACK, contact);
 
   useEffect(() => {
     setPageMeta({
@@ -60,7 +63,7 @@ const ApplySuccess = () => {
   }, []);
 
   return (
-    <div className="gold-world relative flex min-h-screen items-center justify-center bg-background px-5">
+    <div className="gold-world relative flex min-h-screen items-center justify-center bg-background px-5 py-10">
       <div className="relative z-10 mx-auto max-w-md text-center">
         <Wordmark variant="hero" height={100} className="mx-auto !h-auto w-full max-w-[280px]" />
         <div className="mx-auto mt-8 flex h-12 w-12 items-center justify-center rounded-full border border-border-strong">
@@ -119,6 +122,22 @@ const ApplySuccess = () => {
             Book a time
           </a>
         )}
+        <section className="mt-10 w-full text-left" aria-labelledby="pick-a-time">
+          <h2 id="pick-a-time" className="text-center text-xl font-extrabold tracking-tight text-foreground">
+            Pick a time now
+          </h2>
+          <p className="mt-2 text-center text-sm text-text-secondary">
+            Choose a time that works for you.
+          </p>
+          <div className="mt-4 overflow-hidden rounded-xl border border-border-strong bg-card">
+            <iframe
+              title="Pick a time with Summit Trinity"
+              src={embedUrl}
+              loading="lazy"
+              className="h-[760px] w-full border-0 sm:h-[700px]"
+            />
+          </div>
+        </section>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <button
             onClick={() => navigate("/")}

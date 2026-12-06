@@ -6,6 +6,11 @@ import { useToast } from '@/hooks/use-toast';
 import { SCHEDULING_FALLBACK, loadSchedulingUrl } from '@/lib/scheduling';
 import { useApplicationSource } from '@/components/apply/IndustryStep';
 import { trackPublicMeta } from '@/lib/publicMetaPixel';
+import {
+  pillarTokenFromSearch,
+  referralFromSearch,
+  saveApplicationSuccessContact,
+} from '@/lib/applicationHandoff';
 
 /**
  * Pass 188 - one step by step application flow shared by both routes.
@@ -127,7 +132,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const market = (params.get('market') || '').slice(0, 80);
-    const ref = (params.get('referral') || '').slice(0, 80);
+    const ref = referralFromSearch(window.location.search);
     const vertical = (params.get('vertical') || '').toLowerCase();
     if (market) setLocation(market);
     if (ref) setReferral(ref);
@@ -300,6 +305,7 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
           source_code: source.source_code,
           referrer_user_id: source.referrer_user_id,
           partner_id: source.partner_id,
+          pillar_token: pillarTokenFromSearch(window.location.search),
           website: honeypot,
           client_key: keyRef.current || null,
         },
@@ -310,7 +316,8 @@ export default function ApplyFlow({ kind }: { kind: 'rookie' | 'vet' }) {
       }
       void trackPublicMeta('Lead');
 
-      // The visit is finished, so the next person on this device starts clean.
+      // Keep only the scheduling prefill in this browser tab. The draft key is cleared.
+      saveApplicationSuccessContact({ fullName: fullName.trim(), email: email.trim().toLowerCase() });
       try {
         localStorage.removeItem(KEY_STORAGE);
         localStorage.removeItem('trnty_apply_contact');

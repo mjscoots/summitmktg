@@ -15,6 +15,7 @@ import RootOverlays from "@/components/layout/RootOverlays";
 import { PublicHeader } from "@/components/recruiting/PublicHeader";
 import RootRoute from "@/components/RootRoute";
 import { InstallAppStep } from '@/components/shared/InstallAppStep';
+import { applicationReferralPath } from '@/lib/applicationHandoff';
 
 /** Adds the orange accent on every path except the cover ("/"). */
 function ThemeOrangeScope() {
@@ -166,14 +167,17 @@ function ApplyDoorRedirect() {
   return <Navigate to={`/apply/rookie${search}`} replace />;
 }
 
-/** #1240 personal link stub: /r/:code goes to the rookie form with ?ref= (existing ref handling). Unknown codes still open the form. */
+/** Personal and pillar links keep their options and carry the referring rep into the application. */
 function RefLinkRedirect() {
   const { code } = useParams();
   const { search } = useLocation();
-  const params = new URLSearchParams(search);
-  if (code) params.set('ref', code);
-  const q = params.toString();
-  return <Navigate to={`/apply/rookie${q ? `?${q}` : ''}`} replace />;
+  return <Navigate to={applicationReferralPath(search, { code })} replace />;
+}
+
+function PillarLinkRedirect() {
+  const { token } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={applicationReferralPath(search, { pillarToken: token })} replace />;
 }
 
 function VideoDeepLinkRedirect() {
@@ -265,8 +269,8 @@ function LazyFallback() {
              <Route path="/industries/:slug" element={<PestOnlyIndustryRoute />} />
              <Route path="/join" element={<JoinRedirect />} />
              <Route path="/invite/:token" element={<InvitePage />} />
-             {/* Pillar recruiting links are retired; the page file remains. */}
-             <Route path="/p/:token" element={<Navigate to="/" replace />} />
+             {/* Pillar recruit links open the application with their leader attribution intact. */}
+             <Route path="/p/:token" element={<PillarLinkRedirect />} />
              <Route path="/apply" element={<ApplyDoorRedirect />} />
 
              <Route path="/apply/rookie" element={<RookieApplication />} />

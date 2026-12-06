@@ -1,3 +1,25 @@
+## December 6 public referral credit and scheduling
+
+### Referral handoff
+The home referral box looks up the entered value with `pillar_link_lookup` and links a match to `/p/:token`. That token belongs to `pillar_links`; it is not a personal code from `recruiting_ref_codes`.
+
+`/p/:token` now redirects to `/apply/rookie` with `pillar` and `referral` set to the token. Existing query options, including `vertical` and `market`, are preserved. The rookie form reads either `referral` or `ref`, and sends `pillar_token` with the finished application.
+
+The `submit-application` function uses the existing service-role-only `pillar_link_resolve` function. For a valid, unexpired pillar token it saves the resolved `leader_id` as `applications.referrer_user_id`, sets `source_type` to `rep_referral`, stores the token as `source_code`, and uses the resolved pillar name for `referral_source`. The linked captured lead receives the same attribution when the finished application is linked. An invalid or expired token cannot claim a referrer.
+
+`/r/:code` now supplies both `ref` and `referral` while preserving the rest of the query. The existing source resolver turns a valid personal code into the referring user's ID, and the form also retains the code in its referral text.
+
+### Scheduling after submit
+After a successful save, the form keeps only the submitted name and email in tab-scoped browser storage under `trnty_apply_success_contact`. The existing local draft key and contact draft are still cleared.
+
+`/apply/success` keeps all existing text and actions and adds a `Pick a time now` section with an inline Calendly frame for `https://calendly.com/mathewjoyce/interviews`. Calendly receives its standard `name` and `email` prefill parameters when saved contact data exists. Missing or unavailable storage produces the same embed without prefill parameters. The frame is full width, lazy loaded, and uses a phone-friendly height with vertical page padding.
+
+### Verification and limits
+- `bun test src/lib/__tests__/applicationHandoff.test.ts`: 5 tests passed, 18 assertions, covering pillar tokens, preserved vertical and market options, both personal-code keys, Calendly prefill, and missing prefill.
+- `oj typecheck -b --noEmit`: clean.
+- No app page was opened, no test application was submitted, and no live data rows were created.
+- The app was not published and the changed submission function was not deployed.
+
 ## Pass 195 - burst to writing handoff
 
 ### Diagnosis and repair
