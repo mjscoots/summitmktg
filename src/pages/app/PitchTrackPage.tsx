@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, Lock, Video } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { pitchStepUnlocked, stepRequiresPass, usePitchTrack, type PitchStep } from '@/hooks/usePitchTrack';
-import { buildPitchChapters, chapterComplete, chapterLocked, chapterPartCount, currentChapterIndex } from '@/lib/pitchChapters';
+import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
+import { ChapterVideoCheck } from '@/components/training/ChapterVideoCheck';
+import { buildPitchChapters, chapterCheckPassed, chapterComplete, chapterLocked, chapterLockedLine, chapterPartCount, currentChapterIndex } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
 
 export default function PitchTrackPage() {
   const { steps, progress, bypass, isLoading, loadError } = usePitchTrack();
   const isPassed = (step: PitchStep) => progress.get(step.id)?.passed === true;
   const chapters = buildPitchChapters(steps);
-  const current = currentChapterIndex(chapters, stepRequiresPass, isPassed);
+  const { latestByChapter, refresh: refreshChecks } = usePitchChapterChecks();
+  const current = currentChapterIndex(chapters, stepRequiresPass, isPassed, latestByChapter);
   // undefined means "nothing tapped yet", so the current chapter is open.
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
   const openIndex = picked === undefined ? current : picked;
@@ -32,8 +35,9 @@ export default function PitchTrackPage() {
             ) : (
               <div className="space-y-4">
                 {chapters.map((chapter, index) => {
-                  const locked = chapterLocked(chapters, index, stepRequiresPass, isPassed);
-                  const done = chapterComplete(chapter, stepRequiresPass, isPassed);
+                  const locked = chapterLocked(chapters, index, stepRequiresPass, isPassed, latestByChapter);
+                  const partsDone = chapterComplete(chapter, stepRequiresPass, isPassed);
+                  const done = partsDone && chapterCheckPassed(latestByChapter, chapter.number);
                   const count = chapterPartCount(chapter, stepRequiresPass, isPassed);
                   const percent = count.total > 0 ? Math.round((count.done / count.total) * 100) : 0;
                   const canOpen = !locked || bypass;
@@ -49,7 +53,7 @@ export default function PitchTrackPage() {
                           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{count.done} of {count.total} parts</span>
                         </span>
                         {locked ? (
-                          <span className="mt-1.5 block truncate text-xs text-muted-foreground">Complete {chapters[index - 1]?.title} to unlock</span>
+                          <span className="mt-1.5 block truncate text-xs text-muted-foreground">{chapterLockedLine(chapters, index, stepRequiresPass, isPassed)}</span>
                         ) : (
                           <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-secondary">
                             <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
@@ -91,13 +95,17 @@ export default function PitchTrackPage() {
                               </li>
                             );
                           })}
-                          <li className="flex min-h-[52px] items-center gap-3 px-4 py-2">
-                            <span className="flex w-12 shrink-0 text-muted-foreground"><Video className="h-4 w-4" /></span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-sm text-foreground">Chapter video check</span>
-                              <span className="block text-xs text-muted-foreground">Coming soon. Each part is graded on video for now.</span>
-                            </span>
-                          </li>
+                          <ChapterVideoCheck
+                            chapter={chapter.number}
+                            isLastChapter={index === chapters.length - 1}
+                            ready={partsDone || bypass}
+                            latest={latestByChapter.get(chapter.number)}
+                            onGraded={async () => {
+                              // Keep this chapter open so the result stays on screen after the locks update.
+                              setPicked(index);
+                              await refreshChecks();
+                            }}
+                          />
                         </ul>
                       )}
                     </section>

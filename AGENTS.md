@@ -24,3 +24,4 @@ Referral team assignment runs only after a successful explicit approval, only fo
 Completed mastery review uses the existing recorder with a review flag that returns before uploads and writes; completed training remains reachable without unlocking unfinished lessons.
 AppLayout sets the sidebar width variables for both expanded and collapsed states, and AppSidebar never overrides the panel width; the fixed panel and its flow spacer must stay aligned.
 Phone bar is PHONE_BAR for every role (five tabs); moreTopRows owns Events, Ask and Manage. Pitch chapters are pure grouping in pitchChapters over existing steps. Owner-hidden UI stays in code behind a false constant, never deleted.
+Chapter video checks are written only by the grade-pitch-chapter function with the service role and the pass mark lives in one constant per side; clients get read-only access so a rep cannot record their own passing score.

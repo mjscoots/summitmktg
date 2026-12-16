@@ -6,7 +6,8 @@ import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { Button } from '@/components/ui/button';
 import { stepRequiresPass, usePitchTrack, type PitchStep } from '@/hooks/usePitchTrack';
-import { PITCH_CHAPTER_COUNT, buildPitchChapters, currentChapterIndex } from '@/lib/pitchChapters';
+import { PITCH_CHAPTER_COUNT, buildPitchChapters, chapterCheckPassed, currentChapterIndex } from '@/lib/pitchChapters';
+import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
 import { useNextManualChapter } from '@/hooks/useNextManualChapter';
 import { cn } from '@/lib/utils';
 
@@ -49,11 +50,15 @@ export default function TrainingPage() {
   const nextManualChapter = useNextManualChapter();
   // The locked look follows the person's own pitch progress, leaders included.
   const locked = !complete;
+  const { latestByChapter } = usePitchChapterChecks();
   const currentChapter = currentChapterIndex(
     buildPitchChapters(steps),
     stepRequiresPass,
     (step: PitchStep) => progress.get(step.id)?.passed === true,
+    latestByChapter,
   ) + 1;
+  // The card reads Complete only once the last chapter's video check is passed too.
+  const pitchChaptersDone = complete && chapterCheckPassed(latestByChapter, PITCH_CHAPTER_COUNT);
   const continueRoute = !complete && nextStep
     ? `/app/training/pitch/${nextStep.step_key}`
     : complete
@@ -81,7 +86,7 @@ export default function TrainingPage() {
             <div className="space-y-4">
               <LearnCard
                 title="Learn Your Pitch"
-                description={complete ? 'Complete' : `Chapter ${currentChapter} of ${PITCH_CHAPTER_COUNT}`}
+                description={pitchChaptersDone ? 'Complete' : `Chapter ${currentChapter} of ${PITCH_CHAPTER_COUNT}`}
                 to="/app/training/pitch"
                 icon="pitch"
               />

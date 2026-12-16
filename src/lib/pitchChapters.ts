@@ -1,6 +1,7 @@
 /**
  * Learn Your Pitch as seven chapters. The chapters only group the existing
- * pitch steps by step_key; they add no content and no new progress rules.
+ * pitch steps by step_key and add no content. The next chapter opens once every
+ * graded part is passed and the latest chapter video check reaches the pass mark.
  */
 export interface ChapterStep {
   id: string;
@@ -48,23 +49,61 @@ export function chapterComplete<S extends ChapterStep>(
   return chapter.steps.every((step) => !requiresPass(step) || isPassed(step));
 }
 
-/** Chapter N+1 stays locked until every chapter before it is complete. */
+/** The owner's pass mark for the end-of-chapter video check. */
+export const CHAPTER_PASS_SCORE = 75;
+
+/** Latest chapter video check per chapter number. Only the newest attempt counts. */
+export type LatestChapterChecks = ReadonlyMap<number, { score: number }>;
+
+/** True when the latest video check for that chapter is at or above the pass mark. */
+export function chapterCheckPassed(latestChecks: LatestChapterChecks, chapterNumber: number): boolean {
+  const latest = latestChecks.get(chapterNumber);
+  return latest !== undefined && latest.score >= CHAPTER_PASS_SCORE;
+}
+
+/** A chapter is finished when every graded part is passed and its latest video check passed. */
+function chapterFinished<S extends ChapterStep>(
+  chapter: PitchChapter<S>,
+  requiresPass: (step: S) => boolean,
+  isPassed: (step: S) => boolean,
+  latestChecks: LatestChapterChecks,
+): boolean {
+  return chapterComplete(chapter, requiresPass, isPassed) && chapterCheckPassed(latestChecks, chapter.number);
+}
+
+/** Chapter N+1 stays locked until every chapter before it is complete and its latest video check passed. */
 export function chapterLocked<S extends ChapterStep>(
   chapters: PitchChapter<S>[],
   index: number,
   requiresPass: (step: S) => boolean,
   isPassed: (step: S) => boolean,
+  latestChecks: LatestChapterChecks,
 ): boolean {
-  return chapters.slice(0, index).some((chapter) => !chapterComplete(chapter, requiresPass, isPassed));
+  return chapters.slice(0, index).some((chapter) => !chapterFinished(chapter, requiresPass, isPassed, latestChecks));
 }
 
-/** Index of the chapter the person is working on: the first one not complete, else the last. */
+/** The line under a locked chapter: what the chapter before it still needs. */
+export function chapterLockedLine<S extends ChapterStep>(
+  chapters: PitchChapter<S>[],
+  index: number,
+  requiresPass: (step: S) => boolean,
+  isPassed: (step: S) => boolean,
+): string {
+  const previous = chapters[index - 1];
+  if (!previous) return '';
+  return chapterComplete(previous, requiresPass, isPassed)
+    ? `Pass the Chapter ${previous.number} video check to unlock`
+    : `Complete ${previous.title} to unlock`;
+}
+
+/** Index of the chapter the person is working on: the first one not finished, else the last. */
 export function currentChapterIndex<S extends ChapterStep>(
   chapters: PitchChapter<S>[],
   requiresPass: (step: S) => boolean,
   isPassed: (step: S) => boolean,
+  latestChecks: LatestChapterChecks,
 ): number {
-  const index = chapters.findIndex((chapter) => !chapterComplete(chapter, requiresPass, isPassed));
+  const index = chapters.findIndex((chapter) => !chapterFinished(chapter, requiresPass, isPassed, latestChecks));
   return index === -1 ? Math.max(0, chapters.length - 1) : index;
 }
 

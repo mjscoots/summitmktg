@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 16 chapter video check
+- [x] One new table for chapter video check results, readable only, written only by the grader
+- [x] Chapter video grader that sends the real video to the AI service with a 75 pass mark
+- [x] Recorder row at the end of each chapter and the 75 rule for unlocking the next chapter
+- [ ] One live grading test, waiting on the owner's request
+
 ## December 16 owner review: cut and clean
 - [x] Calm Home to the welcome card, announcements, continue learning and to do list
 - [x] Five identical phone tabs for every role; Events, Ask and Manage open from More
