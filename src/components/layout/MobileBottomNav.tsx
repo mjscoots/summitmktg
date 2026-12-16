@@ -99,12 +99,12 @@ export function MobileBottomNav() {
               }}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'press relative z-[1] flex min-h-[48px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded py-1.5 transition-colors',
+                'press relative z-[1] flex min-h-[48px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded px-0 py-1.5 transition-colors',
                 active ? 'text-manage' : 'text-muted-foreground'
               )}
             >
               <item.icon className={cn('h-[22px] w-[22px]', popped === i && 'nav-icon-pop')} strokeWidth={active ? 2 : 1.75} />
-              <span className="max-w-full truncate text-[11px] font-medium leading-none">{item.label}</span>
+              <span className="whitespace-nowrap text-[10px] font-medium leading-none tracking-tight">{item.label}</span>
 
               {item.path === '/app/chat' && unreadCount > 0 && (
                 <span className="unread-pulse absolute right-[18%] top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
