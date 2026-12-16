@@ -32,7 +32,7 @@ export function AwaitingIndustryGate({ children }: { children: ReactNode }) {
       <div className="mx-auto w-full max-w-2xl text-center">
         <h1 className="text-xl font-bold text-foreground">You are in, waiting on your industry</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Your account is set up. The owner places you in Pest, Fiber or Life, and the rest of the
+          Your account is set up. The owner places you on the Pest team, and the rest of the
           app opens as soon as that is done.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">

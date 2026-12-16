@@ -59,7 +59,7 @@ export function CompletionCelebration({ percentage }: CompletionCelebrationProps
             <Sparkles className="w-5 h-5 text-primary" />
           </div>
           <p className="text-muted-foreground text-sm max-w-xs">
-            You've completed The Academy. Your dedication sets you apart.
+            You finished every lesson in Learn.
           </p>
           <Button
             onClick={() => setShowModal(false)}

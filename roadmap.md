@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 16 frontend polish round 2
+- [x] Update the requested waiting, Learn and driver copy and hide placeholder reward lines
+- [x] Keep industry and Fiber actions in code without rendering them
+- [x] Align desktop sidebar panel and main-column spacing in both sidebar states
+- [x] Review only the code and protected files, without app interaction, tests or data changes
+
 ## December 16 frontend polish
 - [x] Update requested public and training copy, accessible fields and recruiting defaults
 - [x] Add checklist Back controls, Ask phone tabs and seven-tab phone sizing

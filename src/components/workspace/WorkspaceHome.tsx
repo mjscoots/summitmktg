@@ -91,9 +91,9 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
           <p className="text-sm text-muted-foreground">
             Your application status: {workspace.membership_status || 'not applied'}.
           </p>
-          <Button variant="outline" size="sm" onClick={() => navigate('/app/industries')}>
+          {false && <Button variant="outline" size="sm" onClick={() => navigate('/app/industries')}>
             View industries
-          </Button>
+          </Button>}
         </Card>
       </div>
     );

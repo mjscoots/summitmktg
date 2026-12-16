@@ -22,3 +22,4 @@ My tree uses existing edge RPCs and permitted profile/training reads, never fabr
 Training video managers edit their own rows without changing authorship; admin/owner removal archives the row and never deletes a video or its storage object.
 Referral team assignment runs only after a successful explicit approval, only for an unassigned profile, and RPC failures do not undo approval.
 Completed mastery review uses the existing recorder with a review flag that returns before uploads and writes; completed training remains reachable without unlocking unfinished lessons.
+AppLayout sets the sidebar width variables for both expanded and collapsed states, and AppSidebar never overrides the panel width; the fixed panel and its flow spacer must stay aligned.

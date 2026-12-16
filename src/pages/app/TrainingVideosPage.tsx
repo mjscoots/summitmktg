@@ -167,7 +167,7 @@ export default function TrainingVideosPage() {
         {/* Header */}
         <PageHeader
           title="Videos"
-          context="Training library - watch, learn, level up"
+          context="Training library"
           className="mb-6"
           action={
             <div className="text-right">

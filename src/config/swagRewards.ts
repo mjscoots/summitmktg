@@ -1,6 +1,6 @@
 export interface SwagReward {
   reward: string;
-  placeholder: true;
+  placeholder: boolean;
 }
 
 // Placeholders. Mathew sets the real swag here. No items, prices or point costs are real yet.

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
@@ -63,7 +63,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
     <AppBackContext.Provider value={true}>
     <ThemeProvider initialRole={isManager ? 'manager' : 'rookie'}>
         <WorkspaceThemeProvider>
-        <SidebarProvider defaultOpen={true}>
+        <SidebarProvider defaultOpen={true} style={{ '--sidebar-width': '13rem', '--sidebar-width-icon': '3.5rem' } as CSSProperties}>
           <ImpersonationBanner />
           <ViewAsBanner />
           <div className={cn("min-h-screen flex w-full bg-background", fullHeight && "h-[100dvh] max-h-[100dvh]")}> 

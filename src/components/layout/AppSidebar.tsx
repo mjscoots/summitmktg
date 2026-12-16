@@ -167,10 +167,7 @@ export function AppSidebar() {
   return (
     <Sidebar
       data-tour="sidebar"
-      className={cn(
-        'border-r transition-all duration-300',
-        collapsed ? 'w-[56px]' : 'w-52'
-      )}
+      className="border-r"
       style={{ background: 'hsl(var(--sidebar-background))', borderColor: 'hsl(var(--border))' }}
       collapsible="icon"
     >

@@ -147,7 +147,7 @@ export function MyCarTodayCard() {
           .maybeSingle();
         if (p?.full_name) driver = getDisplayName(p.full_name);
       }
-      if (!cancelled) setCar({ car_name: g.car_name, driver: driver || 'TBD' });
+      if (!cancelled) setCar({ car_name: g.car_name, driver: driver || 'Driver not set' });
     })();
     return () => {
       cancelled = true;

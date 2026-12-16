@@ -22,7 +22,7 @@ const TRAINING_ACHIEVEMENTS = [
   {
     key: 'summit',
     name: 'Trinity',
-    description: "You've completed The Academy. Your dedication sets you apart.",
+    description: "You finished every lesson in Learn.",
     icon: Mountain,
   },
 ] satisfies { key: string; name: string; description: string; icon: LucideIcon }[];
@@ -67,7 +67,7 @@ function earnedLabel(value: string): string {
 function AchievementCard({ achievement }: { achievement: Achievement }) {
   const Icon = achievement.icon;
   const earned = achievement.earnedAt !== null;
-  const reward = SWAG_REWARDS[achievement.key]?.reward ?? 'Coming soon';
+  const reward = SWAG_REWARDS[achievement.key];
 
   return (
     <article className={cn(
@@ -91,7 +91,9 @@ function AchievementCard({ achievement }: { achievement: Achievement }) {
       </div>
       <h2 className="mt-4 text-base font-semibold text-foreground">{achievement.name}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{achievement.description}</p>
-      <p className="mt-4 text-xs font-medium text-foreground">Reward: {reward}</p>
+      {reward && !reward.placeholder && reward.reward !== 'Coming soon' && (
+        <p className="mt-4 text-xs font-medium text-foreground">Reward: {reward.reward}</p>
+      )}
     </article>
   );
 }

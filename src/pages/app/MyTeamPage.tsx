@@ -348,9 +348,9 @@ export default function MyTeamPage() {
             context="Your region, by installs this week."
             action={isManagerRole ? (
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" className="rounded-xl" onClick={() => navigate('/app/stacks')}>
+                {false && <Button variant="outline" size="sm" className="rounded-xl" onClick={() => navigate('/app/stacks')}>
                   Stacks
-                </Button>
+                </Button>}
                 <InviteDialog managerLocked={!isAdmin} />
               </div>
             ) : undefined}
@@ -383,13 +383,13 @@ export default function MyTeamPage() {
               <div className="flex items-center gap-2">
                 {/* Pass 89 - the bulk roll is owner and admin only. A manager's
                     path is telling reps to request Fiber access. */}
-                {isAdmin && activeVertical === 'Pest' && (
+                {false && isAdmin && activeVertical === 'Pest' && (
                   <Button variant="outline" size="sm" className="rounded-xl" onClick={() => setRollOpen(true)}>
                     Roll into Fiber
                   </Button>
                 )}
 
-                {isManagerRole && (
+                {false && isManagerRole && (
                   <Button variant="outline" size="sm" className="rounded-xl" onClick={() => navigate('/app/stacks')}>
                     Stacks
                   </Button>

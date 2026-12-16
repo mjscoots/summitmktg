@@ -73,8 +73,8 @@ export function RepAccountProgress() {
         <p className="mt-1 text-sm text-muted-foreground">Applications, goals, and the resources you are building.</p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-md border border-border bg-card p-4">
+      <div className="grid gap-3 md:grid-cols-2">
+        {false && <div className="rounded-md border border-border bg-card p-4">
           <BriefcaseBusiness className="h-5 w-5 text-primary" aria-hidden="true" />
           <p className="mt-4 text-sm font-semibold text-foreground">Industry applications</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{applications.length}</p>
@@ -93,7 +93,7 @@ export function RepAccountProgress() {
           <Button asChild variant="link" className="mt-3 h-auto px-0">
             <Link to="/app/industries">View industries <ArrowRight className="h-4 w-4" /></Link>
           </Button>
-        </div>
+        </div>}
 
         <div className="rounded-md border border-border bg-card p-4">
           <Target className="h-5 w-5 text-primary" aria-hidden="true" />
