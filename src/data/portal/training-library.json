@@ -126,13 +126,13 @@
   "managerOnly": true
  },
  {
-  "title": "Manager videos",
+  "title": "Training videos (rookie)",
   "type": "video",
-  "audience": "manager",
+  "audience": "rep",
   "group": "TRNTY app",
-  "href": "/app/training/manager-videos",
+  "href": "/app/training/videos",
   "linkKind": "app",
-  "managerOnly": true
+  "managerOnly": false
  },
  {
   "title": "Weekly 1:1 Checklist (Google Form)",

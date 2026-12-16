@@ -14,6 +14,7 @@ const MANAGER: Item[] = [
   { to: '/app/training/management-basics', label: 'Recruiting Resources' },
   // Dec 16: hidden, these videos live in the main Videos library.
   // { to: '/app/training/manager-videos', label: 'Manager videos' },
+  { to: '/app/training/videos', label: 'Training videos', sub: 'Rookie training videos' },
 ];
 
 function Section({ title, items }: { title: string; items: Item[] }) {

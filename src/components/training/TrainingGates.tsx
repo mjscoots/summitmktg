@@ -20,7 +20,7 @@ function LockedVideos() {
     <AppLayout>
       <div className="mx-auto max-w-2xl px-4 py-10 text-center">
         <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
-        <PageHeader title="Videos locked" context="Unlocks when you pass Learn Your Pitch" className="mb-6 text-left" />
+        <PageHeader title="Videos locked" context="Complete Learn Your Pitch to unlock" className="mb-6 text-left" />
         <Button asChild className="min-h-11"><Link to="/app/training/pitch">Go to Learn Your Pitch</Link></Button>
       </div>
     </AppLayout>
