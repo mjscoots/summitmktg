@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { PageBackButton } from '@/components/shared/PageBackButton';
 
 function CountdownTimer({ deadlineAt }: { deadlineAt: Date }) {
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0, isOverdue: false });
@@ -145,6 +146,7 @@ export default function BootcampLock() {
 
   return (
     <div className="min-h-screen bg-black relative flex items-center justify-center px-4">
+      <PageBackButton to="/app" className="absolute left-4 top-4 z-20 mb-0" />
       <div className="absolute inset-0 bg-white/[0.02]" />
 
       <div className="relative z-10 w-full max-w-lg text-center">

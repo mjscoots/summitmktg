@@ -42,7 +42,7 @@ const LANES = [
 ];
 
 const STEPS = [
-  { title: "Request a seat", body: "Start on the rookie form, or the veteran form if you have sold before. You can pick a lane or say you are not sure yet." },
+  { title: "Request a seat", body: "Start on the rookie form, or the veteran form if you have sold before." },
   { title: "Call", body: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? DM SUMMIT on @trntyhq." },
   { title: "Paperwork", body: "If you move forward, you will complete paperwork with the team before you start." },
   { title: "Training", body: "Training and support start from day one." },
@@ -59,7 +59,6 @@ const WHO = [
 const FAQ: { q: string; a: React.ReactNode }[] = [
   { q: "What is the work?", a: "Summit Trinity trains and fields sales reps. Reps work an assigned area and sell to residents. The main season is pest control and runs through August." },
   { q: "Do I need experience?", a: "No experience is required on the rookie path. Sold before? Request a veteran seat." },
-  { q: "Do I have to know which lane I want?", a: "No. Request a seat and say you are not sure yet. We will help you decide." },
   { q: "When can I start?", a: "Starts run May through June, and late-May college starts are welcome. The main pest season runs through August." },
   { q: "What happens after I request a seat?", a: "Someone from the team will reach out and see if you are a good fit. Want to talk sooner? DM SUMMIT on @trntyhq." },
   {
@@ -103,12 +102,12 @@ const StartLanding = () => {
       {/* 2. Summer */}
       <SummerSection />
 
-      {/* 3. Pick your lane */}
+      {/* 3. The season */}
       <section className="px-6 py-16">
         <div className="mx-auto max-w-5xl">
-          <h2 className="mb-4 text-3xl font-black text-foreground">Pick your lane</h2>
+          <h2 className="mb-4 text-3xl font-black text-foreground">The season</h2>
           <p className="mb-8 max-w-3xl text-muted-foreground">
-            Pest control is the main season. Request a seat, or tell us you are not sure yet.
+            Pest control is the main season. Request a seat and we will train you.
           </p>
           <div className="grid gap-4 md:grid-cols-1 md:max-w-md">
             {LANES.map((l) => (

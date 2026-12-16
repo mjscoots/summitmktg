@@ -186,7 +186,7 @@ const Recruiting = () => {
                 </li>
                 <li className="flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  Proven scripts & systems
+                  Scripts and training from day one
                 </li>
               </ul>
               

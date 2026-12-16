@@ -139,6 +139,7 @@ export default function TicketPage() {
               <input
                 className={field}
                 placeholder="First name"
+                aria-label="First name"
                 autoComplete="given-name"
                 value={form.first_name}
                 onChange={(e) => setForm({ ...form, first_name: e.target.value })}
@@ -146,6 +147,7 @@ export default function TicketPage() {
               <input
                 className={field}
                 placeholder="Phone"
+                aria-label="Phone"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -155,12 +157,14 @@ export default function TicketPage() {
               <input
                 className={field}
                 placeholder="City"
+                aria-label="City"
                 autoComplete="address-level2"
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
               />
               <select
                 className={field + ' appearance-none'}
+                aria-label="What's got you curious?"
                 value={form.interest_reason}
                 onChange={(e) => setForm({ ...form, interest_reason: e.target.value })}
                 style={{ color: form.interest_reason ? '#fff' : 'rgba(255,255,255,0.3)' }}

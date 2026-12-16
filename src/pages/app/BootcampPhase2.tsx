@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { CheckCircle2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { BootcampVideoUpload } from '@/components/bootcamp/BootcampVideoUpload';
+import { PageBackButton } from '@/components/shared/PageBackButton';
 
 const QUESTIONS = [
   'Your name',
@@ -53,6 +54,7 @@ export default function BootcampPhase2() {
   return (
     <div className="min-h-screen bg-black px-4 py-12">
       <div className="w-full max-w-lg mx-auto">
+        <PageBackButton to="/summer-checklist" />
         <Breadcrumbs items={[
           { label: 'Summer Checklist', to: '/summer-checklist/momentum' },
           { label: 'Phase 2' },

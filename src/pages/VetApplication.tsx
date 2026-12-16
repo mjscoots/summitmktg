@@ -1,13 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Target } from "lucide-react";
-import { VideoPlayer } from "@/components/VideoPlayer";
+import { ArrowLeft, Play, Target } from "lucide-react";
 import ApplyFlow from "@/components/apply/ApplyFlow";
 import LeadFormSlot from "@/components/recruiting/LeadFormSlot";
 import { setPageMeta } from "@/lib/pageMeta";
 
 const VetApplication = () => {
   const navigate = useNavigate();
+  const [playFounderVideo, setPlayFounderVideo] = useState(false);
 
   useEffect(() => {
     setPageMeta({
@@ -79,7 +79,36 @@ const VetApplication = () => {
             <h2 className="text-2xl font-extrabold tracking-tight text-foreground">From the founders</h2>
           </div>
           <div className="card-elevated p-6 md:p-8">
-            <VideoPlayer src="https://youtu.be/TTQe2NKXHYQ" title="Hear From One Of Our Founders" />
+            <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
+              {playFounderVideo ? (
+                <iframe
+                  src="https://www.youtube-nocookie.com/embed/TTQe2NKXHYQ?autoplay=1"
+                  title="Hear From One Of Our Founders"
+                  className="absolute inset-0 h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPlayFounderVideo(true)}
+                  className="group absolute inset-0 flex h-full w-full items-center justify-center"
+                  aria-label="Play Hear From One Of Our Founders"
+                >
+                  <img
+                    src="https://i.ytimg.com/vi/TTQe2NKXHYQ/hqdefault.jpg"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <span className="absolute inset-0 bg-background/30 transition-colors group-hover:bg-background/20" />
+                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-background/90 text-foreground shadow-lg transition-transform group-hover:scale-105">
+                    <Play className="ml-1 h-7 w-7 fill-current" />
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </main>

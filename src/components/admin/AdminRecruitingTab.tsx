@@ -103,7 +103,7 @@ export default function AdminRecruitingTab({ reps }: { reps: RepOption[] }) {
     setRefCodes((codesRes.data as RefCode[]) || []);
     setFunnel(funnelRes.data || null);
     setCodeBoard((boardRes.data as any[]) || []);
-    setCalendly(settingsRes.data?.value || 'https://calendly.com/REPLACE-ME');
+    setCalendly(settingsRes.data?.value || '');
     const proofMap: Record<string, string> = {};
     ((proofRes.data as { key: string; value: string }[]) || []).forEach((row) => {
       proofMap[row.key.replace('recruiting_proof_', '')] = row.value || '';

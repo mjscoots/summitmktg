@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 16 frontend polish
+- [x] Update requested public and training copy, accessible fields and recruiting defaults
+- [x] Add checklist Back controls, Ask phone tabs and seven-tab phone sizing
+- [x] Remove the duplicate desktop wordmark and defer the veteran video until playback
+- [x] Review code and protected files only, with no app interaction, tests or data changes
+
 ## Public referral credit and scheduling
 - [x] Preserve pillar and personal referral attribution through the rookie application save
 - [x] Add a mobile-friendly Calendly embed with browser-only name and email prefill

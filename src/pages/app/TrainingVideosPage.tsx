@@ -23,7 +23,7 @@ const CATEGORY_GROUPS = [
   {
     key: 'patps',
     title: 'PATPs',
-    description: 'Proven scripts & pitch frameworks',
+    description: 'Scripts and pitch walkthroughs',
     icon: Target,
     categories: ['Introduction', 'Switchover', 'Fresh Account'],
   },

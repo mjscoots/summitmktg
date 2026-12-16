@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle2, ChevronRight, Zap, Target, Heart, Flame, Clock, Trophy, Rocket } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PageBackButton } from '@/components/shared/PageBackButton';
 
 // Steps 1-7: grouped momentum questions (client-side only, no DB)
 const MOMENTUM_STEPS = [
@@ -169,6 +170,7 @@ export default function BootcampMomentum() {
   return (
     <div className="min-h-screen bg-black flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg">
+        <PageBackButton to="/summer-checklist" />
         {/* Progress bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">

@@ -215,7 +215,7 @@ export function PitchPracticeRecorder({
 
   return (
     <section className="rounded-[var(--radius)] border border-border bg-card p-5" aria-label="Pitch practice">
-      <h2 className="text-lg font-semibold text-foreground">Practice this step</h2>
+      <h2 className="text-lg font-semibold text-foreground">Record your attempt</h2>
       <p className="mt-1 text-sm text-muted-foreground">Record up to 3 minutes, then submit it for AI grading.</p>
 
       {status !== 'recording' && (

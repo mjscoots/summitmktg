@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
+import { PageBackButton } from '@/components/shared/PageBackButton';
 
 const AGREEMENT_TEXT = `COMMITMENT AGREEMENT
 
@@ -168,6 +169,7 @@ export default function BootcampPhase3() {
   return (
     <div className="min-h-screen bg-black px-4 py-12">
       <div className="w-full max-w-2xl mx-auto">
+        <PageBackButton to="/summer-checklist" />
         <Breadcrumbs items={[
           { label: 'Summer Checklist', to: '/summer-checklist/momentum' },
           { label: 'Phase 3' },

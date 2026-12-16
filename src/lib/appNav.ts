@@ -48,7 +48,7 @@ function allowed(dest: NavDest, tier: Tier): boolean {
 }
 
 /**
- * The one phone bar for every workspace: the five places the day runs
+ * The one phone bar for every workspace: the main places the day runs
  * through, plus More for everything else.
  */
 export const PHONE_BAR: NavDest[] = [
@@ -57,6 +57,7 @@ export const PHONE_BAR: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   // My money is hidden for now (Dec 4 2026); it comes back later for projections.
   { key: 'training', label: 'Learn', path: '/app/training', icon: GraduationCap },
+  { key: 'ask', label: 'Ask', path: '/app/ask', icon: Sparkles },
   { key: 'more', label: 'More', path: '/app/more', icon: MoreHorizontal },
 ];
 
@@ -70,10 +71,11 @@ export function phoneBar(_vertical?: string | null, role?: string | null, experi
   return [
     PHONE_BAR[0],
     PHONE_BAR[3],
+    PHONE_BAR[4],
     PHONE_BAR[1],
     PHONE_BAR[2],
     { key: 'manage', label: 'Manage', path: '/app/manage', icon: Wrench },
-    PHONE_BAR[4],
+    PHONE_BAR[5],
   ];
 }
 
