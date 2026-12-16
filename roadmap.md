@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 16 owner review: cut and clean
+- [x] Calm Home to the welcome card, announcements, continue learning and to do list
+- [x] Five identical phone tabs for every role; Events, Ask and Manage open from More
+- [x] Learn locked look for everyone, Learn Your Pitch as seven chapters, video-only recording
+- [x] Plain chat list and room header, Manage shows only The Blueprint, phone header chips hidden
+- [x] Code review, type check and chapter rule test only; no app interaction or data changes
+
 ## December 16 frontend polish round 2
 - [x] Update the requested waiting, Learn and driver copy and hide placeholder reward lines
 - [x] Keep industry and Fiber actions in code without rendering them

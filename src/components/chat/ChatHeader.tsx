@@ -1,4 +1,5 @@
-import { Pin, ChevronLeft } from 'lucide-react';
+import { Pin, ChevronLeft, MoreVertical } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -59,18 +60,28 @@ export function ChatHeader({ channelName, subtitle, pinnedCount, onPinnedClick, 
         </span>
       </button>
 
-      <div className="flex items-center gap-1">
-        {pinnedCount > 0 && (
-          <button
-            onClick={onPinnedClick}
-            className="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] text-primary/60 hover:bg-primary/10 transition-colors"
-          >
-            <Pin className="w-3 h-3" />
-            {pinnedCount}
-          </button>
-        )}
-        {rightSlot}
-      </div>
+      {/* Everything beyond back, avatar and name sits in one overflow menu. */}
+      {(pinnedCount > 0 || rightSlot) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              aria-label="More"
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
+            >
+              <MoreVertical className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {pinnedCount > 0 && (
+              <DropdownMenuItem onSelect={() => onPinnedClick?.()} className="min-h-11 gap-2">
+                <Pin className="h-4 w-4" />
+                Pinned messages ({pinnedCount})
+              </DropdownMenuItem>
+            )}
+            {rightSlot && <div className="px-1 py-1">{rightSlot}</div>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
     </div>
   );

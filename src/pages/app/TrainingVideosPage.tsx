@@ -39,14 +39,14 @@ const CATEGORY_GROUPS = [
     title: 'Objections & Closing',
     description: 'Handle objections and close the deal',
     icon: Flame,
-    categories: ['Objections', 'Closing', 'Advanced Training', 'Mental Mastery'],
+    categories: ['Objections', 'Closing', 'Mental Mastery'],
   },
   {
     key: 'bonus',
-    title: 'Bonus & Zoom',
-    description: 'Extra resources & recorded sessions',
+    title: 'More training',
+    description: 'Advanced and recorded sessions',
     icon: Star,
-    categories: ['Manager Training', 'Zoom Trainings'],
+    categories: ['Advanced Training', 'Manager Training', 'Zoom Trainings'],
   },
 ];
 

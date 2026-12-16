@@ -426,9 +426,8 @@ function LazyFallback() {
                  </ProtectedRoute>
                } />
                <Route path="/app/training/manager-videos" element={
-                 <ProtectedRoute skipAppGates>
-                    <BlueprintGate><ManagerTrainingVideosPage /></BlueprintGate>
-                  </ProtectedRoute>
+                 /* Dec 16: one video library. ManagerTrainingVideosPage is kept but no longer routed. */
+                 <ProtectedRoute skipAppGates><Navigate to="/app/training/videos" replace /></ProtectedRoute>
                } />
                <Route path="/app/training/videos/:videoId" element={
                  <ProtectedRoute skipAppGates>

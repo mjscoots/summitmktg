@@ -104,6 +104,7 @@ export default function ChatPage() {
   );
 
   const searchButton = (
+    // Dec 16: kept, not rendered. People search opens from the New chat sheet.
     <button
       onClick={() => setSearchOpen((p) => !p)}
       aria-label="Find someone"
@@ -128,9 +129,8 @@ export default function ChatPage() {
           title="New chat"
           className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
         >
-          <MessageSquarePlus className="h-4 w-4" />
+          <MessageSquarePlus className="h-5 w-5" />
         </button>
-        {searchButton}
       </div>
 
       <div className="flex-shrink-0 space-y-2.5 px-5 pb-3">
@@ -153,34 +153,7 @@ export default function ChatPage() {
             </button>
           )}
         </div>
-        <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter chats">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              role="tab"
-              aria-selected={filter === f.key}
-              onClick={() => setFilter(f.key)}
-              className={cn(
-                'inline-flex min-h-9 flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
-                filter === f.key
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card text-muted-foreground hover:text-foreground border border-border/60'
-              )}
-            >
-              {f.label}
-              {f.key === 'unread' && unreadRooms > 0 && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 text-[11px] tabular-nums',
-                    filter === f.key ? 'bg-primary-foreground/20' : 'bg-primary/15 text-primary'
-                  )}
-                >
-                  {unreadRooms}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        {/* Dec 16: the All / Unread / Groups / Direct chips (FILTERS) are kept in code, not rendered. */}
       </div>
 
       {searchOpen && (
@@ -191,11 +164,11 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className={cn('phone-bar-clear min-h-0 flex-1 overflow-y-auto', split ? 'px-0 pb-4' : 'px-5 pb-24')}>
+      <div className={cn('phone-bar-clear min-h-0 flex-1 overflow-y-auto', split ? 'px-0 pb-4' : 'px-0 pb-24')}>
         {loading ? (
           <div
             data-chat-skeleton="true"
-            className={cn('w-full overflow-hidden bg-card', !split && 'mx-auto max-w-2xl rounded-2xl border border-border/60')}
+            className={cn('w-full overflow-hidden bg-card', !split && 'mx-auto max-w-2xl')}
           >
             <LoadingList rows={6} />
           </div>
@@ -288,15 +261,7 @@ export default function ChatPage() {
     <AppLayout fullHeight>
       <NewChatSheet open={newOpen} onOpenChange={setNewOpen} onOpenRoom={openDm} />
       {listPane}
-      {/* WhatsApp style new chat button, above the phone bar. */}
-      <button
-        onClick={() => setNewOpen(true)}
-        aria-label="Start a new chat"
-        className="fixed right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-95 lg:hidden"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)' }}
-      >
-        <MessageSquarePlus className="h-6 w-6" />
-      </button>
+      {/* Dec 16: one new chat control, in the header. The floating button is no longer rendered. */}
     </AppLayout>
   );
 }

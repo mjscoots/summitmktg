@@ -5,7 +5,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { Button } from '@/components/ui/button';
-import { usePitchTrack } from '@/hooks/usePitchTrack';
+import { stepRequiresPass, usePitchTrack, type PitchStep } from '@/hooks/usePitchTrack';
+import { PITCH_CHAPTER_COUNT, buildPitchChapters, currentChapterIndex } from '@/lib/pitchChapters';
 import { useNextManualChapter } from '@/hooks/useNextManualChapter';
 import { cn } from '@/lib/utils';
 
@@ -14,10 +15,12 @@ interface LearnCardProps {
   description: string;
   to: string;
   locked?: boolean;
+  /** A locked card stays tappable for leaders so they can preview it. */
+  preview?: boolean;
   icon: 'pitch' | 'manual' | 'videos';
 }
 
-function LearnCard({ title, description, to, locked = false, icon }: LearnCardProps) {
+function LearnCard({ title, description, to, locked = false, preview = false, icon }: LearnCardProps) {
   const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : Play;
   const content = (
     <>
@@ -26,23 +29,31 @@ function LearnCard({ title, description, to, locked = false, icon }: LearnCardPr
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-semibold text-foreground">{title}</span>
-        <span className="mt-1 block text-sm text-muted-foreground">{locked ? 'Unlocks when you pass Learn Your Pitch' : description}</span>
+        <span className="mt-1 block text-sm text-muted-foreground">{locked ? 'Complete Learn Your Pitch to unlock' : description}</span>
       </span>
       {!locked && <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />}
     </>
   );
 
-  return locked ? (
-    <div className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 opacity-70">{content}</div>
+  return locked && !preview ? (
+    <div className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 opacity-50">{content}</div>
+  ) : locked ? (
+    <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 opacity-50">{content}</Link>
   ) : (
     <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 transition-colors hover:bg-secondary">{content}</Link>
   );
 }
 
 export default function TrainingPage() {
-  const { complete, bypass: bypassLocks, isLoading, passedCount, totalSteps, hasStarted, nextStep } = usePitchTrack();
+  const { complete, bypass: bypassLocks, isLoading, steps, progress, hasStarted, nextStep } = usePitchTrack();
   const nextManualChapter = useNextManualChapter();
-  const unlocked = complete || bypassLocks;
+  // The locked look follows the person's own pitch progress, leaders included.
+  const locked = !complete;
+  const currentChapter = currentChapterIndex(
+    buildPitchChapters(steps),
+    stepRequiresPass,
+    (step: PitchStep) => progress.get(step.id)?.passed === true,
+  ) + 1;
   const continueRoute = !complete && nextStep
     ? `/app/training/pitch/${nextStep.step_key}`
     : complete
@@ -59,7 +70,7 @@ export default function TrainingPage() {
     <AppLayout>
       <div className="mx-auto max-w-3xl px-4 py-6">
         <PageBackButton to="/app" label="Home" />
-        <PageHeader title="Learn" context="Build your pitch, then open the manual and videos." className="mb-6" />
+        <PageHeader title="Learn" className="mb-6" />
 
         {isLoading ? <LoadingList rows={4} /> : (
           <>
@@ -70,7 +81,7 @@ export default function TrainingPage() {
             <div className="space-y-4">
               <LearnCard
                 title="Learn Your Pitch"
-                description={`${passedCount} of ${totalSteps} steps passed`}
+                description={complete ? 'Complete' : `Chapter ${currentChapter} of ${PITCH_CHAPTER_COUNT}`}
                 to="/app/training/pitch"
                 icon="pitch"
               />
@@ -78,14 +89,16 @@ export default function TrainingPage() {
                 title="Sales Manual"
                 description={nextManualChapter ? `Next: ${nextManualChapter.title}` : 'Open the chapter list'}
                 to="/app/training/summer-sales-manual"
-                locked={!unlocked}
+                locked={locked}
+                preview={bypassLocks}
                 icon="manual"
               />
               <LearnCard
                 title="Videos"
                 description="Open the training video library"
                 to="/app/training/videos"
-                locked={!unlocked}
+                locked={locked}
+                preview={bypassLocks}
                 icon="videos"
               />
             </div>

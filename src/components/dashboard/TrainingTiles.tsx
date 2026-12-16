@@ -236,7 +236,7 @@ export function TrainingTiles({ filterRole, managerManualComplete = true }: Trai
 
   const handleCourseClick = (slug: string) => {
     if (slug === 'manager-videos') {
-      navigate('/app/training/manager-videos');
+      navigate('/app/training/videos');
     } else if (slug === 'training-videos') {
       navigate('/app/training/videos');
     } else {

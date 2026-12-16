@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, RefreshCw, Square, Video } from 'lucide-react';
+import { Loader2, RefreshCw, Square, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -58,7 +58,7 @@ export function PitchPracticeRecorder({
 }) {
   const { user } = useAuth();
   const [status, setStatus] = useState<RecorderStatus>('idle');
-  const [kind, setKind] = useState<MediaKind>('audio');
+  const [kind, setKind] = useState<MediaKind>('video');
   const [elapsed, setElapsed] = useState(0);
   const [recording, setRecording] = useState<Blob | null>(null);
   const [recordingMime, setRecordingMime] = useState('');
@@ -216,16 +216,12 @@ export function PitchPracticeRecorder({
   return (
     <section className="rounded-[var(--radius)] border border-border bg-card p-5" aria-label="Pitch practice">
       <h2 className="text-lg font-semibold text-foreground">Record your attempt</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Record up to 3 minutes, then submit it for AI grading.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Record up to 3 minutes on video, then submit it for AI grading.</p>
 
       {status !== 'recording' && (
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={() => void startRecording('audio')}>
-            {status === 'requesting' ? <Loader2 className="animate-spin" /> : <Mic />}
-            Record voice
-          </Button>
           <Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={() => void startRecording('video')}>
-            <Video />
+            {status === 'requesting' ? <Loader2 className="animate-spin" /> : <Video />}
             Record video
           </Button>
         </div>

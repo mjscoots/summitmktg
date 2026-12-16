@@ -12,7 +12,8 @@ const ROOKIE: Item[] = [
 const MANAGER: Item[] = [
   { to: '/app/training/manager-manual', label: 'Manager Manual' },
   { to: '/app/training/management-basics', label: 'Recruiting Resources' },
-  { to: '/app/training/manager-videos', label: 'Manager videos' },
+  // Dec 16: hidden, these videos live in the main Videos library.
+  // { to: '/app/training/manager-videos', label: 'Manager videos' },
 ];
 
 function Section({ title, items }: { title: string; items: Item[] }) {

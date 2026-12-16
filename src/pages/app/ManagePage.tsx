@@ -15,6 +15,9 @@ interface ManagerVideo {
   category: string | null;
 }
 
+/** Dec 16: manager videos are rookie training and live in the main Videos library. Kept, not rendered. */
+const SHOW_MANAGER_VIDEOS = false;
+
 const TOOLS = [
   { label: 'Team', to: '/app/team', icon: Users },
   { label: 'New Rep Pipeline', to: '/app/rep-pipeline', icon: ClipboardList },
@@ -43,6 +46,7 @@ export default function ManagePage() {
   const [videoCount, setVideoCount] = useState(0);
 
   useEffect(() => {
+    if (!SHOW_MANAGER_VIDEOS) return;
     const load = async () => {
       const { data, count } = await supabase
         .from('training_videos')
@@ -68,9 +72,9 @@ export default function ManagePage() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>
           <div className="space-y-3">
             <ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />
-            <ManageLink to="/app/training/manager-videos" title="Manager videos" description={videoCount ? `${videoCount} videos available` : 'No manager videos yet'} icon={Video} />
-            {videoCount === 0 && <p className="text-sm text-muted-foreground">No manager videos yet</p>}
-            {videos.length > 0 && (
+            {SHOW_MANAGER_VIDEOS && <ManageLink to="/app/training/manager-videos" title="Manager videos" description={videoCount ? `${videoCount} videos available` : 'No manager videos yet'} icon={Video} />}
+            {SHOW_MANAGER_VIDEOS && videoCount === 0 && <p className="text-sm text-muted-foreground">No manager videos yet</p>}
+            {SHOW_MANAGER_VIDEOS && videos.length > 0 && (
               <div className="rounded-[var(--radius)] border border-border bg-card p-4">
                 <div className="space-y-2">
                   {videos.map((video) => (

@@ -53,30 +53,32 @@ function allowed(dest: NavDest, tier: Tier): boolean {
  */
 export const PHONE_BAR: NavDest[] = [
   { key: 'home', label: 'Home', path: '/app', icon: Home },
-  { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
-  { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
-  // My money is hidden for now (Dec 4 2026); it comes back later for projections.
   { key: 'training', label: 'Learn', path: '/app/training', icon: GraduationCap },
-  { key: 'ask', label: 'Ask', path: '/app/ask', icon: Sparkles },
+  { key: 'chat', label: 'Chat', path: '/app/chat', icon: MessageCircle },
+  { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
+  // My money is hidden for now (Dec 4 2026); it comes back later for projections.
   { key: 'more', label: 'More', path: '/app/more', icon: MoreHorizontal },
 ];
+
+/** Dec 16: Events, Ask and Manage left the phone bar and open the More page instead. */
+const MORE_TOP: NavDest[] = [
+  { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
+  { key: 'ask', label: 'Ask', path: '/app/ask', icon: Sparkles },
+];
+const MORE_MANAGE: NavDest = { key: 'manage', label: 'Manage', path: '/app/manage', icon: Wrench };
 
 export function canOpenManage(role: string | null | undefined, experience?: string | null): boolean {
   return tierOf(role) !== 'sales' || experience === 'veteran';
 }
 
-/** The phone bottom bar keeps Manage visible for leaders and veterans. */
-export function phoneBar(_vertical?: string | null, role?: string | null, experience?: string | null): NavDest[] {
-  if (!canOpenManage(role, experience)) return PHONE_BAR;
-  return [
-    PHONE_BAR[0],
-    PHONE_BAR[3],
-    PHONE_BAR[4],
-    PHONE_BAR[1],
-    PHONE_BAR[2],
-    { key: 'manage', label: 'Manage', path: '/app/manage', icon: Wrench },
-    PHONE_BAR[5],
-  ];
+/** The phone bottom bar: the same five tabs, in the same order, for every role. */
+export function phoneBar(_vertical?: string | null, _role?: string | null, _experience?: string | null): NavDest[] {
+  return PHONE_BAR;
+}
+
+/** The first rows on the More page: Events and Ask for everyone, Manage for people who can open it. */
+export function moreTopRows(role?: string | null, experience?: string | null): NavDest[] {
+  return canOpenManage(role, experience) ? [...MORE_TOP, MORE_MANAGE] : MORE_TOP;
 }
 
 
@@ -263,13 +265,14 @@ const ALL: Record<string, NavDest> = {
     minTier: 'manager',
     purpose: 'Interview 1, 2 and 3 forms, plus one on ones.',
   },
-  managerVideos: {
-    key: 'managerVideos',
-    label: 'Manager videos',
-    path: '/app/training/manager-videos',
-    icon: Video,
-    minTier: 'manager',
-  },
+  // Dec 16: hidden, these videos live in the main Videos library.
+  // managerVideos: {
+  //   key: 'managerVideos',
+  //   label: 'Manager videos',
+  //   path: '/app/training/manager-videos',
+  //   icon: Video,
+  //   minTier: 'manager',
+  // },
   managerMeeting: {
     key: 'managerMeeting',
     label: 'Manager meeting',

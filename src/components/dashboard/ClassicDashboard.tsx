@@ -30,36 +30,40 @@ import { ListTodo, GitBranch } from 'lucide-react';
 
 function DashboardSkeleton() {
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-4 animate-fade-in">
-      <div className="glass-card rounded-2xl p-6 space-y-4">
-        <Skeleton className="h-8 w-64" />
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 animate-fade-in">
+      <div className="rounded-[var(--radius)] border border-border bg-card p-5 space-y-4">
+        <Skeleton className="h-7 w-56" />
         <div className="grid grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-xl bg-muted/20 p-4 space-y-2">
-              <Skeleton className="h-3 w-8 mx-auto" />
-              <Skeleton className="h-7 w-12 mx-auto" />
-              <Skeleton className="h-2 w-10 mx-auto" />
+            <div key={i} className="rounded-[var(--radius)] border border-border bg-card p-3 space-y-2">
+              <Skeleton className="h-4 w-4 mx-auto" />
+              <Skeleton className="h-6 w-10 mx-auto" />
+              <Skeleton className="h-2 w-12 mx-auto" />
             </div>
           ))}
         </div>
       </div>
-      <div className="flex gap-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-9 w-28 rounded-full" />
-        ))}
-      </div>
-      <div className="glass-card rounded-2xl p-5 space-y-3">
-        <Skeleton className="h-4 w-24" />
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <Skeleton className="h-4 w-4 rounded" />
-            <Skeleton className="h-4 flex-1" />
-          </div>
-        ))}
-      </div>
+      {Array.from({ length: 2 }).map((_, card) => (
+        <div key={card} className="rounded-[var(--radius)] border border-border bg-card p-5 space-y-3">
+          <Skeleton className="h-4 w-24" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-4 w-4 rounded" />
+              <Skeleton className="h-4 flex-1" />
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
+
+/**
+ * Dec 16 owner review: home shows only the welcome card, announcements,
+ * continue learning and the to do list. Everything else below stays in code
+ * behind this switch and is not rendered.
+ */
+const SHOW_LEGACY_HOME = false;
 
 /**
  * #1240: the Mar 30 2026 home (commit a311ffb3), restored as the Pest home.
@@ -190,9 +194,49 @@ export function ClassicDashboard() {
 
   return (
     <>
-      <div className="max-w-5xl mx-auto px-4 py-4 animate-fade-in relative z-10">
+      {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
+      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
 
+        {/* Welcome card: the same for a rookie and a leader. */}
+        <div className="rounded-[var(--radius)] border border-border bg-card p-5">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
+          {pointsData ? (
+            <div className="mt-4 grid grid-cols-4 gap-3">
+              {[
+                { icon: Flame, value: `${dailyPointsEarned}`, label: 'PTS TODAY' },
+                { icon: Clock, value: `${hoursToday.toFixed(1)}h`, label: 'TRAINING' },
+                { icon: Trophy, value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'RANK' },
+                { icon: TrendingUp, value: `${pointsData.currentStreak}`, label: 'STREAK' },
+              ].map(({ icon: Icon, value, label }) => (
+                <div key={label} className="rounded-[var(--radius)] border border-border bg-card p-3 text-center">
+                  <Icon className="mx-auto mb-1.5 h-4 w-4 text-muted-foreground" />
+                  <p className="text-lg font-semibold tabular-nums leading-tight text-foreground">{value}</p>
+                  <p className="mt-1 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+          ) : pointsLoading ? (
+            <div className="mt-4 grid grid-cols-4 gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="rounded-[var(--radius)] border border-border bg-card p-3 space-y-2">
+                  <Skeleton className="h-4 w-4 mx-auto" />
+                  <Skeleton className="h-6 w-10 mx-auto" />
+                  <Skeleton className="h-2 w-12 mx-auto" />
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <AnnouncementBox />
+
+        {pointsData && <ContinueLearning data={pointsData} isComplete={trainingComplete} />}
+
+        <TodoList />
+
+        {SHOW_LEGACY_HOME && (
+          <>
         {isManager ? (
           <CommandCenterHeader />
         ) : (
@@ -233,14 +277,11 @@ export function ClassicDashboard() {
           </div>
         )}
 
-        <PointsClimbCard />
 
-        {/* Announcement Box */}
-        <AnnouncementBox />
+        <PointsClimbCard />
 
         {/* Continue Watching */}
         <ContinueWatchingCard />
-
 
         {/* Mission Board Toggle: To-Do / Funnel Tracker */}
         {isManager && (
@@ -271,7 +312,7 @@ export function ClassicDashboard() {
             </button>
           </div>
         )}
-        {dashboardView === 'todo' || !isManager ? <TodoList /> : <DashboardFunnelTracker />}
+        {dashboardView === 'funnel' && isManager ? <DashboardFunnelTracker /> : null}
 
         {/* See My Points — glass card */}
         <button
@@ -380,9 +421,6 @@ export function ClassicDashboard() {
           </div>
         ) : null}
 
-        {/* Continue Learning */}
-        {pointsData && <ContinueLearning data={pointsData} isComplete={trainingComplete} />}
-
         {/* Earnings Widget */}
         <EarningsWidget />
 
@@ -394,6 +432,8 @@ export function ClassicDashboard() {
           <Suspense fallback={<div className="py-8 text-center text-muted-foreground text-sm">Loading calculator...</div>}>
             <DownlineGrowthCalculator />
           </Suspense>
+        )}
+          </>
         )}
       </div>
 

@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { moreGroups } from '@/lib/appNav';
+import { moreGroups, moreTopRows, phoneBar } from '@/lib/appNav';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { InstallAppHint } from '@/components/shared/InstallAppHint';
 import { ViewAsSwitcher } from '@/components/layout/ViewAsSwitcher';
@@ -21,9 +21,14 @@ const storeKey = (title: string) => `more:open:${title.toLowerCase().replace(/\s
  */
 export default function MorePage() {
   const navigate = useNavigate();
-  const { role, signOut } = useAuth();
+  const { role, profile, signOut } = useAuth();
   const { activeVertical } = useWorkspace();
-  const groups = moreGroups(activeVertical, role);
+  const topRows = moreTopRows(role, profile?.experience);
+  // Places already on the phone bar or in the first rows are not listed twice.
+  const shownElsewhere = new Set([...phoneBar(), ...topRows].map((item) => item.path));
+  const groups = moreGroups(activeVertical, role)
+    .map((group) => ({ ...group, items: group.items.filter((item) => !shownElsewhere.has(item.path)) }))
+    .filter((group) => group.items.length > 0);
 
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     const next: Record<string, boolean> = {};
@@ -60,6 +65,26 @@ export default function MorePage() {
 
         <div className="lg:hidden">
           <WorkspaceSegmented />
+        </div>
+
+        <div className="space-y-2">
+          {topRows.map((item) => (
+            <button
+              key={item.key}
+              onClick={() => navigate(item.path)}
+              data-nav-row={item.key}
+              className="press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 py-3 text-left transition-colors hover:bg-secondary"
+            >
+              <span
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
+                style={{ background: 'hsl(var(--secondary))', color: 'hsl(var(--primary))' }}
+              >
+                <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0 flex-1 text-[15px] text-foreground">{item.label}</span>
+              <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+            </button>
+          ))}
         </div>
 
         <div className="motion-stagger space-y-8">

@@ -139,7 +139,7 @@ function ConversationRow({
           if (to - from > 48) setRevealed(false);
         }}
         className={cn(
-          'press relative flex min-h-[72px] w-full items-center gap-3 bg-card px-3 py-2.5 text-left transition-transform duration-200 hover:bg-[hsl(var(--surface-elevated))]',
+          'press relative flex min-h-[68px] w-full items-center gap-3 bg-card px-5 py-2.5 text-left transition-transform duration-200 hover:bg-[hsl(var(--surface-elevated))]',
           active && 'bg-[hsl(var(--surface-elevated))]'
         )}
         aria-current={active ? 'true' : undefined}
@@ -150,7 +150,7 @@ function ConversationRow({
           coverPath={row.kind === 'dm' ? null : row.cover_image_path}
           avatarUrl={row.kind === 'dm' ? row.avatar_url : null}
           online={row.kind === 'dm' && Boolean(row.other_is_active)}
-          size="md"
+          size="sm"
         />
 
         <span className="min-w-0 flex-1">
@@ -278,12 +278,11 @@ export function ChatList({
     <div className={cn('w-full', !embedded && 'mx-auto max-w-2xl')}>
       <ul
         className={cn(
-          'divide-y divide-border/40 overflow-hidden bg-card',
-          !embedded && 'rounded-2xl border border-border/60'
+          'divide-y divide-border/40 overflow-hidden bg-card'
         )}
       >
         {pinned.length > 0 && (
-          <li className="px-3 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <li className="px-5 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Pinned
           </li>
         )}
@@ -301,7 +300,7 @@ export function ChatList({
             <button
               type="button"
               onClick={() => switchWorkspace(vertical)}
-              className="flex min-h-[56px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[hsl(var(--surface-elevated))]"
+              className="flex min-h-[68px] w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-[hsl(var(--surface-elevated))]"
             >
               <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
                 {unread} unread in {vertical}. Switch workspace to read it.
@@ -312,7 +311,7 @@ export function ChatList({
         ))}
 
         {rows.length === 0 && (
-          <li className="px-3 py-8 text-center text-[13px] text-muted-foreground">
+          <li className="px-5 py-8 text-center text-[13px] text-muted-foreground">
             {query.trim() || filter !== 'all' ? 'No chats match.' : 'No conversations yet.'}
           </li>
         )}
@@ -321,10 +320,10 @@ export function ChatList({
           <button
             type="button"
             onClick={() => navigate('/app/ask')}
-            className="flex min-h-[64px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[hsl(var(--surface-elevated))]"
+            className="flex min-h-[68px] w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-[hsl(var(--surface-elevated))]"
           >
             <span
-              className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full"
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"
               style={{ background: 'hsl(var(--ice) / 0.14)', color: 'hsl(var(--ice))' }}
             >
               <Bot className="h-5 w-5" />

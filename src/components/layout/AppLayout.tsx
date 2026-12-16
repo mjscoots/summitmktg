@@ -27,6 +27,9 @@ import { InstallAppStep } from '@/components/shared/InstallAppStep';
 
 
 
+/** Dec 16: the streak and training percent chips no longer show in the phone header. */
+const SHOW_PHONE_STATUS_CHIPS = false;
+
 interface AppLayoutProps {
   children: ReactNode;
   fullHeight?: boolean;
@@ -108,7 +111,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                     </button>
 
                     <GlobalSearch />
-                    <div className={showBack ? 'hidden min-[480px]:block' : ''}><StatusBar /></div>
+                    {SHOW_PHONE_STATUS_CHIPS && <div className={showBack ? 'hidden min-[480px]:block' : ''}><StatusBar /></div>}
                     <NotificationBell />
                   </div>
                 </div>
