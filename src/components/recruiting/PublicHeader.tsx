@@ -42,7 +42,7 @@ export function PublicHeader() {
               Sign in
             </Link>
             {/* Audit 2026-12-04 - hidden while the form is already open. */}
-            {!pathname.startsWith('/apply') && (
+            {!pathname.startsWith('/apply') && pathname !== '/' && (
               <Button asChild size="sm" className="min-h-10 px-4">
                 <Link to="/apply/rookie" data-header-apply>Request a seat</Link>
               </Button>
@@ -51,7 +51,8 @@ export function PublicHeader() {
         </nav>
       </header>
       {pathname !== '/' && <div className="h-14" aria-hidden="true" />}
-      {pathname === '/' && scrolled && (
+      {/* Hidden Dec 16 2026, landing overhaul. Not deleted. */}
+      {false && pathname === '/' && scrolled && (
         <div className="gold-world public-mobile-apply fixed inset-x-0 bottom-0 z-30 px-5 pt-3 sm:hidden" data-mobile-apply>
           <Button asChild className="w-full">
             <Link to="/apply/rookie">Request a seat</Link>

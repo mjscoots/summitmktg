@@ -76,7 +76,7 @@ export const PARENT_SECTIONS: Section[] = [
   },
 ];
 
-const PUBLIC_PARENT_SECTIONS: Section[] = [
+export const PUBLIC_PARENT_SECTIONS: Section[] = [
   {
     key: 'parents_what_it_is',
     heading: 'What the work is',

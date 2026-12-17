@@ -1,6 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import Index from '@/pages/Index';
+import Landing from '@/pages/Landing';
 
 export default function RootRoute() {
   const { user, profile, isLoading } = useAuth();
@@ -10,5 +10,6 @@ export default function RootRoute() {
   if (!isLoading && user && profile && !archived && profile.status !== 'rejected' && !params.has('ref')) {
     return <Navigate to="/app" replace />;
   }
-  return <Index />;
+  // Rollback: render <Index /> here again (Index.tsx is unchanged).
+  return <Landing />;
 }
