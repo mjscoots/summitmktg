@@ -16,7 +16,7 @@ export interface PitchChapter<S extends ChapterStep = ChapterStep> {
 }
 
 export const PITCH_CHAPTERS: { title: string; keys: string[] }[] = [
-  { title: 'Intro and Fresh / DIY', keys: ['intro', 'fresh-thesis', 'fresh-discovery'] },
+  { title: 'Intro', keys: ['intro', 'fresh-thesis', 'fresh-discovery'] },
   { title: 'Fresh / DIY service and price', keys: ['fresh-service', 'fresh-pricing', 'fresh-price-sheet'] },
   { title: 'Switchover', keys: ['switch-thesis', 'switch-discovery', 'switch-differences'] },
   { title: 'Switchover price and the close', keys: ['switch-pricing', 'switch-price-sheet', 'close', 'yes-address-close'] },

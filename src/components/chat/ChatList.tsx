@@ -330,7 +330,7 @@ export function ChatList({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold text-foreground">Ask Trinity</span>
-              <span className="block truncate text-[13px] text-muted-foreground">
+              <span className="block text-[13px] leading-snug text-muted-foreground">
                 Answers about events, pay, training and people
               </span>
             </span>

@@ -134,33 +134,36 @@ export default function LeaderboardPage() {
           {/* Filter Tabs - pill style */}
 
           {isPest && (
-          <div className="mb-4 flex gap-2 overflow-x-auto scrollbar-hide">
-            {TABS.filter((tab) => !HIDDEN_TABS.has(tab.id)).map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              const isDisabled = DISABLED_TABS.has(tab.id);
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  disabled={isDisabled}
-                  aria-disabled={isDisabled}
-                  onClick={isDisabled ? undefined : () => setActiveTab(tab.id)}
-                  className={cn(
-                    'flex shrink-0 items-center justify-center gap-1.5 min-h-[44px] px-4 text-[13px] font-semibold rounded-[var(--radius)] sm:flex-1',
-                    'border transition-colors duration-150',
-                    isDisabled
-                      ? 'cursor-not-allowed select-none bg-card border-border/40 text-muted-foreground opacity-50'
-                      : isActive
-                        ? 'bg-primary/10 border-primary/40 text-foreground'
-                        : 'bg-card border-border/40 text-muted-foreground hover:text-foreground hover:border-border/70'
-                  )}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="relative mb-4">
+            <div className="flex gap-2 overflow-x-auto pr-8 scrollbar-hide sm:pr-0">
+              {TABS.filter((tab) => !HIDDEN_TABS.has(tab.id)).map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                const isDisabled = DISABLED_TABS.has(tab.id);
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={isDisabled}
+                    aria-disabled={isDisabled}
+                    onClick={isDisabled ? undefined : () => setActiveTab(tab.id)}
+                    className={cn(
+                      'flex shrink-0 items-center justify-center gap-1.5 min-h-[44px] px-4 text-[13px] font-semibold rounded-[var(--radius)] sm:flex-1',
+                      'border transition-colors duration-150',
+                      isDisabled
+                        ? 'cursor-not-allowed select-none bg-card border-border/40 text-muted-foreground opacity-50'
+                        : isActive
+                          ? 'bg-primary/10 border-primary/40 text-foreground'
+                          : 'bg-card border-border/40 text-muted-foreground hover:text-foreground hover:border-border/70'
+                    )}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" />
           </div>
           )}
 

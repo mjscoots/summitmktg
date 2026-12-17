@@ -33,7 +33,7 @@ describe('pitch chapters', () => {
     const checks: Checks = new Map();
     expect(chapterLocked(chapters, 0, checks)).toBe(false);
     expect(chapterLocked(chapters, 1, checks)).toBe(true);
-    expect(chapterLockedLine(chapters, 1, checks)).toBe('Complete Intro and Fresh / DIY to unlock');
+    expect(chapterLockedLine(chapters, 1, checks)).toBe('Complete Intro to unlock');
     expect(currentChapterIndex(chapters, checks)).toBe(0);
 
     // Latest check under 75: still locked, and the line names the video check.

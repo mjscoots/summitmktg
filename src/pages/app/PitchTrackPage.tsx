@@ -61,11 +61,11 @@ export default function PitchTrackPage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-3">
-                          <span className="min-w-0 truncate font-semibold text-foreground">{chapter.title}</span>
+                          <span className="min-w-0 break-words font-semibold leading-snug text-foreground">{chapter.title}</span>
                           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{total} {total === 1 ? 'part' : 'parts'}</span>
                         </span>
                         {locked ? (
-                          <span className="mt-1.5 block truncate text-xs text-muted-foreground">{chapterLockedLine(chapters, index, latestByChapter)}</span>
+                          <span className="mt-1.5 block break-words text-xs leading-snug text-muted-foreground">{chapterLockedLine(chapters, index, latestByChapter)}</span>
                         ) : (
                           <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-secondary">
                             <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
@@ -94,7 +94,7 @@ export default function PitchTrackPage() {
                             const row = (
                               <>
                                 <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">Part {partIndex + 1}</span>
-                                <span className="min-w-0 flex-1 truncate text-sm text-foreground">{step.title}</span>
+                                <span className="min-w-0 flex-1 break-words text-sm leading-snug text-foreground">{step.title}</span>
                                 {passed ? <Check className="h-4 w-4 shrink-0 text-success" /> : !unlocked ? <Lock className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
                               </>
                             );

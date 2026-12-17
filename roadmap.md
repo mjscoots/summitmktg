@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 17 mobile polish fixes
+- [x] Rename chapter 1 to Intro and update its lock-line expectation
+- [x] Keep To do filters and sort on one row, wrap chat and pitch text, and cue leaderboard scrolling
+- [x] Clear More content above the phone bar with safe-area bottom padding
+- [x] Review the frontend diff, protected checksums and automatic build only; no app interaction, tests or data changes
+
 ## December 16 round 2: parts grader model, view all, chapter-only record, leaderboard
 - [x] Parts grader moved to the current Gemini Flash model
 - [x] Parts are read only; chapters complete and unlock on the latest chapter video check of 75 or more

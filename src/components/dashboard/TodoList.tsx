@@ -310,8 +310,8 @@ export function TodoList() {
       </div>
 
       {/* ── Filters + Sort ── */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="flex flex-wrap gap-1 flex-1">
+      <div className="flex items-center gap-1 sm:gap-2 mb-4">
+        <div className="flex flex-nowrap gap-0.5 flex-1">
           {FILTER_TABS.map(tab => {
             const count = tab.key === 'all' ? activeTotal : (priorityCounts[tab.key] || 0);
             const isActive = filterTab === tab.key;
@@ -320,7 +320,7 @@ export function TodoList() {
                 key={tab.key}
                 onClick={() => setFilterTab(tab.key)}
                 className={cn(
-                  "inline-flex min-h-10 items-center whitespace-nowrap rounded-xl px-3 text-[11px] font-bold uppercase tracking-wider transition-all duration-180",
+                  "inline-flex min-h-10 items-center whitespace-nowrap rounded-xl px-1 text-[10px] font-bold uppercase tracking-normal transition-all duration-180 sm:px-3 sm:text-[11px] sm:tracking-wider",
                   isActive
                     ? "border border-primary/25 bg-primary/15 text-primary"
                     : "border border-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
