@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
+import { usePitchViewAll } from '@/hooks/usePitchViewAll';
 import { isManagerOrAbove } from '@/lib/roles';
+import { buildPitchChapters, chapterLocked, currentChapterIndex, pitchTrackComplete, type LatestChapterChecks } from '@/lib/pitchChapters';
 import type { Database } from '@/integrations/supabase/types';
 
 export type PitchStep = Database['public']['Tables']['pitch_steps']['Row'];
@@ -16,27 +19,31 @@ export interface PitchStepProgress {
 
 export const stepRequiresPass = (step: PitchStep) => step.is_gated && Boolean(step.script_md?.trim());
 
+/**
+ * A part is open when its chapter is unlocked: there is no part-to-part lock.
+ * `open` is the leader bypass or the owner/admin "View all" switch.
+ */
 export function pitchStepUnlocked(
   step: PitchStep,
   steps: PitchStep[],
-  progress: Map<string, PitchStepProgress>,
-  bypass: boolean,
+  latestChecks: LatestChapterChecks,
+  open: boolean,
 ) {
-  if (bypass) return true;
-  const index = steps.findIndex((candidate) => candidate.id === step.id);
-  return steps.slice(0, Math.max(0, index)).every((candidate) =>
-    !stepRequiresPass(candidate) || progress.get(candidate.id)?.passed === true,
-  );
+  if (open) return true;
+  const chapters = buildPitchChapters(steps);
+  const index = chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id));
+  return index >= 0 && !chapterLocked(chapters, index, latestChecks);
 }
 
 export function usePitchTrack() {
   const { user, role } = useAuth();
   const [steps, setSteps] = useState<PitchStep[]>([]);
   const [progressRows, setProgressRows] = useState<PitchStepProgress[]>([]);
-  const [complete, setComplete] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const bypass = isManagerOrAbove(role);
+  const { latestByChapter, isLoading: checksLoading, loadError: checksError, refresh: refreshChecks } = usePitchChapterChecks();
+  const { canViewAll, viewAll, setViewAll } = usePitchViewAll();
 
   const refresh = useCallback(async () => {
     if (!user?.id) {
@@ -44,7 +51,7 @@ export function usePitchTrack() {
       return;
     }
     setLoadError(false);
-    const [stepsRes, progressRes, completeRes] = await Promise.all([
+    const [stepsRes, progressRes] = await Promise.all([
       supabase
         .from('pitch_steps')
         .select('*')
@@ -52,15 +59,13 @@ export function usePitchTrack() {
         .eq('vertical', 'Pest')
         .order('display_order'),
       supabase.rpc('my_pitch_progress'),
-      supabase.rpc('pitch_track_complete', { _user_id: user.id }),
     ]);
 
-    if (stepsRes.error || progressRes.error || completeRes.error) {
+    if (stepsRes.error || progressRes.error) {
       setLoadError(true);
     }
     setSteps(stepsRes.data ?? []);
     setProgressRows((progressRes.data ?? []) as PitchStepProgress[]);
-    setComplete(completeRes.data === true);
     setIsLoading(false);
   }, [user?.id]);
 
@@ -72,22 +77,31 @@ export function usePitchTrack() {
     () => new Map(progressRows.map((row) => [row.step_id, row])),
     [progressRows],
   );
-  const gradedSteps = useMemo(() => steps.filter(stepRequiresPass), [steps]);
-  const passedCount = gradedSteps.filter((step) => progress.get(step.id)?.passed).length;
-  const hasStarted = progressRows.some((row) => row.attempts > 0);
-  const nextStep = gradedSteps.find((step) => !progress.get(step.id)?.passed) ?? null;
+  const chapters = useMemo(() => buildPitchChapters(steps), [steps]);
+  // Learn Your Pitch is complete when the last chapter's latest video check passed.
+  const complete = pitchTrackComplete(latestByChapter);
+  const hasStarted = latestByChapter.size > 0 || progressRows.some((row) => row.attempts > 0);
+  const currentChapter = chapters[currentChapterIndex(chapters, latestByChapter)];
+  // The part to read next: the first part of the current chapter until its video check has a try.
+  const nextStep = !complete && currentChapter && !latestByChapter.has(currentChapter.number)
+    ? currentChapter.steps[0] ?? null
+    : null;
 
   return {
     steps,
     progress,
-    complete: complete && gradedSteps.every((step) => progress.get(step.id)?.passed),
+    chapters,
+    latestByChapter,
+    complete,
     bypass,
-    isLoading,
-    loadError,
-    passedCount,
-    totalSteps: gradedSteps.length,
+    canViewAll,
+    viewAll,
+    setViewAll,
+    isLoading: isLoading || checksLoading,
+    loadError: loadError || checksError,
     hasStarted,
     nextStep,
     refresh,
+    refreshChecks,
   };
 }

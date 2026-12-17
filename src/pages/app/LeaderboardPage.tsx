@@ -22,10 +22,20 @@ import { FiberBoardToday } from '@/components/fiber/FiberBoardToday';
 
 type LeaderboardTab = 'overall' | 'weekly' | 'sales' | 'streak' | 'recruiting' | 'hof';
 
+/** Owner request Dec 16: Sales this week stays visible but grayed out and cannot be picked. */
+const DISABLED_TABS: ReadonlySet<LeaderboardTab> = new Set(['sales']);
+/** Owner request Dec 16: Recruiting is not rendered. RecruitingLeaderboard stays in code. */
+const HIDDEN_TABS: ReadonlySet<LeaderboardTab> = new Set(['recruiting']);
+
 
 
 export default function LeaderboardPage() {
-  const [activeTab, setActiveTab] = useState<LeaderboardTab>('weekly');
+  const [pickedTab, setPickedTab] = useState<LeaderboardTab>('weekly');
+  // "Sales this week" is shown but disabled and "Recruiting" is hidden; neither can be the open tab.
+  const activeTab: LeaderboardTab = DISABLED_TABS.has(pickedTab) || HIDDEN_TABS.has(pickedTab) ? 'weekly' : pickedTab;
+  const setActiveTab = (tab: LeaderboardTab) => {
+    if (!DISABLED_TABS.has(tab) && !HIDDEN_TABS.has(tab)) setPickedTab(tab);
+  };
   const [scope, setScope] = useState<'summit' | 'team'>('summit');
   const { role } = useAuth();
   const { active, activeVertical } = useWorkspace();
@@ -125,19 +135,25 @@ export default function LeaderboardPage() {
 
           {isPest && (
           <div className="mb-4 flex gap-2 overflow-x-auto scrollbar-hide">
-            {TABS.map((tab) => {
+            {TABS.filter((tab) => !HIDDEN_TABS.has(tab.id)).map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
+              const isDisabled = DISABLED_TABS.has(tab.id);
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  type="button"
+                  disabled={isDisabled}
+                  aria-disabled={isDisabled}
+                  onClick={isDisabled ? undefined : () => setActiveTab(tab.id)}
                   className={cn(
                     'flex shrink-0 items-center justify-center gap-1.5 min-h-[44px] px-4 text-[13px] font-semibold rounded-[var(--radius)] sm:flex-1',
                     'border transition-colors duration-150',
-                    isActive
-                      ? 'bg-primary/10 border-primary/40 text-foreground'
-                      : 'bg-card border-border/40 text-muted-foreground hover:text-foreground hover:border-border/70'
+                    isDisabled
+                      ? 'cursor-not-allowed select-none bg-card border-border/40 text-muted-foreground opacity-50'
+                      : isActive
+                        ? 'bg-primary/10 border-primary/40 text-foreground'
+                        : 'bg-card border-border/40 text-muted-foreground hover:text-foreground hover:border-border/70'
                   )}
                 >
                   <Icon className="w-4 h-4 shrink-0" />

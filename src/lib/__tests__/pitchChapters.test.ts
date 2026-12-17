@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { CHAPTER_PASS_SCORE, PITCH_CHAPTERS, buildPitchChapters, chapterComplete, chapterLocked, chapterLockedLine, currentChapterIndex } from '@/lib/pitchChapters';
+import { CHAPTER_PASS_SCORE, PITCH_CHAPTERS, buildPitchChapters, chapterComplete, chapterLocked, chapterLockedLine, currentChapterIndex, pitchTrackComplete } from '@/lib/pitchChapters';
 
-type Step = { id: string; step_key: string; gated: boolean };
+type Step = { id: string; step_key: string };
 const allKeys = PITCH_CHAPTERS.flatMap((chapter) => chapter.keys);
-const steps: Step[] = [...allKeys, 'extra-step'].map((key) => ({ id: key, step_key: key, gated: key !== 'fresh-price-sheet' }));
-const gated = (step: Step) => step.gated;
+const steps: Step[] = [...allKeys, 'extra-step'].map((key) => ({ id: key, step_key: key }));
+type Checks = Map<number, { score: number }>;
 
 describe('pitch chapters', () => {
   test('seven chapters hold every active step and unlisted steps end chapter 7', () => {
@@ -16,53 +16,54 @@ describe('pitch chapters', () => {
     expect(chapters.flatMap((c) => c.steps)).toHaveLength(steps.length);
   });
 
-  test('a chapter is complete only when every graded part is passed', () => {
-    const chapters = buildPitchChapters(steps);
-    const passed = new Set(['fresh-service', 'fresh-pricing']);
-    const isPassed = (step: Step) => passed.has(step.id);
-    expect(chapterComplete(chapters[1], gated, isPassed)).toBe(true);
-    expect(chapterComplete(chapters[0], gated, isPassed)).toBe(false);
-  });
-
   test('the pass mark for the chapter video check is 75', () => {
     expect(CHAPTER_PASS_SCORE).toBe(75);
   });
 
-  test('the next chapter needs every part passed and a latest video check of 75 or more', () => {
+  test('a chapter is complete when its latest video check is 75 or higher, with no parts passed', () => {
     const chapters = buildPitchChapters(steps);
-    const passed = new Set(['intro', 'fresh-thesis']);
-    const isPassed = (step: Step) => passed.has(step.id);
-    const checks = new Map<number, { score: number }>();
-    expect(chapterLocked(chapters, 0, gated, isPassed, checks)).toBe(false);
-    expect(chapterLocked(chapters, 1, gated, isPassed, checks)).toBe(true);
-    expect(chapterLockedLine(chapters, 1, gated, isPassed)).toBe('Complete Intro and Fresh / DIY to unlock');
-    expect(currentChapterIndex(chapters, gated, isPassed, checks)).toBe(0);
+    expect(chapterComplete(chapters[0], new Map())).toBe(false);
+    expect(chapterComplete(chapters[0], new Map([[1, { score: 74 }]]))).toBe(false);
+    expect(chapterComplete(chapters[0], new Map([[1, { score: 75 }]]))).toBe(true);
+    expect(chapterComplete(chapters[1], new Map([[1, { score: 90 }]]))).toBe(false);
+  });
 
-    // Parts passed, no video check yet: still locked.
-    passed.add('fresh-discovery');
-    expect(chapterLocked(chapters, 1, gated, isPassed, checks)).toBe(true);
-    expect(chapterLockedLine(chapters, 1, gated, isPassed)).toBe('Pass the Chapter 1 video check to unlock');
-    expect(currentChapterIndex(chapters, gated, isPassed, checks)).toBe(0);
+  test('chapter N+1 unlocks only when chapter N has a latest video check of 75 or more', () => {
+    const chapters = buildPitchChapters(steps);
+    const checks: Checks = new Map();
+    expect(chapterLocked(chapters, 0, checks)).toBe(false);
+    expect(chapterLocked(chapters, 1, checks)).toBe(true);
+    expect(chapterLockedLine(chapters, 1, checks)).toBe('Complete Intro and Fresh / DIY to unlock');
+    expect(currentChapterIndex(chapters, checks)).toBe(0);
 
-    // Latest check under 75: still locked.
+    // Latest check under 75: still locked, and the line names the video check.
     checks.set(1, { score: 74 });
-    expect(chapterLocked(chapters, 1, gated, isPassed, checks)).toBe(true);
-    expect(currentChapterIndex(chapters, gated, isPassed, checks)).toBe(0);
+    expect(chapterLocked(chapters, 1, checks)).toBe(true);
+    expect(chapterLockedLine(chapters, 1, checks)).toBe('Pass the Chapter 1 video check to unlock');
+    expect(currentChapterIndex(chapters, checks)).toBe(0);
 
     // Latest check at 75: chapter 2 opens, chapter 3 stays locked.
     checks.set(1, { score: 75 });
-    expect(chapterLocked(chapters, 1, gated, isPassed, checks)).toBe(false);
-    expect(chapterLocked(chapters, 2, gated, isPassed, checks)).toBe(true);
-    expect(currentChapterIndex(chapters, gated, isPassed, checks)).toBe(1);
+    expect(chapterLocked(chapters, 1, checks)).toBe(false);
+    expect(chapterLocked(chapters, 2, checks)).toBe(true);
+    expect(currentChapterIndex(chapters, checks)).toBe(1);
+
+    // A later chapter's check does not skip an unfinished one before it.
+    expect(chapterLocked(chapters, 3, new Map([[1, { score: 80 }], [3, { score: 95 }]]))).toBe(true);
   });
 
-  test('a failed latest attempt locks the next chapter again and a video check alone is not enough', () => {
+  test('a failed latest attempt locks the next chapter again', () => {
     const chapters = buildPitchChapters(steps);
-    const all = (_step: Step) => true;
-    const none = (_step: Step) => false;
-    expect(chapterLocked(chapters, 1, gated, all, new Map([[1, { score: 60 }]]))).toBe(true);
-    expect(chapterLocked(chapters, 1, gated, none, new Map([[1, { score: 90 }]]))).toBe(true);
-    const everyCheck = new Map(chapters.map((chapter) => [chapter.number, { score: 80 }] as [number, { score: number }]));
-    expect(currentChapterIndex(chapters, gated, all, everyCheck)).toBe(6);
+    expect(chapterLocked(chapters, 1, new Map([[1, { score: 60 }]]))).toBe(true);
+  });
+
+  test('Learn Your Pitch is complete when chapter 7 has a latest video check of 75 or more', () => {
+    const chapters = buildPitchChapters(steps);
+    const firstSix: Checks = new Map(chapters.slice(0, 6).map((chapter) => [chapter.number, { score: 100 }] as [number, { score: number }]));
+    expect(pitchTrackComplete(firstSix)).toBe(false);
+    expect(pitchTrackComplete(new Map([...firstSix, [7, { score: 74 }]]))).toBe(false);
+    const all: Checks = new Map([...firstSix, [7, { score: 75 }]]);
+    expect(pitchTrackComplete(all)).toBe(true);
+    expect(currentChapterIndex(chapters, all)).toBe(6);
   });
 });

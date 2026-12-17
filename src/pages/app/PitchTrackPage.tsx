@@ -5,18 +5,16 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
-import { pitchStepUnlocked, stepRequiresPass, usePitchTrack, type PitchStep } from '@/hooks/usePitchTrack';
-import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
+import { usePitchTrack, type PitchStep } from '@/hooks/usePitchTrack';
+import { Switch } from '@/components/ui/switch';
 import { ChapterVideoCheck } from '@/components/training/ChapterVideoCheck';
-import { buildPitchChapters, chapterCheckPassed, chapterComplete, chapterLocked, chapterLockedLine, chapterPartCount, currentChapterIndex } from '@/lib/pitchChapters';
+import { chapterComplete, chapterLocked, chapterLockedLine, currentChapterIndex } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
 
 export default function PitchTrackPage() {
-  const { steps, progress, bypass, isLoading, loadError } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, bypass, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
   const isPassed = (step: PitchStep) => progress.get(step.id)?.passed === true;
-  const chapters = buildPitchChapters(steps);
-  const { latestByChapter, refresh: refreshChecks } = usePitchChapterChecks();
-  const current = currentChapterIndex(chapters, stepRequiresPass, isPassed, latestByChapter);
+  const current = currentChapterIndex(chapters, latestByChapter);
   // undefined means "nothing tapped yet", so the current chapter is open.
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
   const openIndex = picked === undefined ? current : picked;
@@ -25,7 +23,21 @@ export default function PitchTrackPage() {
     <AppLayout>
       <div className="mx-auto max-w-3xl px-4 py-6">
         <PageBackButton to="/app/training" label="Learn" />
-        <PageHeader title="Learn Your Pitch" context="Finish each chapter to unlock the next." className="mb-6" />
+        <PageHeader
+          title="Learn Your Pitch"
+          context="Finish each chapter to unlock the next."
+          action={canViewAll ? (
+            // Owner and admin only. Opens everything for viewing in this browser tab and writes nothing.
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
+                View all
+                <Switch checked={viewAll} onCheckedChange={setViewAll} aria-label="View all" />
+              </label>
+              {viewAll && <p className="text-xs text-muted-foreground">View all is on. Nothing is marked passed.</p>}
+            </div>
+          ) : undefined}
+          className="mb-6"
+        />
 
         {isLoading ? <LoadingList rows={5} /> : (
           <>
@@ -35,11 +47,11 @@ export default function PitchTrackPage() {
             ) : (
               <div className="space-y-4">
                 {chapters.map((chapter, index) => {
-                  const locked = chapterLocked(chapters, index, stepRequiresPass, isPassed, latestByChapter);
-                  const partsDone = chapterComplete(chapter, stepRequiresPass, isPassed);
-                  const done = partsDone && chapterCheckPassed(latestByChapter, chapter.number);
-                  const count = chapterPartCount(chapter, stepRequiresPass, isPassed);
-                  const percent = count.total > 0 ? Math.round((count.done / count.total) * 100) : 0;
+                  // View all shows a locked chapter as open: no lock, not grayed, nothing marked passed.
+                  const locked = !viewAll && chapterLocked(chapters, index, latestByChapter);
+                  const done = chapterComplete(chapter, latestByChapter);
+                  const total = chapter.steps.length;
+                  const percent = done ? 100 : 0;
                   const canOpen = !locked || bypass;
                   const open = canOpen && openIndex === index;
                   const head = (
@@ -50,10 +62,10 @@ export default function PitchTrackPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-3">
                           <span className="min-w-0 truncate font-semibold text-foreground">{chapter.title}</span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{count.done} of {count.total} parts</span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{total} {total === 1 ? 'part' : 'parts'}</span>
                         </span>
                         {locked ? (
-                          <span className="mt-1.5 block truncate text-xs text-muted-foreground">{chapterLockedLine(chapters, index, stepRequiresPass, isPassed)}</span>
+                          <span className="mt-1.5 block truncate text-xs text-muted-foreground">{chapterLockedLine(chapters, index, latestByChapter)}</span>
                         ) : (
                           <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-secondary">
                             <span className="block h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
@@ -76,7 +88,8 @@ export default function PitchTrackPage() {
                       {open && (
                         <ul className="divide-y divide-border border-t border-border">
                           {chapter.steps.map((step, partIndex) => {
-                            const unlocked = pitchStepUnlocked(step, steps, progress, bypass);
+                            // Every part of an open chapter can be read: no part-to-part lock.
+                            const unlocked = canOpen;
                             const passed = isPassed(step);
                             const row = (
                               <>
@@ -98,7 +111,7 @@ export default function PitchTrackPage() {
                           <ChapterVideoCheck
                             chapter={chapter.number}
                             isLastChapter={index === chapters.length - 1}
-                            ready={partsDone || bypass}
+                            ready={canOpen}
                             latest={latestByChapter.get(chapter.number)}
                             onGraded={async () => {
                               // Keep this chapter open so the result stays on screen after the locks update.

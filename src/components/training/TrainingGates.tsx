@@ -28,7 +28,9 @@ function LockedVideos() {
 }
 
 export function PitchVideoLibraryGate({ children }: { children: ReactNode }) {
-  const { complete, bypass, isLoading } = usePitchTrack();
+  const { complete, bypass: leaderBypass, viewAll, isLoading } = usePitchTrack();
+  // The owner/admin "View all" switch opens the videos for viewing; it marks nothing passed.
+  const bypass = leaderBypass || viewAll;
   if (isLoading) return <GateLoading />;
   if (!complete && !bypass) return <LockedVideos />;
   return <>{children}</>;
@@ -37,7 +39,9 @@ export function PitchVideoLibraryGate({ children }: { children: ReactNode }) {
 export function PitchVideoPlayerGate({ children }: { children: ReactNode }) {
   const { videoId } = useParams();
   const { profile } = useAuth();
-  const { complete, bypass, isLoading } = usePitchTrack();
+  const { complete, bypass: leaderBypass, viewAll, isLoading } = usePitchTrack();
+  // The owner/admin "View all" switch opens the videos for viewing; it marks nothing passed.
+  const bypass = leaderBypass || viewAll;
   const [managerVideo, setManagerVideo] = useState(false);
   const [categoryLoading, setCategoryLoading] = useState(profile?.experience === 'veteran' && !bypass);
   const isVeteran = profile?.experience === 'veteran';

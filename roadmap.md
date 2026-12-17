@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 16 round 2: parts grader model, view all, chapter-only record, leaderboard
+- [x] Parts grader moved to the current Gemini Flash model
+- [x] Parts are read only; chapters complete and unlock on the latest chapter video check of 75 or more
+- [x] Owner and admin View all switch in Learn Your Pitch, in this browser tab only, writing nothing
+- [x] Leaderboard: Sales this week grayed out and disabled, Recruiting tab hidden
+- [x] Code review, type check and chapter rule test only; no app interaction, migration or data change
+
 ## December 16 chapter video check
 - [x] One new table for chapter video check results, readable only, written only by the grader
 - [x] Chapter video grader that sends the real video to the AI service with a 75 pass mark

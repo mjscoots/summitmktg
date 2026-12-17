@@ -133,20 +133,20 @@ Deno.serve(async (req) => {
     if (rolesError) return json({ error: UNAVAILABLE }, 500);
     const bypass = (leaderRoles ?? []).length > 0;
 
-    if (!bypass) {
-      const gatedIds = parts.filter((step) => step.is_gated && Boolean(step.script_md?.trim())).map((step) => step.id);
-      if (gatedIds.length > 0) {
-        const { data: passedRows, error: passedError } = await admin
-          .from("pitch_step_attempts")
-          .select("step_id")
-          .eq("user_id", userId)
-          .eq("passed", true)
-          .in("step_id", gatedIds);
-        if (passedError) return json({ error: UNAVAILABLE }, 500);
-        const passedIds = new Set((passedRows ?? []).map((row) => row.step_id));
-        if (gatedIds.some((id) => !passedIds.has(id))) {
-          return json({ error: "Pass every part of this chapter first." }, 403);
-        }
+    // Parts are read only, so the gate is the chapter order: chapter N needs the latest
+    // video check of chapter N-1 at the pass mark. Chapter 1 is open to everyone.
+    if (!bypass && input.chapter > 1) {
+      const { data: previousRows, error: previousError } = await admin
+        .from("pitch_chapter_checks")
+        .select("score")
+        .eq("user_id", userId)
+        .eq("chapter", input.chapter - 1)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (previousError) return json({ error: UNAVAILABLE }, 500);
+      const previousScore = previousRows?.[0]?.score;
+      if (typeof previousScore !== "number" || previousScore < PASS_SCORE) {
+        return json({ error: `Pass the Chapter ${input.chapter - 1} video check first.` }, 403);
       }
     }
 

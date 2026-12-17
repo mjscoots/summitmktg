@@ -50,7 +50,7 @@ export function ChapterVideoCheck({
 }: {
   chapter: number;
   isLastChapter: boolean;
-  /** Every graded part is passed, or the person is a leader previewing. */
+  /** The chapter is unlocked, or the person is a leader previewing or an owner/admin with View all on. */
   ready: boolean;
   latest?: { score: number };
   onGraded: () => void | Promise<void>;
@@ -214,7 +214,7 @@ export function ChapterVideoCheck({
         <span className="flex w-12 shrink-0 text-muted-foreground"><Lock className="h-4 w-4" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-muted-foreground">Chapter video check</span>
-          <span className="block text-xs text-muted-foreground">Pass every part to unlock the video check.</span>
+          <span className="block text-xs text-muted-foreground">Unlock this chapter to start the video check.</span>
         </span>
       </li>
     );

@@ -6,21 +6,23 @@ import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { Button } from '@/components/ui/button';
 import { PitchScript } from '@/components/training/PitchScript';
-import { PitchPracticeRecorder } from '@/components/training/PitchPracticeRecorder';
-import { pitchStepUnlocked, stepRequiresPass, usePitchTrack } from '@/hooks/usePitchTrack';
+// Parts are read only since Dec 16: the one recorder is the chapter video check. The component file stays.
+// import { PitchPracticeRecorder } from '@/components/training/PitchPracticeRecorder';
+import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
+import { chapterLockedLine } from '@/lib/pitchChapters';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
-  const { steps, progress, bypass, isLoading, refresh } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, complete, bypass, viewAll, isLoading } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
-  const index = step ? steps.findIndex((candidate) => candidate.id === step.id) : -1;
-  const previous = index > 0 ? steps[index - 1] : null;
-  const next = index >= 0 ? steps[index + 1] : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, progress, bypass) : false;
+  const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
+  const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
+  const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;
+  // Next stays inside the chapter; after the last part it returns to the chapter list.
+  const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, bypass || viewAll) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
-  const requiresPass = step ? stepRequiresPass(step) : false;
-  const canContinue = bypass || !requiresPass || passed;
-  const isLast = Boolean(step && index === steps.length - 1);
+  const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
 
   if (isLoading) return <AppLayout><LoadingList rows={5} className="mx-auto max-w-3xl py-8" /></AppLayout>;
 
@@ -40,7 +42,7 @@ export default function PitchStepPage() {
       <AppLayout>
         <div className="mx-auto max-w-2xl px-4 py-10 text-center">
           <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
-          <PageHeader title={step.title} context={`Pass ${previous?.title ?? 'the previous step'} to unlock`} className="mb-6 text-left" />
+          <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the chapter before this one to unlock'} className="mb-6 text-left" />
           <Button asChild className="min-h-11"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
         </div>
       </AppLayout>
@@ -68,12 +70,6 @@ export default function PitchStepPage() {
           </section>
         )}
 
-        {step.script_md?.trim() && step.is_gated && (
-          <div className="mt-6">
-            <PitchPracticeRecorder stepKey={step.step_key} stepId={step.id} onGraded={refresh} />
-          </div>
-        )}
-
         {passed && (
           <p className="mt-5 flex items-center gap-2 text-sm font-medium text-success"><CheckCircle2 className="h-4 w-4" />Step passed</p>
         )}
@@ -82,16 +78,12 @@ export default function PitchStepPage() {
           <Button asChild variant="outline" className="min-h-11">
             <Link to="/app/training/pitch"><ArrowLeft />Steps</Link>
           </Button>
-          {next ? (
-            canContinue ? (
-              <Button asChild className="min-h-11"><Link to={`/app/training/pitch/${next.step_key}`}>Next<ArrowRight /></Link></Button>
-            ) : (
-              <Button className="min-h-11" disabled>Pass this step to continue</Button>
-            )
-          ) : null}
+          <Button asChild className="min-h-11">
+            <Link to={next ? `/app/training/pitch/${next.step_key}` : '/app/training/pitch'}>Next<ArrowRight /></Link>
+          </Button>
         </div>
 
-        {isLast && passed && (
+        {isLast && complete && (
           <div className="mt-8 rounded-[var(--radius)] border border-success/40 bg-success/10 p-5 text-center">
             <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-success" />
             <p className="font-semibold text-foreground">Learn Your Pitch complete. Sales Manual and Videos are unlocked.</p>
