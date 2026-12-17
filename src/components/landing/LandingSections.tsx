@@ -109,7 +109,7 @@ function FounderVideo() {
         />
       ) : (
         <button type="button" onClick={() => setPlaying(true)} aria-label="Play Hear From One Of Our Founders">
-          <img src="https://i.ytimg.com/vi/TTQe2NKXHYQ/hqdefault.jpg" alt="" loading="lazy" decoding="async" />
+          <img src="https://i.ytimg.com/vi/TTQe2NKXHYQ/hqdefault.jpg" alt="" width={480} height={360} loading="lazy" decoding="async" />
           <span className="landing-video-shade" />
           <span className="landing-video-play">
             <Play className="ml-1 h-6 w-6 fill-current" aria-hidden="true" />

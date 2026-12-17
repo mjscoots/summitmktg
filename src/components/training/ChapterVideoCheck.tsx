@@ -69,6 +69,8 @@ export function ChapterVideoCheck({
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   const selfViewRef = useRef<HTMLVideoElement | null>(null);
+  const recordingViewRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!recording) {
@@ -84,6 +86,18 @@ export function ChapterVideoCheck({
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
+
+  useEffect(() => {
+    if (status !== 'recording') return;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    recordingViewRef.current?.scrollIntoView({ behavior, block: 'nearest' });
+  }, [status]);
+
+  useEffect(() => {
+    if (!result) return;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    resultRef.current?.scrollIntoView({ behavior, block: 'nearest' });
+  }, [result]);
 
   const stopRecording = () => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
@@ -246,21 +260,23 @@ export function ChapterVideoCheck({
           </Button>
         )}
 
-        {(status === 'recording' || status === 'requesting') && (
-          <video ref={selfViewRef} muted playsInline className="mt-3 aspect-video w-full rounded-lg bg-muted object-cover" aria-label="Live camera view" />
-        )}
+        <div ref={recordingViewRef}>
+          {(status === 'recording' || status === 'requesting') && (
+            <video ref={selfViewRef} muted playsInline className="mt-3 aspect-video w-full rounded-lg bg-muted object-cover" aria-label="Live camera view" />
+          )}
 
-        {status === 'recording' && (
-          <div className="mt-3 space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-            <p className="text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
-              {formatTimer(elapsed)} / 5:00
-            </p>
-            <Button type="button" variant="destructive" className="min-h-11" onClick={stopRecording}>
-              <Square />
-              Stop
-            </Button>
-          </div>
-        )}
+          {status === 'recording' && (
+            <div className="mt-3 space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+              <p className="text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
+                {formatTimer(elapsed)} / 5:00
+              </p>
+              <Button type="button" variant="destructive" className="min-h-11" onClick={stopRecording}>
+                <Square />
+                Stop
+              </Button>
+            </div>
+          )}
+        </div>
 
         {recording && status !== 'recording' && (
           <div className="space-y-3">
@@ -288,7 +304,7 @@ export function ChapterVideoCheck({
         {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
 
         {result && (
-          <div className={cn('mt-4 rounded-lg border p-4', result.passed ? 'border-success/40 bg-success/10' : 'border-warning/40 bg-warning/10')}>
+          <div ref={resultRef} className={cn('mt-4 rounded-lg border p-4', result.passed ? 'border-success/40 bg-success/10' : 'border-warning/40 bg-warning/10')}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className={cn('text-lg font-bold', result.passed ? 'text-success' : 'text-warning')}>
                 {result.passed ? 'PASS' : 'TRY AGAIN'}

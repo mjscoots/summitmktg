@@ -1,5 +1,8 @@
 # Roadmap
 
+## December 17 overnight upgrade
+- [x] Add seat-form keyboard and sticky-action polish, founder thumbnail dimensions, and chapter-check scrolling without changing data or copy
+
 ## December 17 mobile polish fixes
 - [x] Rename chapter 1 to Intro and update its lock-line expectation
 - [x] Keep To do filters and sort on one row, wrap chat and pitch text, and cue leaderboard scrolling

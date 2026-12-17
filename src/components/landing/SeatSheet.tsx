@@ -84,6 +84,7 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
   const [referral, setReferral] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [done, setDone] = useState(false);
   // The toast layer sits under this sheet, so the same failure text is also shown inline.
   const [failed, setFailed] = useState(false);
@@ -94,6 +95,10 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const nameRef = useRef<HTMLInputElement | null>(null);
+  const phoneRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  const cityRef = useRef<HTMLInputElement | null>(null);
+  const doneButtonRef = useRef<HTMLButtonElement | null>(null);
   const keyRef = useRef('');
   const savingRef = useRef(false);
   const pendingStageRef = useRef<string | null>(null);
@@ -125,6 +130,7 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
         setEmail('');
         setCity('');
         setDone(false);
+        setAttempted(false);
       }
     }, CLOSE_MS);
     return () => window.clearTimeout(timer);
@@ -174,6 +180,10 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
     }, OPEN_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  useEffect(() => {
+    if (done) doneButtonRef.current?.focus({ preventScroll: true });
+  }, [done]);
 
   // Esc closes; Tab stays inside the sheet.
   useEffect(() => {
@@ -227,6 +237,14 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
   const digits = phoneDigits(phone);
   const valid =
     fullName.trim() !== '' && digits.length === 10 && emailOk(email.trim()) && city.trim() !== '';
+
+  const firstInvalidField = () => {
+    if (!fullName.trim()) return nameRef.current;
+    if (digits.length !== 10) return phoneRef.current;
+    if (!emailOk(email.trim())) return emailRef.current;
+    if (!city.trim()) return cityRef.current;
+    return null;
+  };
 
   const latest = useRef({ fullName, phone, email, city, referral, honeypot, type });
   latest.current = { fullName, phone, email, city, referral, honeypot, type };
@@ -373,6 +391,24 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
     }
   };
 
+  const onFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter') return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.tabIndex === -1) return;
+    event.preventDefault();
+    if (valid) {
+      void submit();
+      return;
+    }
+    setAttempted(true);
+    const fields = Array.from(
+      event.currentTarget.querySelectorAll<HTMLInputElement>('input:not([tabindex="-1"])'),
+    ).filter((input) => input.getClientRects().length > 0);
+    const current = fields.indexOf(target);
+    const next = current >= 0 ? fields[current + 1] : undefined;
+    (next || firstInvalidField())?.focus();
+  };
+
   // Pull the handle down to close.
   const onDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
@@ -438,14 +474,20 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
               >
                 Questions first? DM SUMMIT on @trntyhq
               </a>
-              <button type="button" className="seat-submit" onClick={onClose}>Done</button>
+              <button ref={doneButtonRef} type="button" className="seat-submit" onClick={onClose}>Done</button>
             </div>
           ) : (
             <form
               className="seat-form"
               noValidate
+              onKeyDown={onFormKeyDown}
               onSubmit={(event) => {
                 event.preventDefault();
+                if (!valid) {
+                  setAttempted(true);
+                  firstInvalidField()?.focus();
+                  return;
+                }
                 void submit();
               }}
             >
@@ -479,42 +521,52 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
                   onChange={(e) => setFullName(e.target.value)}
                   autoComplete="name"
                   autoCapitalize="words"
+                  autoCorrect="off"
                   enterKeyHint="next"
+                  aria-invalid={attempted && !fullName.trim()}
                 />
               </label>
               <label className="seat-field">
                 <span>Phone</span>
                 <input
+                  ref={phoneRef}
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(formatPhone(e.target.value))}
                   onBlur={() => { void savePartial('landing_contact'); }}
                   autoComplete="tel"
                   inputMode="tel"
+                  maxLength={14}
                   enterKeyHint="next"
+                  aria-invalid={attempted && digits.length !== 10}
                 />
               </label>
               <label className="seat-field">
                 <span>Email</span>
                 <input
+                  ref={emailRef}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   inputMode="email"
                   autoCapitalize="none"
+                  autoCorrect="off"
                   spellCheck={false}
                   enterKeyHint="next"
+                  aria-invalid={attempted && !emailOk(email.trim())}
                 />
               </label>
               <label className="seat-field">
                 <span>City and state</span>
                 <input
+                  ref={cityRef}
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   autoComplete="address-level2"
                   enterKeyHint="next"
+                  aria-invalid={attempted && !city.trim()}
                 />
               </label>
               <label className="seat-field">
@@ -534,16 +586,18 @@ export function SeatSheet({ open, initialType, onClose }: SeatSheetProps) {
                 <Link to="/privacy" className="seat-note-link">Privacy Policy</Link>
               </p>
 
-              {failed && (
-                <p className="seat-error" role="alert">
-                  That did not go through. Check the phone and email and try again.
-                </p>
-              )}
+              <div className="seat-actions">
+                {failed && (
+                  <p className="seat-error" role="alert">
+                    That did not go through. Check the phone and email and try again.
+                  </p>
+                )}
 
-              <button type="submit" className="seat-submit" disabled={!valid || submitting}>
-                {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
-                Request my seat
-              </button>
+                <button type="submit" className="seat-submit" disabled={submitting} aria-disabled={!valid}>
+                  {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
+                  Request my seat
+                </button>
+              </div>
             </form>
           )}
         </div>
