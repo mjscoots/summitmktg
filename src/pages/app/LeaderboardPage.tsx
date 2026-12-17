@@ -8,7 +8,7 @@ import { TeamBattles } from '@/components/leaderboard/TeamBattles';
 import { SeasonBanner } from '@/components/leaderboard/SeasonBanner';
 import { HallOfFame } from '@/components/leaderboard/HallOfFame';
 
-import { Trophy, Flame, Calendar, Info, Mountain, Users, Target, Crown } from 'lucide-react';
+import { Trophy, Flame, Calendar, Info, Mountain, Users, Target, Crown, ChevronRight } from 'lucide-react';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -41,6 +41,12 @@ export default function LeaderboardPage() {
   const { active, activeVertical } = useWorkspace();
   const isPest = activeVertical === 'Pest';
   const [showPointSystem, setShowPointSystem] = useState(false);
+  const [showTabScrollCue, setShowTabScrollCue] = useState(true);
+
+  const handleTabScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
+    setShowTabScrollCue(scrollLeft + clientWidth < scrollWidth - 1);
+  };
 
   const isManager = isManagerOrAbove(role);
 
@@ -135,7 +141,10 @@ export default function LeaderboardPage() {
 
           {isPest && (
           <div className="relative mb-4">
-            <div className="flex gap-2 overflow-x-auto pr-8 scrollbar-hide sm:pr-0">
+            <div
+              className="flex gap-2 overflow-x-auto pr-12 scrollbar-hide sm:pr-0"
+              onScroll={handleTabScroll}
+            >
               {TABS.filter((tab) => !HIDDEN_TABS.has(tab.id)).map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -163,7 +172,13 @@ export default function LeaderboardPage() {
                 );
               })}
             </div>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" />
+            {showTabScrollCue && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-background via-background/80 to-transparent sm:hidden">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-background shadow-sm">
+                  <ChevronRight className="h-4 w-4 text-foreground" />
+                </span>
+              </div>
+            )}
           </div>
           )}
 
