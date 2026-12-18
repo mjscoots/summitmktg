@@ -2,7 +2,7 @@
   "name": "Trinity Sales",
   "short_name": "TRNTY",
   "description": "Training, chat and team tools for Trinity reps.",
-  "start_url": "/app",
+  "start_url": "/start-app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

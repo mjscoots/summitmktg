@@ -1,62 +1,188 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Lock, Play } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { VideoPlayer } from '@/components/VideoPlayer';
 import { Wordmark } from '@/components/brand/Wordmark';
-import { useRecruitGate, type DayOneItem } from '@/hooks/useRecruitGate';
+import { BootcampVideoUpload } from '@/components/bootcamp/BootcampVideoUpload';
+import { useRecruitGate, isPetersIntro } from '@/hooks/useRecruitGate';
+import { useBootcamp } from '@/hooks/useBootcamp';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { celebrate } from '@/lib/celebrate';
-import { cn } from '@/lib/utils';
+import { QUESTIONS } from './BootcampPhase1';
+import { AGREEMENT_TEXT, COMPLETION_CHECKLIST } from './BootcampPhase3';
+
+const PETER_FALLBACK_URL = 'https://vimeo.com/1093368864?fl=pl&fe=vl';
+const ORANGE_BUTTON = 'min-h-12 w-full bg-[#FF6A00] text-[#0A0A0A] hover:bg-[#FF6A00] hover:brightness-90';
+
+type Step = 1 | 2 | 3;
+type PointerLike = React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>;
 
 /**
- * Pass 119 - the day-one watch course. A brand new recruit sees this and
- * nothing else until the last item is watched, then the app opens on the spot.
+ * The first path for a brand new rep: Peter's Intro, the Sunblock Interview,
+ * then the Final Commitment. The other day-one videos and checklist steps stay
+ * in the app; they are only skipped here.
  */
 export default function RecruitCoursePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const gate = useRecruitGate();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [justFinished, setJustFinished] = useState(false);
+  const { progress, isLoading: bootcampLoading, updatePhase } = useBootcamp();
 
-  const items = gate.items;
-  const current: DayOneItem | undefined = useMemo(
-    () => items.find((i) => i.video_id === openId) || items.find((i) => !i.done),
-    [items, openId],
-  );
+  const [step, setStep] = useState<Step | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const finishingRef = useRef(false);
+  const watchedRef = useRef(false);
 
-  // Nobody who is not gated should sit here.
+  const [checked, setChecked] = useState<boolean[]>(() => COMPLETION_CHECKLIST.map(() => false));
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [signatureName, setSignatureName] = useState('');
+  const [hasSigned, setHasSigned] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawingRef = useRef(false);
+
+  const loading = gate.isLoading || bootcampLoading;
+  const peter = useMemo(() => gate.items.find(isPetersIntro), [gate.items]);
+
+  // Resume where the rep left off, once.
   useEffect(() => {
-    if (!gate.isLoading && !gate.locked && !justFinished) {
-      navigate('/app', { replace: true });
-    }
-  }, [gate.isLoading, gate.locked, justFinished, navigate]);
+    if (loading || step !== null) return;
+    setStep(progress?.phase_1_complete ? 3 : peter?.done ? 2 : 1);
+  }, [loading, step, progress?.phase_1_complete, peter?.done]);
 
-  const markWatched = async (videoId: string, seconds?: number) => {
-    if (!user?.id) return;
-    await supabase.from('video_progress').upsert(
+  // Nobody who is not gated, or who already finished, should sit here.
+  useEffect(() => {
+    if (loading || finished || finishingRef.current) return;
+    if (!gate.locked || progress?.bootcamp_completed) navigate('/app', { replace: true });
+  }, [loading, finished, gate.locked, progress?.bootcamp_completed, navigate]);
+
+  const markPeterWatched = async (seconds?: number) => {
+    if (!user?.id || !peter?.video_id || peter.done || watchedRef.current) return;
+    watchedRef.current = true;
+    const { error } = await supabase.from('video_progress').upsert(
       {
         user_id: user.id,
-        video_id: videoId,
+        video_id: peter.video_id,
         watched: true,
         watched_at: new Date().toISOString(),
         ...(seconds ? { duration: Math.round(seconds) } : {}),
       },
       { onConflict: 'user_id,video_id' },
     );
-    const wasLast = items.filter((i) => !i.done).length <= 1;
+    if (error) {
+      watchedRef.current = false;
+      return;
+    }
     await gate.refresh();
-    if (wasLast) {
-      setJustFinished(true);
+  };
+
+  const continueToSunblock = () => {
+    void markPeterWatched();
+    setStep(2);
+  };
+
+  const handleSunblockUpload = async (path: string) => {
+    if (saving) return;
+    setSaving(true);
+    const ok = await updatePhase(1, { sunblock_video_url: path });
+    setSaving(false);
+    if (ok) setStep(3);
+    else toast.error('Could not save your video. Please try again.');
+  };
+
+  const pointerPos = (e: PointerLike) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const point = 'touches' in e ? e.touches[0] : e;
+    return {
+      x: (point.clientX - rect.left) * (canvas.width / rect.width),
+      y: (point.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  };
+
+  const startDraw = (e: PointerLike) => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    drawingRef.current = true;
+    ctx.strokeStyle = '#0A0A0A';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    const pos = pointerPos(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+  };
+
+  const draw = (e: PointerLike) => {
+    if (!drawingRef.current) return;
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    const pos = pointerPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    setHasSigned(true);
+  };
+
+  const endDraw = () => { drawingRef.current = false; };
+
+  const clearSignature = () => {
+    const canvas = canvasRef.current;
+    canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    setHasSigned(false);
+  };
+
+  const commitmentReady =
+    checked.every(Boolean) && !!startDate && !!endDate && signatureName.trim().length > 1 && hasSigned;
+
+  const handleCommit = async () => {
+    if (!commitmentReady || saving) return;
+    setSaving(true);
+    finishingRef.current = true;
+    const sigData = canvasRef.current?.toDataURL('image/png') || '';
+    // This path skips the Motivation step, so completion is recorded here directly.
+    const ok = await updatePhase(3, {
+      agreement_start_date: startDate,
+      agreement_end_date: endDate,
+      signature_name: signatureName,
+      signature_data: sigData,
+      bootcamp_completed: true,
+      bootcamp_completed_at: new Date().toISOString(),
+    });
+    setSaving(false);
+    if (ok) {
+      setFinished(true);
       void celebrate('graduation');
+    } else {
+      finishingRef.current = false;
+      toast.error('Could not save your commitment. Please try again.');
     }
   };
 
-  const pct = gate.total ? Math.round((gate.done / gate.total) * 100) : 0;
+  if (finished) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-5">
+        <div className="w-full max-w-md rounded bg-card p-8 text-center animate-in fade-in duration-300 motion-reduce:animate-none">
+          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#FF6A00]" />
+          <h1 className="text-xl font-semibold text-foreground">You are in</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Intro watched, interview uploaded, commitment signed.
+          </p>
+          <Button className={`mt-6 ${ORANGE_BUTTON}`} onClick={() => navigate('/app', { replace: true })}>
+            Take me there
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
-  if (gate.isLoading) {
+  if (loading || step === null) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <span className="text-sm text-muted-foreground">Loading</span>
@@ -64,22 +190,11 @@ export default function RecruitCoursePage() {
     );
   }
 
-  if (justFinished) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-5">
-        <div className="w-full max-w-md rounded bg-card p-8 text-center animate-in fade-in duration-300 motion-reduce:animate-none">
-          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[hsl(var(--workspace-accent))]" />
-          <h1 className="text-xl font-semibold text-foreground">Day one done</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {gate.total} of {gate.total} watched. The rest of the app is open.
-          </p>
-          <Button className="mt-6 min-h-12 w-full" onClick={() => navigate('/app', { replace: true })}>
-            Open the app
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const titles: Record<Step, string> = {
+    1: "Peter's Intro",
+    2: 'Sunblock Interview',
+    3: 'Final Commitment',
+  };
 
   return (
     <div className="min-h-screen bg-background px-5 py-10">
@@ -87,67 +202,139 @@ export default function RecruitCoursePage() {
         <Wordmark variant="hero" height={64} className="mx-auto !h-auto w-full max-w-[200px]" />
 
         <div className="mt-8 rounded bg-card p-5">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-            <Lock className="h-3.5 w-3.5" /> Day one
-          </div>
-          <h1 className="mt-2 text-xl font-semibold text-foreground">Watch these first</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {gate.done} of {gate.total} watched
-            {gate.minutes > 0 ? ` · ${gate.minutes} minutes in` : ''}
-          </p>
-          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${pct}%` }}
-            />
+          <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Step {step} of 3</p>
+          <h1 className="mt-2 text-xl font-semibold text-foreground">{titles[step]}</h1>
+          <div className="mt-3 flex gap-1.5" aria-hidden="true">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? 'bg-[#FF6A00]' : 'bg-muted'}`} />
+            ))}
           </div>
         </div>
 
-        {current?.video_url && (
-          <div className="mt-5 overflow-hidden rounded bg-card">
-            <VideoPlayer
-              src={current.video_url}
-              title={current.title}
-              onEnded={() => void markWatched(current.video_id)}
-              onTimeUpdate={(_t, d) => {
-                if (d && !current.done && _t / d > 0.95) void markWatched(current.video_id, d);
-              }}
-            />
-            <div className="p-4">
-              <p className="text-sm font-medium text-foreground">{current.title}</p>
-              {current.category && <p className="text-xs text-muted-foreground">{current.category}</p>}
+        {step === 1 && (
+          <div className="mt-5">
+            <div className="overflow-hidden rounded bg-card">
+              <VideoPlayer
+                src={peter?.video_url || PETER_FALLBACK_URL}
+                title="Peter's Intro"
+                onEnded={() => void markPeterWatched()}
+                onTimeUpdate={(t, d) => {
+                  if (d && t / d > 0.95) void markPeterWatched(d);
+                }}
+              />
             </div>
+            <Button className={`mt-5 ${ORANGE_BUTTON}`} onClick={continueToSunblock}>
+              Continue to Sunblock Interview
+            </Button>
           </div>
         )}
 
-        <div className="mt-5 space-y-2">
-          {items.map((item) => (
-            <button
-              key={item.video_id}
-              type="button"
-              onClick={() => setOpenId(item.video_id)}
-              className={cn(
-                'flex min-h-12 w-full items-center gap-3 rounded px-4 py-3 text-left transition-colors',
-                item.video_id === current?.video_id
-                  ? 'bg-muted'
-                  : 'bg-card hover:bg-muted/30',
-              )}
-            >
-              {item.done ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[hsl(var(--workspace-accent))]" />
-              ) : (
-                <Play className="h-4 w-4 shrink-0 text-muted-foreground" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-foreground">{item.title}</span>
-                {item.category && (
-                  <span className="block truncate text-xs text-muted-foreground">{item.category}</span>
+        {step === 2 && (
+          <div className="mt-5 rounded bg-card p-5">
+            <p className="text-sm text-muted-foreground">
+              Record yourself on your phone reading these questions out loud and answering them. Use good
+              lighting and make sure your voice is clear.
+            </p>
+            <ol className="mt-4 space-y-2">
+              {QUESTIONS.map((q, i) => (
+                <li key={q} className="flex items-start gap-2 text-sm text-foreground">
+                  <span className="mt-0.5 w-4 shrink-0 text-xs text-muted-foreground">{i + 1}.</span>
+                  <span>{q}</span>
+                </li>
+              ))}
+            </ol>
+            {progress?.phase_1_complete ? (
+              <>
+                <p className="mt-5 flex items-center gap-2 text-sm text-foreground">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF6A00]" /> Your interview video is in.
+                </p>
+                <Button className={`mt-4 ${ORANGE_BUTTON}`} onClick={() => setStep(3)}>
+                  Continue to Final Commitment
+                </Button>
+              </>
+            ) : (
+              <div className="mt-5">
+                <p className="mb-3 text-sm text-muted-foreground">Upload your video below to finish this step.</p>
+                <BootcampVideoUpload
+                  userId={user?.id || ''}
+                  storagePath={`${user?.id}/sunblock`}
+                  onUploadComplete={handleSunblockUpload}
+                  disabled={saving}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="mt-5 rounded bg-card p-5">
+            <p className="text-sm text-muted-foreground">Your commitment to your team and your office.</p>
+            <div className="mt-4 max-h-72 overflow-y-auto rounded border border-border p-4">
+              <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-muted-foreground">
+                {AGREEMENT_TEXT}
+              </pre>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {COMPLETION_CHECKLIST.map((item, i) => (
+                <label key={item} className="flex cursor-pointer items-start gap-3">
+                  <Checkbox
+                    checked={checked[i]}
+                    onCheckedChange={(val) => setChecked((prev) => prev.map((c, idx) => (idx === i ? !!val : c)))}
+                    className="mt-0.5 !h-5 !w-5 !min-h-0 !min-w-0 rounded-sm"
+                  />
+                  <span className="text-sm text-foreground">{item}</span>
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="commit-start" className="text-xs text-muted-foreground">Start date</Label>
+                <Input id="commit-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="mt-1 min-h-11" />
+              </div>
+              <div>
+                <Label htmlFor="commit-end" className="text-xs text-muted-foreground">End date</Label>
+                <Input id="commit-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="mt-1 min-h-11" />
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <Label htmlFor="commit-name" className="text-xs text-muted-foreground">Printed full name</Label>
+              <Input id="commit-name" value={signatureName} onChange={(e) => setSignatureName(e.target.value)} autoComplete="name" autoCapitalize="words" className="mt-1 min-h-11" />
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-1 flex items-center justify-between">
+                <Label className="text-xs text-muted-foreground">Signature</Label>
+                {hasSigned && (
+                  <button type="button" onClick={clearSignature} className="min-h-11 px-2 text-xs text-muted-foreground hover:text-foreground">
+                    Clear
+                  </button>
                 )}
-              </span>
-              <span className="text-xs text-muted-foreground">{item.position}</span>
-            </button>
-          ))}
-        </div>
+              </div>
+              <canvas
+                ref={canvasRef}
+                width={400}
+                height={150}
+                aria-label="Draw your signature"
+                className="w-full cursor-crosshair touch-none rounded border border-border bg-white"
+                onMouseDown={startDraw}
+                onMouseMove={draw}
+                onMouseUp={endDraw}
+                onMouseLeave={endDraw}
+                onTouchStart={startDraw}
+                onTouchMove={draw}
+                onTouchEnd={endDraw}
+              />
+              {!hasSigned && <p className="mt-1 text-xs text-muted-foreground">Sign with your finger above.</p>}
+            </div>
+
+            <Button className={`mt-6 ${ORANGE_BUTTON}`} disabled={!commitmentReady || saving} onClick={() => void handleCommit()}>
+              {saving ? 'Saving' : 'Sign my commitment'}
+            </Button>
+          </div>
+        )}
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Your manager can see your progress here.

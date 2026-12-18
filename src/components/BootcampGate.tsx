@@ -22,7 +22,7 @@ interface BootcampGateProps {
  * Managers/admins bypass checklist and approval automatically.
  */
 export function BootcampGate({ children }: BootcampGateProps) {
-  const { isLocked, isLoading, isBypassed } = useBootcamp();
+  const { isLocked, isLoading, isBypassed, progress } = useBootcamp();
   const { profile, session, signOut, isLoading: authLoading, role, refreshProfile, user, realRole, isViewingAs } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -95,8 +95,8 @@ export function BootcampGate({ children }: BootcampGateProps) {
     );
   }
 
-  // A locked recruit sees the day-one watch course and nothing else.
-  if (recruitGate.locked) {
+  // A locked recruit sees the first path and nothing else, until it is finished.
+  if (recruitGate.locked && !progress?.bootcamp_completed) {
     return <Navigate to="/recruit-course" replace />;
   }
 

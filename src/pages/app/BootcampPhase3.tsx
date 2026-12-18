@@ -12,7 +12,7 @@ import { toast } from '@/hooks/use-toast';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 
-const AGREEMENT_TEXT = `COMMITMENT AGREEMENT
+export const AGREEMENT_TEXT = `COMMITMENT AGREEMENT
 
 I, the undersigned, hereby commit to the following terms and conditions as a member of this organization:
 
@@ -42,7 +42,7 @@ I hold myself accountable for my results. I will not make excuses but instead fo
 
 By signing below, I acknowledge that I have read, understood, and agree to uphold all terms outlined in this commitment agreement.`;
 
-const COMPLETION_CHECKLIST = [
+export const COMPLETION_CHECKLIST = [
   'I have read and understood the full commitment agreement',
   'I agree to uphold all terms outlined above',
   'I am ready to commit fully to this opportunity',

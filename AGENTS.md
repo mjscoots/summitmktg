@@ -14,7 +14,9 @@ Roster-invited approval bypass reads only session user app_metadata.roster_invit
 Non-owner RecruitsPage loads only get_my_leads; shared boards and other reps' referrals remain owner-only to protect captured contacts.
 Portal resources read active shared managed_links with existing audience filtering; production tables remain on the leaderboard rather than the resource list.
 The roster invite endpoint uses a server-held shared-secret guard before any privileged lookup; absent configuration must leave invitations inactive and roles unchanged.
-Self sign-up uses email OTP metadata and a browser request marker; finish only the matching new user's phone and referral text before existing gates run, so existing accounts and privileged profile fields stay untouched.
+Self sign-up uses email and password with a browser request marker in metadata; finish only the matching new user's phone and referral text before existing gates run, so existing accounts and privileged profile fields stay untouched.
+The first path on /recruit-course is three steps over existing bootcamp_progress fields; BootcampGate releases the day-one lock once bootcamp_completed is true, and the skipped videos and checklist pages stay in the app.
+The manifest opens /start-app, which sends signed-in users to /app and everyone else to sign-up; index.html stays untouched.
 Approval attribution resolves referral codes only in the admin queue and falls back to profile text, so public sign-up never reads another user's code or writes recruiter IDs.
 AppLayout provides AppBackContext and owns history-aware Back controls; PageBackButton stays visible only outside the shell to prevent duplicate navigation.
 Install guidance captures the browser prompt before React mounts and uses device-only dismissal state; keep manifest-only installability and existing push workers untouched.

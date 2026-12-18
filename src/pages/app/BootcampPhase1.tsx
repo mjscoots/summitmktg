@@ -8,7 +8,7 @@ import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { BootcampVideoUpload } from '@/components/bootcamp/BootcampVideoUpload';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 
-const QUESTIONS = [
+export const QUESTIONS = [
   'Your name',
   'Name of your manager',
   'On a scale of 1 to 10, what is your commitment to the office and to yourself?',

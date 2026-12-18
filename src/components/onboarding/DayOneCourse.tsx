@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Play } from 'lucide-react';
 import { VideoPlayer } from '@/components/VideoPlayer';
-import { useRecruitGate, type DayOneItem } from '@/hooks/useRecruitGate';
+import { useRecruitGate, isPetersIntro, type DayOneItem } from '@/hooks/useRecruitGate';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { celebrate } from '@/lib/celebrate';
@@ -17,7 +17,10 @@ export function DayOneCourse() {
   const gate = useRecruitGate();
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const items = gate.items;
+  // First path shows only Peter's Intro; the other day-one videos stay in the training library.
+  const items = useMemo(() => gate.items.filter(isPetersIntro), [gate.items]);
+  const total = items.length;
+  const done = items.filter((i) => i.done).length;
   const current: DayOneItem | undefined = useMemo(
     () => items.find((i) => i.video_id === openId) || items.find((i) => !i.done),
     [items, openId],
@@ -40,20 +43,19 @@ export function DayOneCourse() {
     if (wasLast) void celebrate('graduation');
   };
 
-  if (gate.isLoading || gate.total === 0) return null;
+  if (gate.isLoading || total === 0) return null;
 
-  const pct = gate.total ? Math.round((gate.done / gate.total) * 100) : 0;
-  const finished = gate.done >= gate.total;
+  const pct = Math.round((done / total) * 100);
+  const finished = done >= total;
 
   return (
     <div className="mt-8 text-left">
       <div className="rounded-2xl border border-border bg-card p-5">
         <p className="text-sm font-semibold text-foreground">
-          {finished ? 'Day one done' : 'Watch these first'}
+          {finished ? 'Day one done' : 'Watch this first'}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {gate.done} of {gate.total} watched
-          {gate.minutes > 0 ? ` · ${gate.minutes} minutes in` : ''}
+          {done} of {total} watched
         </p>
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div

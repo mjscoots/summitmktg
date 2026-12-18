@@ -20,6 +20,11 @@ export interface RecruitGateState {
   minutes: number;
 }
 
+/** The one day-one video a new rep watches on the first path. */
+export function isPetersIntro(item: DayOneItem): boolean {
+  return !!item.video_url?.includes('1093368864') || /peter/i.test(item.title);
+}
+
 const EMPTY: RecruitGateState = { locked: false, is_recruit: false, items: [], total: 0, done: 0, minutes: 0 };
 
 /**

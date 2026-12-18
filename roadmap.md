@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 18 sign-up and first path
+- [x] Three-step first path: Peter's Intro, Sunblock Interview, Final Commitment, then Take me there
+- [x] Home screen icon opens /start-app; Add to home screen button on the sign-up card
+- [x] Email and password sign-up with Forgot your password kept
+- [x] Code review, protected checksums and automatic build only; no app interaction or data changes
+
 ## December 17 overnight upgrade
 - [x] Add seat-form keyboard and sticky-action polish, founder thumbnail dimensions, and chapter-check scrolling without changing data or copy
 

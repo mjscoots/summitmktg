@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { getDeferredPrompt, isStandalone } from '@/lib/installPrompt';
 import { toast } from 'sonner';
+import { Smartphone } from 'lucide-react';
 
 const DONE_KEY = 'trnty_install_step_done';
 let autoShown = false;
@@ -12,7 +13,8 @@ function hasFinished() {
   try { return localStorage.getItem(DONE_KEY) !== null; } catch { return false; }
 }
 
-export function InstallAppStep() {
+/** `banner` shows a small Add to home screen button in place, for the sign-up card. */
+export function InstallAppStep({ banner = false }: { banner?: boolean }) {
   const { user, isAuthenticated } = useAuth();
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(() => !!getDeferredPrompt());
@@ -31,12 +33,12 @@ export function InstallAppStep() {
   useEffect(() => {
     const createdAt = user?.created_at ? new Date(user.created_at).getTime() : NaN;
     const age = Date.now() - createdAt;
-    if (isAuthenticated && age >= 0 && age <= 7 * 24 * 60 * 60 * 1000 && !isStandalone() && !hasFinished() && !autoShown) {
+    if (!banner && isAuthenticated && age >= 0 && age <= 7 * 24 * 60 * 60 * 1000 && !isStandalone() && !hasFinished() && !autoShown) {
       autoShown = true;
       try { localStorage.setItem(DONE_KEY, '1'); } catch { /* Remembered for this session only. */ }
       setOpen(true);
     }
-  }, [isAuthenticated, user?.created_at]);
+  }, [banner, isAuthenticated, user?.created_at]);
 
   useEffect(() => {
     const show = () => setOpen(true);
@@ -68,6 +70,17 @@ export function InstallAppStep() {
   };
 
   return (
+    <>
+    {banner && !isStandalone() && (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <Smartphone className="h-4 w-4 shrink-0" />
+        Add to home screen
+      </button>
+    )}
     <Sheet open={open} onOpenChange={(value) => { if (!value) finish(); else setOpen(true); }}>
       <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto [&>button]:min-h-11 [&>button]:min-w-11">
         <div className="mx-auto max-w-lg space-y-5 pb-4">
@@ -96,5 +109,6 @@ export function InstallAppStep() {
         </div>
       </SheetContent>
     </Sheet>
+    </>
   );
 }

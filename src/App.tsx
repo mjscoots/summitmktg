@@ -1,7 +1,8 @@
 import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { sectionForTab } from "@/lib/adminSections";
-import { AuthProvider } from "@/hooks/useAuth";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { Loader2 } from "lucide-react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RookieViewProvider } from "@/contexts/RookieViewContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
@@ -181,6 +182,19 @@ function PillarLinkRedirect() {
 }
 
 /** /signup opens the sign-up form on /login and keeps a personal ?ref= code. */
+/** Where the home screen icon opens: the app when signed in, sign-up when not. */
+function HomeScreenStart() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  return <Navigate to={isAuthenticated ? '/app' : '/login?mode=signup&from=homescreen'} replace />;
+}
+
 function SignupRedirect() {
   const [params] = useSearchParams();
   const ref = params.get('ref');
@@ -285,6 +299,7 @@ function LazyFallback() {
              <Route path="/apply/success" element={<ApplySuccess />} />
              <Route path="/r/:code" element={<RefLinkRedirect />} />
               <Route path="/login" element={<AuthPage />} />
+              <Route path="/start-app" element={<HomeScreenStart />} />
               {/* #1240: the Nov 2026 portal is hidden (files kept). Its links open the full app. */}
               <Route path="/portal" element={<Navigate to="/app" replace />} />
               <Route path="/portal/training/*" element={<Navigate to="/app/training" replace />} />

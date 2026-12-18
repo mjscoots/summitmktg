@@ -11,6 +11,7 @@ import { RidgelineMark } from '@/components/brand/RidgelineMark';
 import { setPageMeta } from '@/lib/pageMeta';
 import { Button } from '@/components/ui/button';
 import type { TablesUpdate } from '@/integrations/supabase/types';
+import { InstallAppStep } from '@/components/shared/InstallAppStep';
 
 const SIGNUP_REF_KEY = 'trinity_signup_ref';
 const SIGNUP_REQUEST_KEY = 'trinity_signup_request';
@@ -38,6 +39,8 @@ const AuthPage = () => {
   const [lastName, setLastName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
   const [code, setCode] = useState('');
   const [profileSaveFailed, setProfileSaveFailed] = useState(false);
@@ -172,15 +175,19 @@ const AuthPage = () => {
       setError('Enter your name, email and phone.');
       return;
     }
+    if (signupPassword.length < 8) {
+      setError('Use a password with at least 8 characters.');
+      return;
+    }
     setIsLoading(true);
     try {
       const requestId = readSignupStorage(SIGNUP_REQUEST_KEY) || crypto.randomUUID();
       sessionStorage.setItem(SIGNUP_REQUEST_KEY, requestId);
       if (signupRef) sessionStorage.setItem(SIGNUP_REF_KEY, signupRef);
-      const { error: signupError } = await supabase.auth.signInWithOtp({
+      const { data, error: signupError } = await supabase.auth.signUp({
         email: signupEmail.trim(),
+        password: signupPassword,
         options: {
-          shouldCreateUser: true,
           emailRedirectTo: `${window.location.origin}/login?mode=signup`,
           data: {
             first_name: firstName.trim(),
@@ -193,9 +200,15 @@ const AuthPage = () => {
         },
       });
       if (signupError) throw signupError;
-      setCodeStep(true);
+      // An address that already has an account comes back with no sign-in methods.
+      if (!data.session && data.user?.identities?.length === 0) {
+        throw new Error('That email already has an account. Sign in, or use Forgot your password.');
+      }
+      setSignupPassword('');
+      if (data.session) setAwaitingAuthRedirect(true);
+      else setCodeStep(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send your email. Please try again.');
+      setError(err instanceof Error ? err.message : 'Could not create your account. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -300,7 +313,7 @@ const AuthPage = () => {
         {mode === 'signup' && !profileSaveFailed && (
           codeStep ? (
             <form onSubmit={handleVerify} className="space-y-4">
-              <p className="text-sm text-muted-foreground">We emailed {signupEmail} a sign-in link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
+              <p className="text-sm text-muted-foreground">Check your email to confirm your account. We emailed {signupEmail} a link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
               <div>
                 <label htmlFor="signup-code" className="block text-sm font-medium text-foreground mb-2">Code from the email (only if it has one)</label>
                 <input id="signup-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="input-field" required disabled={isLoading} />
@@ -315,6 +328,7 @@ const AuthPage = () => {
             </form>
           ) : (
             <form onSubmit={handleSignup} className="space-y-4">
+              <InstallAppStep banner />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="signup-first" className="block text-sm font-medium text-foreground mb-2">First name</label>
@@ -333,9 +347,18 @@ const AuthPage = () => {
                 <label htmlFor="signup-phone" className="block text-sm font-medium text-foreground mb-2">Phone</label>
                 <input id="signup-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" className="input-field" required disabled={isLoading} />
               </div>
+              <div>
+                <label htmlFor="signup-password" className="block text-sm font-medium text-foreground mb-2">Password</label>
+                <div className="relative">
+                  <input id="signup-password" type={showSignupPassword ? 'text' : 'password'} value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" className="input-field pr-12" required disabled={isLoading} />
+                  <button type="button" aria-label={showSignupPassword ? 'Hide password' : 'Show password'} onClick={() => setShowSignupPassword(!showSignupPassword)} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground transition-colors" disabled={isLoading}>
+                    {showSignupPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
               <Button type="submit" disabled={isLoading} className="w-full min-h-12">
                 {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Email me a sign-in link
+                Create account
               </Button>
               <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setMode('signin'); setError(''); }} className="w-full min-h-11">
                 Back to sign in
