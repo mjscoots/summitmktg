@@ -45,3 +45,6 @@ html body.theme-orange .wordmark-mountain { fill: #FF6A00; }
 html body.theme-orange .ask-dot-on { background: #FF6A00; }
 html body.theme-orange .ridgeline-mark path { fill: #FF6A00; stroke: #FF6A00; }
 html body.theme-orange ::selection { background: rgba(255, 106, 0, 0.45); color: #FFFFFF; }
+
+/* Cover logo mountain: orange #FF6A00 (Mathew, Dec 17 2026). */
+.wordmark-mountain { fill: #FF6A00; }
