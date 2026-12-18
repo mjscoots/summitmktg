@@ -17,20 +17,12 @@ interface ManagerOption {
   user_id: string;
   full_name: string | null;
   office_name?: string | null;
+  team_name?: string | null;
 }
 
 const OTHER_MANAGER = 'other';
-const DISMISS_KEY_PREFIX = 'select-manager-dismissed:';
 
-function wasDismissed(userId: string): boolean {
-  try {
-    return sessionStorage.getItem(`${DISMISS_KEY_PREFIX}${userId}`) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-/** An optional, session-dismissible manager choice after a rep enters the app. */
+/** A required manager choice after a rep enters the app. */
 export function SelectManagerPrompt() {
   const { user, profile, realRole, refreshProfile } = useAuth();
   const [managers, setManagers] = useState<ManagerOption[]>([]);
@@ -38,18 +30,15 @@ export function SelectManagerPrompt() {
   const [managersError, setManagersError] = useState(false);
   const [selectedId, setSelectedId] = useState('');
   const [otherName, setOtherName] = useState('');
-  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const userId = user?.id;
-  const dismissed = Boolean(userId && (dismissedFor === userId || wasDismissed(userId)));
   const shouldShow = Boolean(
     user &&
     profile &&
     realRole !== 'owner' &&
     realRole !== 'admin' &&
     !profile.manager_id &&
-    !profile.recruiter?.trim() &&
-    !dismissed
+    !profile.recruiter?.trim()
   );
 
   useEffect(() => {
@@ -58,15 +47,59 @@ export function SelectManagerPrompt() {
     setManagersLoading(true);
     setManagersError(false);
 
-    void supabase.rpc('get_manager_directory').then(({ data, error }) => {
+    void Promise.all([
+      supabase.rpc('get_workspace_mentionables'),
+      supabase.rpc('get_manager_directory'),
+      supabase.from('teams').select('id, name, leader_id').eq('retired', false),
+    ]).then(([mentionablesResult, directoryResult, teamsResult]) => {
       if (cancelled) return;
-      if (error) {
-        setManagersError(true);
-      } else {
-        setManagers(((data as unknown as ManagerOption[] | null) || []).filter(
-          (manager) => manager.user_id !== userId
-        ));
+
+      const teamNames = new Map<string, string>();
+      for (const team of teamsResult.data || []) {
+        if (team.leader_id && team.name) teamNames.set(team.leader_id, team.name);
       }
+
+      const merged = new Map<string, ManagerOption>();
+      for (const person of mentionablesResult.data || []) {
+        if (person.user_id) {
+          merged.set(person.user_id, {
+            user_id: person.user_id,
+            full_name: person.full_name,
+          });
+        }
+      }
+
+      const directoryRows = (directoryResult.data as unknown as ManagerOption[] | null) || [];
+      for (const manager of directoryRows) {
+        if (!manager.user_id) continue;
+        const existing = merged.get(manager.user_id);
+        merged.set(manager.user_id, {
+          user_id: manager.user_id,
+          full_name: manager.full_name?.trim() ? manager.full_name : existing?.full_name || null,
+          office_name: manager.office_name || existing?.office_name || null,
+        });
+      }
+
+      const options = Array.from(merged.values())
+        .filter((manager) => manager.user_id !== userId && manager.full_name?.trim())
+        .map((manager) => ({
+          ...manager,
+          team_name: teamNames.get(manager.user_id) || null,
+        }))
+        .sort((a, b) => {
+          const aIsMathew = a.full_name?.trim().toLowerCase() === 'mathew joyce';
+          const bIsMathew = b.full_name?.trim().toLowerCase() === 'mathew joyce';
+          if (aIsMathew !== bIsMathew) return aIsMathew ? -1 : 1;
+
+          const aIsLeader = Boolean(a.team_name);
+          const bIsLeader = Boolean(b.team_name);
+          if (aIsLeader !== bIsLeader) return aIsLeader ? -1 : 1;
+
+          return (a.full_name || '').localeCompare(b.full_name || '');
+        });
+
+      setManagers(options);
+      setManagersError(Boolean(mentionablesResult.error && directoryResult.error));
       setManagersLoading(false);
     });
 
@@ -74,16 +107,6 @@ export function SelectManagerPrompt() {
       cancelled = true;
     };
   }, [shouldShow, userId]);
-
-  const dismiss = () => {
-    if (!userId) return;
-    try {
-      sessionStorage.setItem(`${DISMISS_KEY_PREFIX}${userId}`, 'true');
-    } catch {
-      // Component state still dismisses the prompt when session storage is unavailable.
-    }
-    setDismissedFor(userId);
-  };
 
   const selectedManager = managers.find((manager) => manager.user_id === selectedId);
   const chosenName = selectedId === OTHER_MANAGER
@@ -107,19 +130,17 @@ export function SelectManagerPrompt() {
     await refreshProfile();
     setIsSaving(false);
     toast.success('Manager saved.');
-    dismiss();
   };
 
   if (!shouldShow) return null;
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !isSaving) dismiss();
-      }}
-    >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+    <Dialog open onOpenChange={() => {}}>
+      <DialogContent
+        className="max-h-[85vh] overflow-y-auto sm:max-w-md [&>button.absolute]:hidden"
+        onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Select your manager</DialogTitle>
           <DialogDescription>
@@ -156,9 +177,9 @@ export function SelectManagerPrompt() {
                   <span className="block truncate text-sm font-medium">
                     {manager.full_name || 'Unnamed manager'}
                   </span>
-                  {manager.office_name && (
+                  {(manager.team_name || manager.office_name) && (
                     <span className="block truncate text-xs text-muted-foreground">
-                      {manager.office_name}
+                      {manager.team_name || manager.office_name}
                     </span>
                   )}
                 </span>
@@ -203,15 +224,6 @@ export function SelectManagerPrompt() {
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save manager
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={isSaving}
-            onClick={dismiss}
-            className="min-h-11 w-full"
-          >
-            Skip for now
           </Button>
         </div>
       </DialogContent>
