@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Wordmark } from '@/components/brand/Wordmark';
 import { MountainRange } from '@/components/brand/MountainRange';
 import { Eye, EyeOff, Loader2, ArrowLeft } from "lucide-react";
@@ -416,12 +416,6 @@ const AuthPage = () => {
           </div>
         )}
 
-        {mode === 'signin' && (
-          <div className="mt-8 space-y-1.5 text-center text-xs text-muted-foreground">
-            <p>Have an invite? Open your link.</p>
-            <p>Need an account? <Link to="/apply/rookie" className="text-primary underline underline-offset-2">Request a seat</Link>, or ask your manager for an invite.</p>
-          </div>
-        )}
       </main>
 
     </div>

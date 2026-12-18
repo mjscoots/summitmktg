@@ -148,7 +148,17 @@ export function ProtectedRoute({ children, requiredRole, skipAppGates = false }:
     return <Navigate to="/app" replace />;
   }
 
-  if (skipAppGates) return <>{children}</>;
+  if (skipAppGates) {
+    if (location.pathname === '/app/agreement') return <>{children}</>;
+
+    return (
+      <Suspense fallback={<GateFallback />}>
+        <FirstAccessEntryGate>
+          <BootcampGate>{children}</BootcampGate>
+        </FirstAccessEntryGate>
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense fallback={<GateFallback />}>

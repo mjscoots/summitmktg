@@ -37,6 +37,19 @@ export function BootcampGate({ children }: BootcampGateProps) {
     }
   }, [isLoading, profile?.status, signOut, navigate]);
 
+  if (isLoading || authLoading || profile?.status === 'rejected' || recruitGate.isLoading || agreementGate.isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // New reps sign in FirstAccessEntryGate, so they never get this second paperwork stop.
+  if (agreementGate.required && !usesNewRepFlow(user?.created_at, realRole, isViewingAs) && location.pathname !== '/app/agreement') {
+    return <Navigate to="/app/agreement" replace />;
+  }
+
   // Don't gate Summer Checklist routes themselves
   if (location.pathname.startsWith('/bootcamp') || location.pathname.startsWith('/summer-checklist')) {
     return <>{children}</>;
@@ -47,22 +60,9 @@ export function BootcampGate({ children }: BootcampGateProps) {
     return <>{children}</>;
   }
 
-  if (isLoading || authLoading || profile?.status === 'rejected' || recruitGate.isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   // A locked recruit sees the first path and nothing else, until it is finished.
   if (recruitGate.locked && !progress?.bootcamp_completed) {
     return <Navigate to="/recruit-course" replace />;
-  }
-
-  // New reps sign in FirstAccessEntryGate, so they never get this second paperwork stop.
-  if (agreementGate.required && !usesNewRepFlow(user?.created_at, realRole, isViewingAs) && location.pathname !== '/app/agreement') {
-    return <Navigate to="/app/agreement" replace />;
   }
 
   // Optional setup and manager selection never block an app page.
