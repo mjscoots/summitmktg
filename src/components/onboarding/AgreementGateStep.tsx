@@ -73,14 +73,22 @@ export function AgreementGateStep({ title, bodyMd, onSign, onBack }: AgreementGa
         tabIndex={0}
         aria-label={title}
       >
-        <h3 className="mb-3 text-base font-semibold text-white">{title}</h3>
+        {!bodyMd.trimStart().startsWith('# ') && (
+          <h3 className="mb-3 text-base font-semibold text-white">{title}</h3>
+        )}
         <Markdown source={bodyMd} />
       </div>
 
-      <div className="flex min-h-[44px] items-center gap-3">
-        <Checkbox id="gate-agreement-read" checked={agreed} onCheckedChange={value => setAgreed(value === true)} disabled={saving} />
-        <label htmlFor="gate-agreement-read" className="text-sm text-white">I have read and agree</label>
-      </div>
+      <label htmlFor="gate-agreement-read" className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-white">
+        <Checkbox
+          id="gate-agreement-read"
+          checked={agreed}
+          onCheckedChange={value => setAgreed(value === true)}
+          disabled={saving}
+          className="!h-5 !w-5 !min-h-0 !min-w-0 shrink-0 rounded-[4px] border-white/40 data-[state=checked]:border-[#FF6A00] data-[state=checked]:bg-[#FF6A00] data-[state=checked]:text-[#0A0A0A]"
+        />
+        I have read and agree
+      </label>
 
       <div>
         <label htmlFor="gate-agreement-name" className="mb-1.5 block text-sm font-medium text-white/80">Type your full name</label>

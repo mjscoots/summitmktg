@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,16 +13,52 @@ function splitName(fullName?: string | null): [string, string] {
   return [parts[0] ?? '', parts.slice(1).join(' ')];
 }
 
+function metaString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+type ProfileInfo = {
+  full_name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+};
+
+type UserInfo = {
+  email?: string | null;
+  user_metadata?: Record<string, unknown>;
+};
+
+function getPrefilledInfo(profile: ProfileInfo | null | undefined, user: UserInfo | null | undefined) {
+  const meta = user?.user_metadata ?? {};
+  const [profileFirst, profileLast] = splitName(profile?.full_name);
+  const [metaFirst, metaLast] = splitName(metaString(meta.full_name));
+  return {
+    first: profileFirst || metaString(meta.first_name) || metaFirst,
+    last: profileLast || metaString(meta.last_name) || metaLast,
+    phone: profile?.phone?.trim() || metaString(meta.phone),
+    email: profile?.email?.trim() || user?.email?.trim() || '',
+  };
+}
+
 /** Step 1 of the first-access gate: the rep confirms their details before paperwork. */
 export function RepInfoStep({ onContinue }: { onContinue: () => void }) {
   const { user, profile, refreshProfile } = useAuth();
-  const [initialFirst, initialLast] = splitName(profile?.full_name);
-  const [firstName, setFirstName] = useState(initialFirst);
-  const [lastName, setLastName] = useState(initialLast);
-  const [phone, setPhone] = useState(profile?.phone ?? '');
-  const [email, setEmail] = useState(profile?.email || user?.email || '');
+  const touchedRef = useRef({ first: false, last: false, phone: false, email: false });
+  const initialInfo = getPrefilledInfo(profile, user);
+  const [firstName, setFirstName] = useState(initialInfo.first);
+  const [lastName, setLastName] = useState(initialInfo.last);
+  const [phone, setPhone] = useState(initialInfo.phone);
+  const [email, setEmail] = useState(initialInfo.email);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const info = getPrefilledInfo(profile, user);
+    if (!touchedRef.current.first) setFirstName(current => current || info.first);
+    if (!touchedRef.current.last) setLastName(current => current || info.last);
+    if (!touchedRef.current.phone) setPhone(current => current || info.phone);
+    if (!touchedRef.current.email) setEmail(current => current || info.email);
+  }, [profile, user]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -65,19 +101,19 @@ export function RepInfoStep({ onContinue }: { onContinue: () => void }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="rep-info-first" className={LABEL_CLASS}>First name</label>
-          <input id="rep-info-first" autoComplete="given-name" autoCapitalize="words" value={firstName} onChange={e => setFirstName(e.target.value)} className={INPUT_CLASS} required disabled={saving} />
+          <input id="rep-info-first" autoComplete="given-name" autoCapitalize="words" value={firstName} onChange={e => { touchedRef.current.first = true; setFirstName(e.target.value); }} className={INPUT_CLASS} required disabled={saving} />
         </div>
         <div>
           <label htmlFor="rep-info-last" className={LABEL_CLASS}>Last name</label>
-          <input id="rep-info-last" autoComplete="family-name" autoCapitalize="words" value={lastName} onChange={e => setLastName(e.target.value)} className={INPUT_CLASS} required disabled={saving} />
+          <input id="rep-info-last" autoComplete="family-name" autoCapitalize="words" value={lastName} onChange={e => { touchedRef.current.last = true; setLastName(e.target.value); }} className={INPUT_CLASS} required disabled={saving} />
         </div>
         <div>
           <label htmlFor="rep-info-phone" className={LABEL_CLASS}>Phone number</label>
-          <input id="rep-info-phone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} className={INPUT_CLASS} required disabled={saving} />
+          <input id="rep-info-phone" type="tel" autoComplete="tel" value={phone} onChange={e => { touchedRef.current.phone = true; setPhone(e.target.value); }} className={INPUT_CLASS} required disabled={saving} />
         </div>
         <div>
           <label htmlFor="rep-info-email" className={LABEL_CLASS}>Email</label>
-          <input id="rep-info-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} className={INPUT_CLASS} required disabled={saving} />
+          <input id="rep-info-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={e => { touchedRef.current.email = true; setEmail(e.target.value); }} className={INPUT_CLASS} required disabled={saving} />
         </div>
       </div>
 
