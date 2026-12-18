@@ -14,6 +14,7 @@ import { UserPlus, Search, Shield, CheckCircle, XCircle, Edit2, ChevronUp, Chevr
 import AccessTiersPanel from '@/components/admin/AccessTiersPanel';
 import SeatsPanel from '@/components/admin/SeatsPanel';
 import LeadsImportPanel from '@/components/admin/LeadsImportPanel';
+import ConnectManagersPanel from '@/components/admin/ConnectManagersPanel';
 
 import AdminRegionsPanel from '@/components/admin/AdminRegionsPanel';
 import AdminVerticalLeadsPanel from '@/components/admin/AdminVerticalLeadsPanel';
@@ -546,6 +547,12 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               />
             )}
           </TabsContent>
+
+          {section === 'people' && isAdmin && (
+            <TabsContent value="connect-managers">
+              <ConnectManagersPanel />
+            </TabsContent>
+          )}
 
           {/* ========== TEAMS TAB ========== */}
           <TabsContent value="teams">

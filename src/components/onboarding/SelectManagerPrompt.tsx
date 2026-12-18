@@ -1,0 +1,222 @@
+import { useEffect, useState } from 'react';
+import { Check, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+interface ManagerOption {
+  user_id: string;
+  full_name: string | null;
+  office_name?: string | null;
+}
+
+const OTHER_MANAGER = 'other';
+const DISMISS_KEY_PREFIX = 'select-manager-dismissed:';
+
+function wasDismissed(userId: string): boolean {
+  try {
+    return sessionStorage.getItem(`${DISMISS_KEY_PREFIX}${userId}`) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** An optional, session-dismissible manager choice after a rep enters the app. */
+export function SelectManagerPrompt() {
+  const { user, profile, realRole, refreshProfile } = useAuth();
+  const [managers, setManagers] = useState<ManagerOption[]>([]);
+  const [managersLoading, setManagersLoading] = useState(false);
+  const [managersError, setManagersError] = useState(false);
+  const [selectedId, setSelectedId] = useState('');
+  const [otherName, setOtherName] = useState('');
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const userId = user?.id;
+  const dismissed = Boolean(userId && (dismissedFor === userId || wasDismissed(userId)));
+  const shouldShow = Boolean(
+    user &&
+    profile &&
+    realRole !== 'owner' &&
+    realRole !== 'admin' &&
+    !profile.manager_id &&
+    !profile.recruiter?.trim() &&
+    !dismissed
+  );
+
+  useEffect(() => {
+    if (!shouldShow) return;
+    let cancelled = false;
+    setManagersLoading(true);
+    setManagersError(false);
+
+    void supabase.rpc('get_manager_directory').then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        setManagersError(true);
+      } else {
+        setManagers(((data as unknown as ManagerOption[] | null) || []).filter(
+          (manager) => manager.user_id !== userId
+        ));
+      }
+      setManagersLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldShow, userId]);
+
+  const dismiss = () => {
+    if (!userId) return;
+    try {
+      sessionStorage.setItem(`${DISMISS_KEY_PREFIX}${userId}`, 'true');
+    } catch {
+      // Component state still dismisses the prompt when session storage is unavailable.
+    }
+    setDismissedFor(userId);
+  };
+
+  const selectedManager = managers.find((manager) => manager.user_id === selectedId);
+  const chosenName = selectedId === OTHER_MANAGER
+    ? otherName.trim()
+    : selectedManager?.full_name?.trim() || '';
+
+  const saveManager = async () => {
+    if (!profile || !chosenName || isSaving) return;
+    setIsSaving(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ recruiter: chosenName })
+      .eq('user_id', profile.user_id);
+
+    if (error) {
+      setIsSaving(false);
+      toast.error('Could not save your manager. Please try again.');
+      return;
+    }
+
+    await refreshProfile();
+    setIsSaving(false);
+    toast.success('Manager saved.');
+    dismiss();
+  };
+
+  if (!shouldShow) return null;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !isSaving) dismiss();
+      }}
+    >
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Select your manager</DialogTitle>
+          <DialogDescription>
+            Pick your direct manager. If they are not listed yet, choose Other and type their name.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2">
+          {managersLoading && (
+            <div className="flex justify-center py-4">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
+          )}
+          {managersError && (
+            <p className="text-sm text-muted-foreground">
+              Could not load the manager list. Choose Other to type a name.
+            </p>
+          )}
+          {managers.map((manager) => {
+            const selected = selectedId === manager.user_id;
+            return (
+              <button
+                key={manager.user_id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSelectedId(manager.user_id)}
+                className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors ${
+                  selected
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'border-border/50 bg-card/40 text-foreground hover:bg-card/70'
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">
+                    {manager.full_name || 'Unnamed manager'}
+                  </span>
+                  {manager.office_name && (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {manager.office_name}
+                    </span>
+                  )}
+                </span>
+                {selected && <Check className="ml-3 h-4 w-4 shrink-0 text-primary" />}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={selectedId === OTHER_MANAGER}
+            onClick={() => setSelectedId(OTHER_MANAGER)}
+            className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
+              selectedId === OTHER_MANAGER
+                ? 'border-primary bg-primary/10 text-foreground'
+                : 'border-border/50 bg-card/40 text-foreground hover:bg-card/70'
+            }`}
+          >
+            Other
+            {selectedId === OTHER_MANAGER && <Check className="h-4 w-4 text-primary" />}
+          </button>
+          {selectedId === OTHER_MANAGER && (
+            <div>
+              <label htmlFor="other-manager-name" className="sr-only">Manager name</label>
+              <Input
+                id="other-manager-name"
+                value={otherName}
+                onChange={(event) => setOtherName(event.target.value)}
+                placeholder="Type your manager's name"
+                className="min-h-12"
+                autoFocus
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Button
+            type="button"
+            disabled={!chosenName || isSaving}
+            onClick={() => void saveManager()}
+            className="min-h-11 w-full bg-[#FF6A00] text-[#0A0A0A] hover:bg-[#FF6A00]/90"
+          >
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save manager
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isSaving}
+            onClick={dismiss}
+            className="min-h-11 w-full"
+          >
+            Skip for now
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default SelectManagerPrompt;

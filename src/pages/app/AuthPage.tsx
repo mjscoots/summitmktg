@@ -257,7 +257,7 @@ const AuthPage = () => {
             {mode === 'signup' ? 'Create your account' : 'Welcome back'}
           </h1>
           <p className="text-muted-foreground text-sm">
-            {mode === 'signup' ? 'Your account will need approval.' : 'Sign in to Trinity.'}
+            {mode === 'signup' ? 'Sign your paperwork and get right in.' : 'Sign in to Trinity.'}
           </p>
         </div>
 

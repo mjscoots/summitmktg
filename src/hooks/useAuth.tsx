@@ -23,6 +23,7 @@ interface Profile {
   team_id: string | null;
   pillar_slug: string | null;
   direct_manager: string | null;
+  manager_id: string | null;
 
   approved: boolean | null;
   referred_by: string | null;

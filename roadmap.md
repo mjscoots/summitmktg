@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 18 direct entry and manager connection
+- [x] Remove the rookie approval wall and frontend approval writes while preserving rejection, first-path and paperwork gates
+- [x] Update the sign-up subtitle and add the optional manager selection prompt
+- [x] Add the admin-only Connect managers tab using the existing placement sheet
+- [x] Verify the frontend diff, protected checksums and automatic build only; no app interaction or data changes
+
 ## December 18 sign-up and first path
 - [x] Three-step first path: Peter's Intro, Sunblock Interview, Final Commitment, then Take me there
 - [x] Home screen icon opens /start-app; Add to home screen button on the sign-up card
