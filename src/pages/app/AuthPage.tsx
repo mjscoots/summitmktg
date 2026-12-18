@@ -107,9 +107,13 @@ const AuthPage = () => {
         if (requestId && user.user_metadata.self_signup_request === requestId) {
           const metadata = user.user_metadata;
           const ref = typeof metadata.ref_code === 'string' ? metadata.ref_code.trim() : '';
+          const isPillarsRef = ref.toLowerCase() === 'pillars';
           const updates: TablesUpdate<'profiles'> = {
             phone: typeof metadata.phone === 'string' ? metadata.phone : null,
-            ...(ref ? { referred_by: ref, recruiter: ref, recruited_by_name: ref } : {}),
+            ...(ref ? {
+              referred_by: ref,
+              ...(!isPillarsRef ? { recruiter: ref, recruited_by_name: ref } : {}),
+            } : {}),
           };
           const { error: profileError } = await supabase.from('profiles')
             .update(updates).eq('user_id', user.id).select('user_id').single();

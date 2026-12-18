@@ -38,7 +38,7 @@ export function SelectManagerPrompt() {
     realRole !== 'owner' &&
     realRole !== 'admin' &&
     !profile.manager_id &&
-    !profile.recruiter?.trim()
+    (!profile.recruiter?.trim() || profile.recruiter.trim().toLowerCase() === 'pillars')
   );
 
   useEffect(() => {
