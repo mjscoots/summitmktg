@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { setPageMeta } from '@/lib/pageMeta';
 
 type Preview =
@@ -40,10 +40,11 @@ const InvitePage = () => {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [accountExists, setAccountExists] = useState(false);
-  const [codeStep, setCodeStep] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const justCreated = useRef(false);
   const [greetName, setGreetName] = useState('');
   const [inviterFirst, setInviterFirst] = useState('');
-  const [code, setCode] = useState('');
 
 
 
@@ -57,7 +58,8 @@ const InvitePage = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      toast('You already have an account');
+      // A fresh account goes to the app, where the paperwork step opens first.
+      if (!justCreated.current) toast('You already have an account');
       navigate('/app', { replace: true });
     }
   }, [isAuthenticated, navigate]);
@@ -90,6 +92,10 @@ const InvitePage = () => {
       setError('First name, last name and email are required.');
       return;
     }
+    if (password.length < 8) {
+      setError('Use a password with at least 8 characters.');
+      return;
+    }
     setSubmitting(true);
     const { data, error: fnError } = await supabase.functions.invoke('redeem-invite', {
       body: {
@@ -99,6 +105,7 @@ const InvitePage = () => {
         last_name: lastName.trim(),
         email: email.trim(),
         phone: phone.trim() || null,
+        password,
       },
     });
     const result = (data || {}) as { status?: string; message?: string };
@@ -124,26 +131,19 @@ const InvitePage = () => {
       return;
     }
 
-    await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
-    setSubmitting(false);
-    setCodeStep(true);
-  };
-
-  const verify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const { error: verifyError } = await supabase.auth.verifyOtp({
+    // The account exists now. Sign in with the password they just chose.
+    justCreated.current = true;
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
-      token: code.trim(),
-      type: 'email',
+      password,
     });
-    setSubmitting(false);
-    if (verifyError) {
-      setError(verifyError.message);
-      return;
+    setPassword('');
+    if (signInError) {
+      justCreated.current = false;
+      setSubmitting(false);
+      toast.success('Account created. Sign in with your new password.');
+      navigate('/login', { replace: true });
     }
-    // Pass 119 - a brand new person lands in the day-one watch course first.
-    navigate('/recruit-course', { replace: true });
   };
 
   const shell = (children: React.ReactNode) => (
@@ -195,31 +195,6 @@ const InvitePage = () => {
     );
   }
 
-  if (codeStep) {
-    return shell(
-      <form onSubmit={verify} className="public-surface p-6">
-        <h1 className="text-lg font-extrabold text-foreground">Check your email</h1>
-        <p className="mt-1 text-sm text-muted-foreground">We emailed {email} a sign-in link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
-        <div className="mt-4">
-          <Label htmlFor="code">Code (only if the email has one)</Label>
-          <Input
-            id="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            className="min-h-12"
-          />
-        </div>
-        {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={submitting} className="mt-4 min-h-12 w-full">
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Sign in
-        </Button>
-      </form>,
-    );
-  }
-
   const details = [
     preview.vertical ? VERTICAL_LABELS[preview.vertical] || preview.vertical : null,
     preview.team_name,
@@ -255,7 +230,31 @@ const InvitePage = () => {
         </div>
         <div>
           <Label htmlFor="phone">Phone</Label>
-          <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-12" />
+          <Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="min-h-12" />
+        </div>
+        <div>
+          <Label htmlFor="password">Password</Label>
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              className="min-h-12 pr-12"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
 

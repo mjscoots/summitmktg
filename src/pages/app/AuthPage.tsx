@@ -10,7 +10,6 @@ import { CheckCircle } from "lucide-react";
 import { setPageMeta } from '@/lib/pageMeta';
 import { Button } from '@/components/ui/button';
 import type { TablesUpdate } from '@/integrations/supabase/types';
-import { InstallAppStep } from '@/components/shared/InstallAppStep';
 
 const SIGNUP_REF_KEY = 'trinity_signup_ref';
 const SIGNUP_REQUEST_KEY = 'trinity_signup_request';
@@ -30,18 +29,9 @@ const AuthPage = () => {
   const declinedReason = searchParams.get("reason") === "declined";
   const { signIn, isAuthenticated } = useAuth();
   
-  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(() =>
-    searchParams.get('mode') === 'signup' || searchParams.has('ref') ? 'signup' : 'signin'
-  );
-  const [signupRef, setSignupRef] = useState(() => searchParams.get('ref')?.trim() || readSignupStorage(SIGNUP_REF_KEY));
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [signupEmail, setSignupEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
-  const [codeStep, setCodeStep] = useState(false);
-  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<'signin' | 'forgot'>('signin');
+  // Old sign-up links land here. New accounts come only from an invite link.
+  const inviteOnlyNotice = searchParams.get('mode') === 'signup' || searchParams.has('ref');
   const [profileSaveFailed, setProfileSaveFailed] = useState(false);
   const [redirectRetry, setRedirectRetry] = useState(0);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -54,19 +44,6 @@ const AuthPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [awaitingAuthRedirect, setAwaitingAuthRedirect] = useState(false);
-
-  useEffect(() => {
-    const ref = searchParams.get('ref')?.trim();
-    if (ref) {
-      setSignupRef(ref);
-      try {
-        sessionStorage.setItem(SIGNUP_REF_KEY, ref);
-      } catch {
-        setError('Your browser could not keep your referral link. Please allow session storage.');
-      }
-    }
-    if (searchParams.get('mode') === 'signup' || searchParams.has('ref')) setMode('signup');
-  }, [searchParams]);
 
   useEffect(() => {
     setPageMeta({
@@ -170,71 +147,6 @@ const AuthPage = () => {
     setAwaitingAuthRedirect(true);
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLoading) return;
-    setError('');
-    if (!firstName.trim() || !lastName.trim() || !signupEmail.trim() || !phone.trim()) {
-      setError('Enter your name, email and phone.');
-      return;
-    }
-    if (signupPassword.length < 8) {
-      setError('Use a password with at least 8 characters.');
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const requestId = readSignupStorage(SIGNUP_REQUEST_KEY) || crypto.randomUUID();
-      sessionStorage.setItem(SIGNUP_REQUEST_KEY, requestId);
-      if (signupRef) sessionStorage.setItem(SIGNUP_REF_KEY, signupRef);
-      const { data, error: signupError } = await supabase.auth.signUp({
-        email: signupEmail.trim(),
-        password: signupPassword,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login?mode=signup`,
-          data: {
-            first_name: firstName.trim(),
-            last_name: lastName.trim(),
-            full_name: `${firstName.trim()} ${lastName.trim()}`,
-            phone: phone.trim(),
-            self_signup_request: requestId,
-            ...(signupRef ? { ref_code: signupRef, referred_by: signupRef } : {}),
-          },
-        },
-      });
-      if (signupError) throw signupError;
-      // An address that already has an account comes back with no sign-in methods.
-      if (!data.session && data.user?.identities?.length === 0) {
-        throw new Error('That email already has an account. Sign in, or use Forgot your password.');
-      }
-      setSignupPassword('');
-      if (data.session) setAwaitingAuthRedirect(true);
-      else setCodeStep(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create your account. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLoading) return;
-    setError('');
-    setIsLoading(true);
-    try {
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        email: signupEmail.trim(), token: code.trim(), type: 'email',
-      });
-      if (verifyError) throw verifyError;
-      if (!data.session) throw new Error('Please request a new code and try again.');
-      setAwaitingAuthRedirect(true);
-    } catch (err) {
-      setIsLoading(false);
-      setError(err instanceof Error ? err.message : 'Could not verify your code. Please try again.');
-    }
-  };
-
   return (
     <div className="gold-world public-auth min-h-screen flex items-center justify-center px-5 py-10 sm:px-6 sm:py-12">
       {/* The range sits behind the sign in card, bottom aligned. */}
@@ -256,16 +168,22 @@ const AuthPage = () => {
             <Wordmark variant="heroMono" height={84} />
           </div>
           <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground mb-1">
-            {mode === 'signup' ? 'Create your account' : 'Welcome back'}
+            Welcome back
           </h1>
           <p className="text-muted-foreground text-sm">
-            {mode === 'signup' ? 'Sign your paperwork and get right in.' : 'Sign in to Trinity.'}
+            Sign in to Trinity.
           </p>
         </div>
 
         {declinedReason && (
           <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
             Sorry, your logins are no longer valid. Please go back and repeat the sign-up process and your logins will be granted.
+          </div>
+        )}
+
+        {inviteOnlyNotice && mode === 'signin' && (
+          <div className="mb-6 rounded-lg border border-border bg-muted/30 p-4 text-sm text-foreground">
+            New accounts are by invite only. Ask your manager for your signup link, then open it to create your account.
           </div>
         )}
 
@@ -298,9 +216,6 @@ const AuthPage = () => {
             <button type="submit" disabled={isLoading} className="btn-primary w-full mt-6">
               {isLoading ? (<><Loader2 className="w-4 h-4 animate-spin" /> Signing in</>) : "Sign in"}
             </button>
-            <Button type="button" variant="outline" disabled={isLoading} onClick={() => { setError(''); setMode('signup'); }} className="w-full min-h-11">
-              Create an account
-            </Button>
             <button
               type="button"
               onClick={() => setMode('forgot')}
@@ -311,63 +226,6 @@ const AuthPage = () => {
           </form>
         )}
 
-        {/* SIGN UP */}
-        {mode === 'signup' && !profileSaveFailed && (
-          codeStep ? (
-            <form onSubmit={handleVerify} className="space-y-4">
-              <p className="text-sm text-muted-foreground">Check your email to confirm your account. We emailed {signupEmail} a link. Open it on this device to finish. If your email shows a code instead, enter it below.</p>
-              <div>
-                <label htmlFor="signup-code" className="block text-sm font-medium text-foreground mb-2">Code from the email (only if it has one)</label>
-                <input id="signup-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="input-field" required disabled={isLoading} />
-              </div>
-              <Button type="submit" disabled={isLoading} className="w-full min-h-12">
-                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Verify email
-              </Button>
-              <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setCodeStep(false); setCode(''); setError(''); }} className="w-full min-h-11">
-                Change details or resend the email
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleSignup} className="space-y-4">
-              <InstallAppStep banner />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="signup-first" className="block text-sm font-medium text-foreground mb-2">First name</label>
-                  <input id="signup-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" className="input-field" required disabled={isLoading} />
-                </div>
-                <div>
-                  <label htmlFor="signup-last" className="block text-sm font-medium text-foreground mb-2">Last name</label>
-                  <input id="signup-last" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" className="input-field" required disabled={isLoading} />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="signup-email" className="block text-sm font-medium text-foreground mb-2">Email</label>
-                <input id="signup-email" type="email" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} autoComplete="email" className="input-field" required disabled={isLoading} />
-              </div>
-              <div>
-                <label htmlFor="signup-phone" className="block text-sm font-medium text-foreground mb-2">Phone</label>
-                <input id="signup-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" className="input-field" required disabled={isLoading} />
-              </div>
-              <div>
-                <label htmlFor="signup-password" className="block text-sm font-medium text-foreground mb-2">Password</label>
-                <div className="relative">
-                  <input id="signup-password" type={showSignupPassword ? 'text' : 'password'} value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" className="input-field pr-12" required disabled={isLoading} />
-                  <button type="button" aria-label={showSignupPassword ? 'Hide password' : 'Show password'} onClick={() => setShowSignupPassword(!showSignupPassword)} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground transition-colors" disabled={isLoading}>
-                    {showSignupPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-              </div>
-              <Button type="submit" disabled={isLoading} className="w-full min-h-12">
-                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Create account
-              </Button>
-              <Button type="button" variant="ghost" disabled={isLoading} onClick={() => { setMode('signin'); setError(''); }} className="w-full min-h-11">
-                Back to sign in
-              </Button>
-            </form>
-          )
-        )}
         {/* FORGOT PASSWORD */}
         {mode === 'forgot' && (
           <div className="space-y-4">

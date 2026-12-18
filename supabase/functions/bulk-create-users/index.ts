@@ -776,6 +776,14 @@ Deno.serve(async (req) => {
 
             let userId: string | null = null;
 
+            // Accounts are invite-only. Staff tools write a server-only signup pass first.
+            await supabaseAdmin.from("signup_passes").upsert({
+              email: String(emailForCreate).trim().toLowerCase(),
+              source: "staff",
+              invite_id: null,
+              created_at: new Date().toISOString(),
+            });
+
             const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
               email: emailForCreate,
               phone: normalizedPhone,

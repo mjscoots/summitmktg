@@ -14,9 +14,10 @@ Roster-invited approval bypass reads only session user app_metadata.roster_invit
 Non-owner RecruitsPage loads only get_my_leads; shared boards and other reps' referrals remain owner-only to protect captured contacts.
 Portal resources read active shared managed_links with existing audience filtering; production tables remain on the leaderboard rather than the resource list.
 The roster invite endpoint uses a server-held shared-secret guard before any privileged lookup; absent configuration must leave invitations inactive and roles unchanged.
-Self sign-up uses email and password with a browser request marker in metadata; finish only the matching new user's phone and referral text before existing gates run, so existing accounts and privileged profile fields stay untouched.
+Accounts are invite-only and the rule lives in the database: handle_new_user refuses any Auth-created user without a fresh server-written signup_passes row for that email, spends the invite in the same transaction and always starts the account as rookie; never add a client signUp call or a role from metadata, because UI checks alone leave signup open.
+Manager promotion happens only in the paperwork acceptance trigger for accounts that joined through an owner or admin manager invite; edge functions never write a manager role for a new signup, so a rookie link cannot produce a manager.
 The first path on /recruit-course is three steps over existing bootcamp_progress fields; BootcampGate releases the day-one lock once bootcamp_completed is true, and the skipped videos and checklist pages stay in the app.
-The manifest opens /start-app, which sends signed-in users to /app and everyone else to sign-up; index.html stays untouched.
+The manifest opens /start-app, which sends signed-in users to /app and everyone else to sign-in; old sign-up paths show sign-in with an invite-only notice; index.html stays untouched.
 Approval attribution resolves referral codes only in the admin queue and falls back to profile text, so public sign-up never reads another user's code or writes recruiter IDs.
 AppLayout provides AppBackContext and owns history-aware Back controls; PageBackButton stays visible only outside the shell to prevent duplicate navigation.
 Install guidance captures the browser prompt before React mounts and uses device-only dismissal state; keep manifest-only installability and existing push workers untouched.

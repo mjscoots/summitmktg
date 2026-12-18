@@ -107,6 +107,14 @@ Deno.serve(async (req) => {
     return json({ decision: "would_invite", email, full_name: fullName, dry_run: true });
   }
 
+  // Accounts are invite-only. Staff tools write a server-only signup pass first.
+  await admin.from("signup_passes").upsert({
+    email: String(email).trim().toLowerCase(),
+    source: "staff",
+    invite_id: null,
+    created_at: new Date().toISOString(),
+  });
+
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName, phone: phone || undefined },
     redirectTo: `${siteOrigin}/reset-password`,

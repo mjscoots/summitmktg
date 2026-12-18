@@ -58,6 +58,9 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [phone, setPhone] = useState('');
   const [vertical, setVertical] = useState<string>(activeVertical || 'Pest');
   const [teamId, setTeamId] = useState<string>('');
+  // Only the owner and admins can make a manager link. Managers always make rookie links.
+  const [linkRole, setLinkRole] = useState<'rookie' | 'manager'>('rookie');
+  const [madeRole, setMadeRole] = useState<'rookie' | 'manager'>('rookie');
   const [link, setLink] = useState<string | null>(null);
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [rows, setRows] = useState<InviteRow[]>([]);
@@ -84,7 +87,8 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     }
     setSaving(true);
     setLink(null);
-    const { data, error } = await (supabase as any).rpc('create_invite', {
+    const makeManager = isStaff && linkRole === 'manager';
+    const { data, error } = await (supabase as any).rpc(makeManager ? 'create_manager_invite' : 'create_invite', {
       _first_name: firstName.trim(),
       _last_name: lastName.trim() || null,
       _phone: phone.trim() || null,
@@ -101,6 +105,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       toast.error('Could not create the invite');
       return;
     }
+    setMadeRole(makeManager ? 'manager' : 'rookie');
     setLink(`${window.location.origin}/invite/${token}`);
     setLastName('');
     setPhone('');
@@ -152,15 +157,17 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
         <DialogHeader>
           <DialogTitle>Invite by link</DialogTitle>
           <DialogDescription>
-            This makes a single use link. You send it yourself, we send no text message. Whoever
-            opens it joins your workspace and still waits for approval.
+            This makes a single use signup link. You send it yourself, we send no text message.
+            {isStaff
+              ? ' A manager link makes a manager once they sign the paperwork. A rookie link makes a rookie under you.'
+              : ' Whoever opens it creates a rookie account under you.'}
           </DialogDescription>
         </DialogHeader>
 
         {link ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-muted/30 p-4">
-              <p className="text-xs text-muted-foreground">Invite link</p>
+              <p className="text-xs text-muted-foreground">{madeRole === 'manager' ? 'Manager signup link' : 'Rookie signup link'}</p>
               <p className="mt-2 break-all text-base font-semibold leading-snug text-foreground">{link}</p>
               <p className="mt-2 text-xs text-muted-foreground">Single use, good for 7 days</p>
             </div>
@@ -178,6 +185,18 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
           </div>
         ) : (
           <div className="space-y-4">
+            {isStaff && (
+              <div>
+                <Label>Link type</Label>
+                <Select value={linkRole} onValueChange={(value) => setLinkRole(value as 'rookie' | 'manager')}>
+                  <SelectTrigger className="min-h-11" aria-label="Link type"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="rookie">Rookie signup link</SelectItem>
+                    <SelectItem value="manager">Manager signup link</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="invite-first">First name</Label>
@@ -236,7 +255,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
 
             <Button onClick={create} disabled={saving} className="min-h-11 w-full">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create invite link
+              {isStaff && linkRole === 'manager' ? 'Create manager signup link' : 'Create signup link'}
             </Button>
           </div>
         )}

@@ -181,8 +181,7 @@ function PillarLinkRedirect() {
   return <Navigate to={applicationReferralPath(search, { pillarToken: token })} replace />;
 }
 
-/** /signup opens the sign-up form on /login and keeps a personal ?ref= code. */
-/** Where the home screen icon opens: the app when signed in, sign-up when not. */
+/** Where the home screen icon opens: the app when signed in, sign-in when not. */
 function HomeScreenStart() {
   const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
@@ -192,13 +191,12 @@ function HomeScreenStart() {
       </div>
     );
   }
-  return <Navigate to={isAuthenticated ? '/app' : '/login?mode=signup&from=homescreen'} replace />;
+  return <Navigate to={isAuthenticated ? '/app' : '/login'} replace />;
 }
 
+/** Old open sign-up links: accounts are invite-only, so these show sign-in with a notice. */
 function SignupRedirect() {
-  const [params] = useSearchParams();
-  const ref = params.get('ref');
-  return <Navigate to={`/login?mode=signup${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`} replace />;
+  return <Navigate to="/login?mode=signup" replace />;
 }
 
 function VideoDeepLinkRedirect() {
@@ -313,7 +311,7 @@ function LazyFallback() {
               <Route path="/pending-approval" element={<><PendingApproval /><InstallAppStep /></>} />
               {/* Easy sign-up links open the sign-up form on /login */}
               <Route path="/signup" element={<SignupRedirect />} />
-              <Route path="/pillars" element={<Navigate to="/login?mode=signup&ref=pillars" replace />} />
+              <Route path="/pillars" element={<SignupRedirect />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
 
               {/* ========== DAY ONE WATCH COURSE ========== */}

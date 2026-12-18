@@ -59,6 +59,12 @@ Deno.serve(async (req) => {
     });
     if (!ipAllowed) return json({ status: "rate_limited" }, 429);
 
+    // The password is checked before the link is looked at, same rule as sign-in accounts.
+    const password = typeof body.password === "string" ? body.password : "";
+    if (password.length < 8 || password.length > 72) {
+      return json({ status: "invalid_input", message: "Use a password with 8 to 72 characters." }, 200);
+    }
+
     const { data: claim, error: claimError } = await admin.rpc("redeem_invite", {
       p_token: token,
       p_first_name: String(body.first_name || ""),
@@ -72,18 +78,17 @@ Deno.serve(async (req) => {
 
     const email = String(invite.email);
     const fullName = String(invite.full_name);
-    const role = String(invite.role || "rep");
-    // 'rep' is the invite wording; the app stores rookie for a field rep.
-    const appRole = role === "rep" ? "rookie" : role === "vertical lead" ? "manager" : role;
-
+    // Every new account starts as a rookie. A manager link is promoted by the
+    // database when the person signs the paperwork, never here.
+    // redeem_invite wrote the one-email signup pass; the database refuses any
+    // new account without it and spends the link in the same step.
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
-      password: crypto.randomUUID() + crypto.randomUUID(),
+      password,
       email_confirm: true,
       user_metadata: {
         full_name: fullName,
         phone: invite.phone || undefined,
-        selected_role: appRole,
       },
     });
 
@@ -115,16 +120,9 @@ Deno.serve(async (req) => {
         region: (invite.region as string) || null,
         vertical: (invite.vertical as string) || "Pest",
         status: "active",
-        // Pass 96 — an invited rep still waits for an owner decision, so they
-        // land in the Approvals tab instead of arriving pre-approved.
         approved: false,
       })
       .eq("user_id", userId);
-
-    if (appRole !== "rookie") {
-      await admin.from("user_roles").insert({ user_id: userId, role: appRole });
-      await admin.from("user_roles").delete().eq("user_id", userId).eq("role", "rookie");
-    }
 
     {
       const enrollVertical = (invite.vertical as string) || "Pest";

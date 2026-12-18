@@ -18,7 +18,7 @@ import {
  * other gate or the approval wait screen. Everyone else passes straight through.
  */
 export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
-  const { user, realRole, isViewingAs } = useAuth();
+  const { user, realRole, isViewingAs, refreshProfile } = useAuth();
   const gate = useAgreementGate();
   const [step, setStep] = useState<'info' | 'paperwork'>('info');
   const eligible = usesNewRepFlow(user?.created_at, realRole, isViewingAs);
@@ -45,6 +45,8 @@ export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
     });
     if (error && error.code !== '23505') throw error;
     await gate.refresh();
+    // A manager signup link becomes a manager account at this moment, so reload the role.
+    await refreshProfile();
   }
 
   return (

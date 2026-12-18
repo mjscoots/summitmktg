@@ -369,3 +369,11 @@
 - [x] Add signed-in achievement cards using existing training rows, badge definitions and the own-user badge RPC
 - [x] Add Rewards navigation, the Home climb link, disabled claims and the static manager claim queue
 - [x] Review code only, with no app interaction, data writes or backend changes
+
+## December 18 invite-only signup (draft)
+- [x] Refuse every new account without a server-written signup pass; spend the signup link with the account
+- [x] Owner and admin manager links, manager rookie links, no links for rookies
+- [x] Invite page collects a password; manager links promote and approve on signed paperwork
+- [x] Remove the open sign-up form and point old sign-up paths at sign-in
+- [ ] Owner decision: keep or also close the owner account tools (add user, import, roster invite)
+

@@ -144,6 +144,14 @@ Deno.serve(async (req) => {
       console.log(`Orphaned auth user ${orphanId} deleted successfully`);
     }
 
+    // Accounts are invite-only. Staff tools write a server-only signup pass first.
+    await supabaseAdmin.from("signup_passes").upsert({
+      email: String(normalizedEmail).trim().toLowerCase(),
+      source: "staff",
+      invite_id: null,
+      created_at: new Date().toISOString(),
+    });
+
     // Create the auth user
     const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: normalizedEmail,
