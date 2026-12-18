@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const INPUT_CLASS =
-  'min-h-[48px] w-full rounded-lg border border-white/10 bg-[#161616] px-3 text-base text-white placeholder:text-white/40 focus:border-[#FF6A00] focus:outline-none disabled:opacity-60';
+  'min-h-[48px] w-full rounded-lg border border-white/10 bg-[#161616] px-3 text-base text-white placeholder:text-white/40 focus:border-[#FF6A00] focus:outline-none focus-visible:shadow-none disabled:opacity-60';
 const LABEL_CLASS = 'mb-1.5 block text-sm font-medium text-white/80';
 
 function splitName(fullName?: string | null): [string, string] {
