@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { VideoPlayer } from '@/components/VideoPlayer';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { BootcampVideoUpload } from '@/components/bootcamp/BootcampVideoUpload';
 import { useRecruitGate, isPetersIntro } from '@/hooks/useRecruitGate';
@@ -17,14 +16,13 @@ import { celebrate } from '@/lib/celebrate';
 import { QUESTIONS } from './BootcampPhase1';
 import { AGREEMENT_TEXT, COMPLETION_CHECKLIST } from './BootcampPhase3';
 
-const PETER_FALLBACK_URL = 'https://vimeo.com/1093368864?fl=pl&fe=vl';
 const ORANGE_BUTTON = 'min-h-12 w-full bg-[#FF6A00] text-[#0A0A0A] hover:bg-[#FF6A00] hover:brightness-90';
 
 type Step = 1 | 2 | 3;
 type PointerLike = React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>;
 
 /**
- * The first path for a brand new rep: Peter's Intro, the Sunblock Interview,
+ * The first path for a brand new rep: Welcome, the Sunblock Interview,
  * then the Final Commitment. The other day-one videos and checklist steps stay
  * in the app; they are only skipped here.
  */
@@ -172,7 +170,7 @@ export default function RecruitCoursePage() {
           <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#FF6A00]" />
           <h1 className="text-xl font-semibold text-foreground">You are in</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Intro watched, interview uploaded, commitment signed.
+            Welcome done, interview uploaded, commitment signed.
           </p>
           <Button className={`mt-6 ${ORANGE_BUTTON}`} onClick={() => navigate('/app', { replace: true })}>
             Take me there
@@ -191,7 +189,7 @@ export default function RecruitCoursePage() {
   }
 
   const titles: Record<Step, string> = {
-    1: "Peter's Intro",
+    1: 'Welcome',
     2: 'Sunblock Interview',
     3: 'Final Commitment',
   };
@@ -213,15 +211,11 @@ export default function RecruitCoursePage() {
 
         {step === 1 && (
           <div className="mt-5">
-            <div className="overflow-hidden rounded bg-card">
-              <VideoPlayer
-                src={peter?.video_url || PETER_FALLBACK_URL}
-                title="Peter's Intro"
-                onEnded={() => void markPeterWatched()}
-                onTimeUpdate={(t, d) => {
-                  if (d && t / d > 0.95) void markPeterWatched(d);
-                }}
-              />
+            <div className="rounded bg-card p-5">
+              <p className="text-sm leading-relaxed text-foreground">Hey, welcome to Trinity.</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Glad you're here. Next up is a short interview, then your commitment.
+              </p>
             </div>
             <Button className={`mt-5 ${ORANGE_BUTTON}`} onClick={continueToSunblock}>
               Continue to Sunblock Interview
