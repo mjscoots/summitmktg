@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { getDeferredPrompt, isStandalone } from '@/lib/installPrompt';
@@ -7,15 +6,9 @@ import { toast } from 'sonner';
 import { Smartphone } from 'lucide-react';
 
 const DONE_KEY = 'trnty_install_step_done';
-let autoShown = false;
-
-function hasFinished() {
-  try { return localStorage.getItem(DONE_KEY) !== null; } catch { return false; }
-}
 
 /** `banner` shows a small Add to home screen button in place, for the sign-up card. */
 export function InstallAppStep({ banner = false }: { banner?: boolean }) {
-  const { user, isAuthenticated } = useAuth();
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(() => !!getDeferredPrompt());
   const [installing, setInstalling] = useState(false);
@@ -26,19 +19,8 @@ export function InstallAppStep({ banner = false }: { banner?: boolean }) {
 
   const finish = () => {
     try { localStorage.setItem(DONE_KEY, '1'); } catch { /* Device storage is unavailable. */ }
-    autoShown = true;
     setOpen(false);
   };
-
-  useEffect(() => {
-    const createdAt = user?.created_at ? new Date(user.created_at).getTime() : NaN;
-    const age = Date.now() - createdAt;
-    if (!banner && isAuthenticated && age >= 0 && age <= 7 * 24 * 60 * 60 * 1000 && !isStandalone() && !hasFinished() && !autoShown) {
-      autoShown = true;
-      try { localStorage.setItem(DONE_KEY, '1'); } catch { /* Remembered for this session only. */ }
-      setOpen(true);
-    }
-  }, [banner, isAuthenticated, user?.created_at]);
 
   useEffect(() => {
     const show = () => setOpen(true);
