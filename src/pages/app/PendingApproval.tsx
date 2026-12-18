@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { setPageMeta } from "@/lib/pageMeta";
+import { FirstAccessEntryGate } from "@/components/onboarding/FirstAccessEntryGate";
 
 const PendingApproval = () => {
   const navigate = useNavigate();
@@ -76,6 +77,7 @@ const PendingApproval = () => {
   };
 
   return (
+    <FirstAccessEntryGate>
     <div className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="text-center max-w-md">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
@@ -83,7 +85,7 @@ const PendingApproval = () => {
         </div>
         <h1 className="text-2xl font-bold text-foreground mb-3">Awaiting Approval</h1>
         <p className="text-muted-foreground mb-2">
-          Your account is awaiting admin approval to unlock full access.
+          Once your paperwork is signed, your account is waiting for approval to unlock full access.
         </p>
         <p className="text-muted-foreground text-sm mb-8">
           Keep this page open. It checks your status every 20 seconds and tells you when you are approved.
@@ -116,6 +118,7 @@ const PendingApproval = () => {
         </button>
       </div>
     </div>
+    </FirstAccessEntryGate>
   );
 };
 

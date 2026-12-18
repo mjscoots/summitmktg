@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useRecruitGate } from '@/hooks/useRecruitGate';
 import { useAgreementGate } from '@/hooks/useAgreementGate';
+import { usesNewRepFlow } from '@/lib/onboardingAgreement';
 
 interface BootcampGateProps {
   children: ReactNode;
@@ -22,7 +23,7 @@ interface BootcampGateProps {
  */
 export function BootcampGate({ children }: BootcampGateProps) {
   const { isLocked, isLoading, isBypassed } = useBootcamp();
-  const { profile, session, signOut, isLoading: authLoading, role, refreshProfile } = useAuth();
+  const { profile, session, signOut, isLoading: authLoading, role, refreshProfile, user, realRole, isViewingAs } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const recruitGate = useRecruitGate();
@@ -104,7 +105,8 @@ export function BootcampGate({ children }: BootcampGateProps) {
     return <Navigate to="/pending-approval" replace />;
   }
 
-  if (agreementGate.required && location.pathname !== '/app/agreement') {
+  // New reps sign in FirstAccessEntryGate, so they never get this second paperwork stop.
+  if (agreementGate.required && !usesNewRepFlow(user?.created_at, realRole, isViewingAs) && location.pathname !== '/app/agreement') {
     return <Navigate to="/app/agreement" replace />;
   }
 

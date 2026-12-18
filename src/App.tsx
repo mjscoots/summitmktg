@@ -180,6 +180,13 @@ function PillarLinkRedirect() {
   return <Navigate to={applicationReferralPath(search, { pillarToken: token })} replace />;
 }
 
+/** /signup opens the sign-up form on /login and keeps a personal ?ref= code. */
+function SignupRedirect() {
+  const [params] = useSearchParams();
+  const ref = params.get('ref');
+  return <Navigate to={`/login?mode=signup${ref ? `&ref=${encodeURIComponent(ref)}` : ''}`} replace />;
+}
+
 function VideoDeepLinkRedirect() {
   const { videoId } = useParams<{ videoId: string }>();
   return <Navigate to={`/app/training/videos/${videoId ?? ''}`} replace />;
@@ -289,8 +296,9 @@ function LazyFallback() {
               <Route path="/portal/calendar" element={<Navigate to="/app/calendar" replace />} />
               <Route path="/portal/*" element={<Navigate to="/app" replace />} />
               <Route path="/pending-approval" element={<><PendingApproval /><InstallAppStep /></>} />
-              {/* Redirect any signup attempts to login */}
-              <Route path="/signup" element={<Navigate to="/login" replace />} />
+              {/* Easy sign-up links open the sign-up form on /login */}
+              <Route path="/signup" element={<SignupRedirect />} />
+              <Route path="/pillars" element={<Navigate to="/login?mode=signup&ref=pillars" replace />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
 
               {/* ========== DAY ONE WATCH COURSE ========== */}

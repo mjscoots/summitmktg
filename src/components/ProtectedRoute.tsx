@@ -11,6 +11,9 @@ const LockedOutScreen = lazy(() =>
 const BootcampGate = lazy(() =>
   import('@/components/BootcampGate').then((m) => ({ default: m.BootcampGate }))
 );
+const FirstAccessEntryGate = lazy(() =>
+  import('@/components/onboarding/FirstAccessEntryGate').then((m) => ({ default: m.FirstAccessEntryGate }))
+);
 const AwaitingIndustryGate = lazy(() =>
   import('@/components/workspace/AwaitingIndustryGate').then((m) => ({ default: m.AwaitingIndustryGate }))
 );
@@ -149,9 +152,11 @@ export function ProtectedRoute({ children, requiredRole, skipAppGates = false }:
 
   return (
     <Suspense fallback={<GateFallback />}>
-      <AwaitingIndustryGate>
-        <BootcampGate>{children}</BootcampGate>
-      </AwaitingIndustryGate>
+      <FirstAccessEntryGate>
+        <AwaitingIndustryGate>
+          <BootcampGate>{children}</BootcampGate>
+        </AwaitingIndustryGate>
+      </FirstAccessEntryGate>
     </Suspense>
   );
 
