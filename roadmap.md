@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 19 loading and phone viewport
+- [x] Replace the specified waiting screens with lightweight black/orange wordmark artwork
+- [x] Extend every phone route to the viewport edges while preserving safe-area content clearance
+- [x] Verify phone and desktop layout, reduced motion and build without signing in, data writes or publishing
+
 ## December 18 direct entry and manager connection
 - [x] Remove the rookie approval wall and frontend approval writes while preserving rejection, first-path and paperwork gates
 - [x] Update the sign-up subtitle and add the optional manager selection prompt

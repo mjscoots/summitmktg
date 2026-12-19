@@ -2,7 +2,7 @@ import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { sectionForTab } from "@/lib/adminSections";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
-import { Loader2 } from "lucide-react";
+import { LoadingScreen } from "@/components/brand/LoadingScreen";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RookieViewProvider } from "@/contexts/RookieViewContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
@@ -185,11 +185,7 @@ function PillarLinkRedirect() {
 function HomeScreenStart() {
   const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   return <Navigate to={isAuthenticated ? '/app' : '/login'} replace />;
 }
@@ -210,15 +206,7 @@ function TrainingCourseAccess({ children }: { children: ReactNode }) {
 }
 
 function LazyFallback() {
-  return (
-    <div className="min-h-[50vh] bg-background px-4 py-6" aria-busy="true">
-      <div className="mx-auto w-full max-w-5xl space-y-3">
-        <div className="h-6 w-40 rounded bg-muted/40" />
-        <div className="h-24 rounded-lg bg-muted/25" />
-        <div className="h-24 rounded-lg bg-muted/20" />
-      </div>
-    </div>
-  );
+  return <LoadingScreen />;
 }
 
 

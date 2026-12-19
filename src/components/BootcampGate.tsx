@@ -4,7 +4,7 @@ import { useBootcamp } from '@/hooks/useBootcamp';
 import { useAuth } from '@/hooks/useAuth';
 import { ProfileCompletionGate } from '@/components/ProfileCompletionGate';
 import { SelectManagerPrompt } from '@/components/onboarding/SelectManagerPrompt';
-import { Loader2 } from 'lucide-react';
+import { LoadingScreen } from '@/components/brand/LoadingScreen';
 import { useRecruitGate } from '@/hooks/useRecruitGate';
 import { useAgreementGate } from '@/hooks/useAgreementGate';
 import { usesNewRepFlow } from '@/lib/onboardingAgreement';
@@ -38,11 +38,7 @@ export function BootcampGate({ children }: BootcampGateProps) {
   }, [isLoading, profile?.status, signOut, navigate]);
 
   if (isLoading || authLoading || profile?.status === 'rejected' || recruitGate.isLoading || agreementGate.isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   // New reps sign in FirstAccessEntryGate, so they never get this second paperwork stop.
