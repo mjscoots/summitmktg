@@ -206,7 +206,7 @@ export function ClassicDashboard() {
         <OnboardingAlert />
 
         {/* Welcome card: the same for a rookie and a leader. */}
-        <div className="rounded-[var(--radius)] border !border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]">
+        <div className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
           {pointsData || !pointsLoading ? (
             <div className="mt-4 grid grid-cols-4 gap-2">
@@ -216,7 +216,7 @@ export function ClassicDashboard() {
                 { icon: Trophy, value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'RANK' },
                 { icon: TrendingUp, value: pointsData ? `${pointsData.currentStreak}` : '-', label: 'STREAK' },
               ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="rounded-[var(--radius)] border !border-[rgba(255,106,0,0.18)] bg-card p-2.5 text-center shadow-[0_3px_10px_rgba(0,0,0,0.16)]">
+                <div key={label} className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-2.5 text-center shadow-[0_3px_10px_rgba(0,0,0,0.16)]">
                   <Icon className="mx-auto mb-1 h-4 w-4 text-[#FF6A00]" />
                   <p className="text-xl font-bold tabular-nums leading-tight text-foreground sm:text-2xl">{value}</p>
                   <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
@@ -226,7 +226,7 @@ export function ClassicDashboard() {
           ) : (
             <div className="mt-4 grid grid-cols-4 gap-3">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="rounded-[var(--radius)] border !border-[rgba(255,106,0,0.18)] bg-card p-3 space-y-2">
+                <div key={i} className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-3 space-y-2">
                   <Skeleton className="h-4 w-4 mx-auto" />
                   <Skeleton className="h-6 w-10 mx-auto" />
                   <Skeleton className="h-2 w-12 mx-auto" />
