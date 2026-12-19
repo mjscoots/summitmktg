@@ -8,8 +8,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
 /**
- * Phone bottom bar: a floating pill inset from the screen edges, sitting above
- * the iOS home indicator. It hides while a chat composer is focused so the
+ * Phone bottom bar: docked to the bottom edge, with its background extending
+ * through the iOS safe area. It hides while a chat composer is focused so the
  * input is always tappable. Five identical tabs; one orange tint slides
  * between them to mark the active destination.
  */
@@ -58,14 +58,14 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed left-0 right-0 z-40 px-3 lg:hidden"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      className="fixed left-0 right-0 z-40 bg-card lg:hidden"
+      style={{ bottom: 0, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       aria-label="Primary"
       data-phone-bar
     >
       <div
         ref={rowRef}
-        className="relative mx-auto flex max-w-lg items-stretch rounded bg-card p-1.5"
+        className="relative mx-auto flex w-full max-w-lg items-stretch bg-card p-1.5"
         style={{
           background: 'hsl(var(--card))',
         }}

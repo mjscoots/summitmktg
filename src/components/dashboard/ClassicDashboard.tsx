@@ -195,7 +195,7 @@ export function ClassicDashboard() {
   return (
     <>
       {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
-      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] lg:pb-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
 
         {/* Welcome card: the same for a rookie and a leader. */}
