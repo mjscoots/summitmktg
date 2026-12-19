@@ -2807,3 +2807,23 @@ header.public-site-header [data-header-apply]:hover,
   .trinity-loading-streak { animation: none; }
   .trinity-loading-streak { transform: translateX(46px); }
 }
+
+/* Signed-in phone app: paint the canvas the tab bar color, so the strip iOS leaves under the viewport in a Home Screen web app matches the tab bar instead of showing black. Body keeps its own black background, so the page itself is unchanged. */
+@media (max-width: 1023px) {
+  html:has([data-phone-bar]) {
+    background-color: hsl(var(--card));
+  }
+}
+
+@media (max-width: 1023px) {
+  nav[data-phone-bar]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: env(safe-area-inset-top, 0px);
+    background: hsl(var(--card));
+    pointer-events: none;
+  }
+}
