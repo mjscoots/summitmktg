@@ -60,7 +60,6 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [vertical, setVertical] = useState<string>(activeVertical || 'Pest');
-  const [teamId, setTeamId] = useState<string>('');
   // Only the owner and admins can make a manager link. Managers always make rookie links.
   const [linkRole, setLinkRole] = useState<'rookie' | 'manager'>('rookie');
   const [madeRole, setMadeRole] = useState<'rookie' | 'manager'>('rookie');
@@ -68,7 +67,6 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [madeFirstName, setMadeFirstName] = useState('');
   const [madeExperienceLevel, setMadeExperienceLevel] = useState<ExperienceLevel | null>(null);
   const [link, setLink] = useState<string | null>(null);
-  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [rows, setRows] = useState<InviteRow[]>([]);
 
   const loadRows = useCallback(async () => {
@@ -99,11 +97,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   useEffect(() => {
     if (!open) return;
     setVertical(activeVertical || 'Pest');
-    (async () => {
-      const { data } = await supabase.from('teams').select('id, name').order('name');
-      setTeams(data || []);
-      loadRows();
-    })();
+    loadRows();
   }, [open, activeVertical, loadRows]);
 
   const create = async () => {
@@ -120,7 +114,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       _last_name: lastName.trim() || null,
       _phone: phone.trim() || null,
       _vertical: vertical,
-      _team_id: teamId || null,
+      _team_id: null,
     });
     if (error) {
       setSaving(false);
@@ -309,18 +303,6 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                 <SelectContent>
                   {VERTICALS.map((v) => (
                     <SelectItem key={v} value={v}>{v}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Team (optional)</Label>
-              <Select value={teamId} onValueChange={setTeamId}>
-                <SelectTrigger className="min-h-11"><SelectValue placeholder="No team" /></SelectTrigger>
-                <SelectContent>
-                  {teams.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
