@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { celebrate } from '@/lib/celebrate';
+import { HOME_LOAD_LIMIT_MS, readHomeCache, writeHomeCache } from '@/lib/homeCache';
 import { toast } from 'sonner';
 import { format, startOfDay, differenceInDays } from 'date-fns';
 import {
@@ -108,8 +109,10 @@ function applySortMode(tasks: TodoItem[], mode: SortMode): TodoItem[] {
 
 export function TodoList() {
   const { user } = useAuth();
-  const [todos, setTodos] = useState<TodoItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const userId = user?.id ?? null;
+  // Last-known tasks show at once; placeholders only when there are none yet.
+  const [todos, setTodos] = useState<TodoItem[]>(() => readHomeCache<TodoItem[]>('todos', userId) || []);
+  const [loading, setLoading] = useState(() => !!userId && !readHomeCache<TodoItem[]>('todos', userId));
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<Priority>('medium');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
@@ -126,26 +129,45 @@ export function TodoList() {
   const [justCompleted, setJustCompleted] = useState<Set<string>>(new Set());
 
   const fetchTodos = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from('todo_items')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('display_order');
-    setTodos((data as any[]) || []);
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => { fetchTodos(); }, [fetchTodos]);
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const { data, error } = await supabase
+        .from('todo_items')
+        .select('*')
+        .eq('user_id', userId)
+        .order('display_order');
+      if (error) {
+        console.error('To do list error:', error);
+        return;
+      }
+      const next = (data as any[]) || [];
+      setTodos(next);
+      writeHomeCache('todos', userId, next);
+    } catch (err) {
+      console.error('To do list error:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
 
   useEffect(() => {
-    if (!user) return;
+    // A slow or stalled request never holds the placeholders up.
+    const limit = setTimeout(() => setLoading(false), HOME_LOAD_LIMIT_MS);
+    fetchTodos();
+    return () => clearTimeout(limit);
+  }, [fetchTodos]);
+
+  useEffect(() => {
+    if (!userId) return;
     const channel = supabase
       .channel('todo-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'todo_items', filter: `user_id=eq.${user.id}` }, () => fetchTodos())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'todo_items', filter: `user_id=eq.${userId}` }, () => fetchTodos())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, fetchTodos]);
+  }, [userId, fetchTodos]);
 
   // Derived display data
   const displayedTasks = useMemo(() => {

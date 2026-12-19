@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { HOME_LOAD_LIMIT_MS, readHomeCache, writeHomeCache } from '@/lib/homeCache';
 
 export interface CapStatus {
   earned: number;
@@ -32,20 +33,29 @@ export interface PointsBreakdown {
   };
 }
 
+const CACHE_NAME = 'points';
+
 export function useMyPoints() {
   const { user } = useAuth();
-  const [data, setData] = useState<PointsBreakdown | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const userId = user?.id ?? null;
+  const [data, setData] = useState<PointsBreakdown | null>(() => readHomeCache<PointsBreakdown>(CACHE_NAME, userId));
+  const [isLoading, setIsLoading] = useState(() => !!userId && !readHomeCache<PointsBreakdown>(CACHE_NAME, userId));
+  const activeUserId = useRef(userId);
+  activeUserId.current = userId;
 
   const fetch = useCallback(async () => {
-    if (!user) return;
+    if (!userId) {
+      setIsLoading(false);
+      return;
+    }
     try {
-      const { data: raw, error } = await (supabase.rpc as any)('get_my_points_breakdown', { _user_id: user.id });
+      const { data: raw, error } = await (supabase.rpc as any)('get_my_points_breakdown', { _user_id: userId });
+      if (activeUserId.current !== userId) return;
       if (error || !raw) {
         console.error('Points breakdown error:', error);
         return;
       }
-      setData({
+      const next: PointsBreakdown = {
         weeklyEvents: raw.weekly_events || {},
         weeklyHoursPoints: raw.weekly_hours_points || 0,
         weeklyThresholdBonus: raw.weekly_threshold_bonus || 0,
@@ -68,19 +78,35 @@ export function useMyPoints() {
           bonus: raw.next_threshold?.bonus || 0,
           remainingMinutes: raw.next_threshold?.remaining_minutes || 0,
         },
-      });
+      };
+      setData(next);
+      writeHomeCache(CACHE_NAME, userId, next);
     } catch (err) {
       console.error('Points error:', err);
     } finally {
-      setIsLoading(false);
+      if (activeUserId.current === userId) setIsLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
+    if (!userId) {
+      setData(null);
+      setIsLoading(false);
+      return;
+    }
+    // Last-known numbers show at once; placeholders only when there are none yet.
+    const cached = readHomeCache<PointsBreakdown>(CACHE_NAME, userId);
+    setData(cached);
+    setIsLoading(!cached);
+    // A slow or stalled request never holds the placeholders up.
+    const limit = setTimeout(() => setIsLoading(false), HOME_LOAD_LIMIT_MS);
     fetch();
     const interval = setInterval(fetch, 30_000);
-    return () => clearInterval(interval);
-  }, [fetch]);
+    return () => {
+      clearTimeout(limit);
+      clearInterval(interval);
+    };
+  }, [userId, fetch]);
 
   return { data, isLoading, refetch: fetch };
 }

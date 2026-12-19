@@ -13,6 +13,8 @@ import { OnboardingQuest } from '@/components/dashboard/OnboardingQuest';
 import { ContinueLearning } from '@/components/dashboard/ContinueLearning';
 import { ContinueWatchingCard } from '@/components/dashboard/ContinueWatchingCard';
 import { TodoList } from '@/components/dashboard/TodoList';
+import { OnboardTeamCard } from '@/components/dashboard/OnboardTeamCard';
+import { isManagerOrAbove } from '@/lib/roles';
 import { DashboardFunnelTracker } from '@/components/dashboard/DashboardFunnelTracker';
 import { OnboardingAlert } from '@/components/dashboard/OnboardingAlert';
 import { MyPointsDashboard } from '@/components/points/MyPointsDashboard';
@@ -85,6 +87,7 @@ export function ClassicDashboard() {
   const [leaderboardRank, setLeaderboardRank] = useState<number | null>(null);
 
   const isManager = !isImpersonating && (role === 'manager' || role === 'admin' || role === 'owner');
+  const canInvite = !isImpersonating && isManagerOrAbove(role);
   const displayName = isImpersonating && impersonatedUser ? impersonatedUser.full_name : profile?.full_name;
   const firstName = displayName?.split(' ')[0] || 'there';
 
@@ -149,11 +152,13 @@ export function ClassicDashboard() {
       } catch {}
     };
 
-    fetchChatCount();
     fetchRank();
+    // The chat count feeds only the hidden legacy home, so it is not requested for the current one.
+    if (!SHOW_LEGACY_HOME) return;
+    fetchChatCount();
     const interval = setInterval(fetchChatCount, 15_000);
     return () => clearInterval(interval);
-  }, [user]);
+  }, [user?.id]);
 
   // Fetch daily challenge
   const fetchChallenge = useCallback(async () => {
@@ -168,6 +173,8 @@ export function ClassicDashboard() {
   }, [user, challengeData?.all_complete]);
 
   useEffect(() => {
+    // The daily challenge shows only on the hidden legacy home.
+    if (!SHOW_LEGACY_HOME) return;
     fetchChallenge();
     const interval = setInterval(fetchChallenge, 30_000);
     return () => clearInterval(interval);
@@ -201,13 +208,13 @@ export function ClassicDashboard() {
         {/* Welcome card: the same for a rookie and a leader. */}
         <div className="rounded-[var(--radius)] border border-border bg-card p-5">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
-          {pointsData ? (
+          {pointsData || !pointsLoading ? (
             <div className="mt-4 grid grid-cols-4 gap-3">
               {[
-                { icon: Flame, value: `${dailyPointsEarned}`, label: 'PTS TODAY' },
-                { icon: Clock, value: `${hoursToday.toFixed(1)}h`, label: 'TRAINING' },
+                { icon: Flame, value: pointsData ? `${dailyPointsEarned}` : '-', label: 'PTS TODAY' },
+                { icon: Clock, value: pointsData ? `${hoursToday.toFixed(1)}h` : '-', label: 'TRAINING' },
                 { icon: Trophy, value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'RANK' },
-                { icon: TrendingUp, value: `${pointsData.currentStreak}`, label: 'STREAK' },
+                { icon: TrendingUp, value: pointsData ? `${pointsData.currentStreak}` : '-', label: 'STREAK' },
               ].map(({ icon: Icon, value, label }) => (
                 <div key={label} className="rounded-[var(--radius)] border border-border bg-card p-3 text-center">
                   <Icon className="mx-auto mb-1.5 h-4 w-4 text-muted-foreground" />
@@ -216,7 +223,7 @@ export function ClassicDashboard() {
                 </div>
               ))}
             </div>
-          ) : pointsLoading ? (
+          ) : (
             <div className="mt-4 grid grid-cols-4 gap-3">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="rounded-[var(--radius)] border border-border bg-card p-3 space-y-2">
@@ -226,8 +233,10 @@ export function ClassicDashboard() {
                 </div>
               ))}
             </div>
-          ) : null}
+          )}
         </div>
+
+        {canInvite && <OnboardTeamCard />}
 
         <AnnouncementBox />
 
