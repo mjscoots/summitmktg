@@ -197,7 +197,7 @@ export function AnnouncementBox() {
 
   return (
     <>
-      <div className="mb-5 rounded-[var(--radius)] border border-white/[0.06] bg-card/60 backdrop-blur-sm">
+      <div className="mb-5 rounded-[var(--radius)] border !border-[rgba(255,106,0,0.18)] bg-card/60 shadow-[0_5px_16px_rgba(0,0,0,0.18)] backdrop-blur-sm">
         {/* Header */}
         <div className="flex items-center gap-2.5 border-b border-white/[0.04] px-3 py-2.5 sm:px-4">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15">
@@ -276,6 +276,7 @@ export function AnnouncementBox() {
           {baseList.length === 0 && (
             <EmptyState
               icon={showArchive ? Archive : Megaphone}
+              className="[&_svg]:!text-[#FF6A00] [&_svg]:!opacity-100"
               title={showArchive ? 'Archive is empty' : 'No announcements'}
               description={
                 showArchive

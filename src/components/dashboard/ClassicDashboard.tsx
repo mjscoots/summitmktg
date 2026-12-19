@@ -200,26 +200,26 @@ export function ClassicDashboard() {
   const OBJECTIVE_COLORS: Record<string, string> = { training: 'text-primary', chat: 'text-blue-400', lessons: 'text-primary' };
 
   return (
-    <>
+    <div className="min-h-full bg-[#0D0A08]">
       {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] lg:pb-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
 
         {/* Welcome card: the same for a rookie and a leader. */}
-        <div className="rounded-[var(--radius)] border border-border bg-card p-5">
+        <div className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
           {pointsData || !pointsLoading ? (
-            <div className="mt-4 grid grid-cols-4 gap-3">
+            <div className="mt-4 grid grid-cols-4 gap-2">
               {[
                 { icon: Flame, value: pointsData ? `${dailyPointsEarned}` : '-', label: 'PTS TODAY' },
                 { icon: Clock, value: pointsData ? `${hoursToday.toFixed(1)}h` : '-', label: 'TRAINING' },
                 { icon: Trophy, value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'RANK' },
                 { icon: TrendingUp, value: pointsData ? `${pointsData.currentStreak}` : '-', label: 'STREAK' },
               ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="rounded-[var(--radius)] border border-border bg-card p-3 text-center">
-                  <Icon className="mx-auto mb-1.5 h-4 w-4 text-muted-foreground" />
-                  <p className="text-lg font-semibold tabular-nums leading-tight text-foreground">{value}</p>
-                  <p className="mt-1 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+                <div key={label} className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-2.5 text-center shadow-[0_3px_10px_rgba(0,0,0,0.16)]">
+                  <Icon className="mx-auto mb-1 h-4 w-4 text-[#FF6A00]" />
+                  <p className="text-xl font-bold tabular-nums leading-tight text-foreground sm:text-2xl">{value}</p>
+                  <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
                 </div>
               ))}
             </div>
@@ -457,7 +457,7 @@ export function ClassicDashboard() {
 
       {showPoints && <MyPointsDashboard open={showPoints} onOpenChange={setShowPoints} />}
       {showPointSystem && <PointSystemModal open={showPointSystem} onOpenChange={setShowPointSystem} />}
-    </>
+    </div>
   );
 }
 
