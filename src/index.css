@@ -1006,11 +1006,6 @@ body {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Sticky phone headers retain notch clearance after the page scrolls. */
-  #root header.sticky.top-0 {
-    top: env(safe-area-inset-top, 0px);
-  }
-
   .public-auth {
     min-height: calc(100vh - env(safe-area-inset-top, 0px));
     min-height: calc(100dvh - env(safe-area-inset-top, 0px));
