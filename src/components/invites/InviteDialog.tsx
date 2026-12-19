@@ -23,6 +23,8 @@ import {
 import { toast } from 'sonner';
 import { Copy, Loader2, Share2, UserPlus } from 'lucide-react';
 
+type ExperienceLevel = 'rookie' | 'veteran';
+
 type InviteRow = {
   id: string;
   token: string;
@@ -35,6 +37,7 @@ type InviteRow = {
   expires_at: string;
   inviter_name?: string | null;
   joined_name?: string | null;
+  experience_level?: ExperienceLevel | null;
 };
 
 interface InviteDialogProps {
@@ -61,13 +64,36 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   // Only the owner and admins can make a manager link. Managers always make rookie links.
   const [linkRole, setLinkRole] = useState<'rookie' | 'manager'>('rookie');
   const [madeRole, setMadeRole] = useState<'rookie' | 'manager'>('rookie');
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('rookie');
+  const [madeFirstName, setMadeFirstName] = useState('');
+  const [madeExperienceLevel, setMadeExperienceLevel] = useState<ExperienceLevel | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [rows, setRows] = useState<InviteRow[]>([]);
 
   const loadRows = useCallback(async () => {
     const { data } = await (supabase as any).rpc(isStaff ? 'all_invites' : 'my_invites');
-    setRows(((data as InviteRow[]) || []).filter(Boolean));
+    const invites = ((data as InviteRow[]) || []).filter(Boolean);
+    if (invites.length === 0) {
+      setRows([]);
+      return;
+    }
+
+    const { data: experienceRows, error: experienceError } = await supabase
+      .from('invites')
+      .select('id, experience_level')
+      .in('id', invites.map((invite) => invite.id));
+    if (experienceError) {
+      setRows(invites);
+      return;
+    }
+
+    const levels = new Map<string, ExperienceLevel>();
+    for (const row of experienceRows || []) levels.set(row.id, row.experience_level);
+    setRows(invites.map((invite) => ({
+      ...invite,
+      experience_level: levels.get(invite.id) ?? null,
+    })));
   }, [isStaff]);
 
   useEffect(() => {
@@ -87,6 +113,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     }
     setSaving(true);
     setLink(null);
+    setMadeExperienceLevel(null);
     const makeManager = isStaff && linkRole === 'manager';
     const { data, error } = await (supabase as any).rpc(makeManager ? 'create_manager_invite' : 'create_invite', {
       _first_name: firstName.trim(),
@@ -95,17 +122,37 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       _vertical: vertical,
       _team_id: teamId || null,
     });
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error('Could not create the invite', { description: error.message });
       return;
     }
     const token = (data as { token?: string } | null)?.token;
     if (!token) {
+      setSaving(false);
       toast.error('Could not create the invite');
       return;
     }
+
+    let experienceSaved = false;
+    try {
+      const { data: savedRows, error: saveExperienceError } = await supabase
+        .from('invites')
+        .update({ experience_level: experienceLevel })
+        .eq('token', token)
+        .select('id, experience_level');
+      experienceSaved = !saveExperienceError && (savedRows || []).some(
+        (row) => row.experience_level === experienceLevel,
+      );
+    } catch {
+      experienceSaved = false;
+    }
+    setSaving(false);
+    if (!experienceSaved) toast.error('Could not save rookie/veteran on this invite');
+
     setMadeRole(makeManager ? 'manager' : 'rookie');
+    setMadeFirstName(firstName.trim());
+    setMadeExperienceLevel(experienceSaved ? experienceLevel : null);
     setLink(`${window.location.origin}/invite/${token}`);
     setLastName('');
     setPhone('');
@@ -146,7 +193,16 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
         : 'border-border bg-surface text-foreground';
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) { setLink(null); setFirstName(''); } }}>
+    <Dialog open={open} onOpenChange={(next) => {
+      setOpen(next);
+      if (!next) {
+        setLink(null);
+        setFirstName('');
+        setExperienceLevel('rookie');
+        setMadeExperienceLevel(null);
+        setMadeFirstName('');
+      }
+    }}>
       <DialogTrigger asChild>
         <Button variant={triggerVariant} size="sm" className="min-h-11">
           <UserPlus className="mr-2 h-4 w-4" />
@@ -167,7 +223,11 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
         {link ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-muted/30 p-4">
-              <p className="text-xs text-muted-foreground">{madeRole === 'manager' ? 'Manager signup link' : 'Rookie signup link'}</p>
+              <p className="text-sm font-medium text-foreground">
+                For {madeFirstName}
+                {madeExperienceLevel ? ` · ${madeExperienceLevel === 'veteran' ? 'Veteran' : 'Rookie'}` : ''}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{madeRole === 'manager' ? 'Manager signup link' : 'Rookie signup link'}</p>
               <p className="mt-2 break-all text-base font-semibold leading-snug text-foreground">{link}</p>
               <p className="mt-2 text-xs text-muted-foreground">Single use, good for 7 days</p>
             </div>
@@ -216,6 +276,19 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                   onChange={(e) => setLastName(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div>
+              <Label>Is this person a rookie or a veteran?</Label>
+              <Select value={experienceLevel} onValueChange={(value) => setExperienceLevel(value as ExperienceLevel)}>
+                <SelectTrigger className="min-h-11" aria-label="Is this person a rookie or a veteran?">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rookie">Rookie</SelectItem>
+                  <SelectItem value="veteran">Veteran</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
@@ -283,6 +356,11 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                       </p>
                     </div>
                     <div className="flex items-center gap-1">
+                      {r.experience_level && (
+                        <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                          {r.experience_level === 'veteran' ? 'Veteran' : 'Rookie'}
+                        </span>
+                      )}
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chipTone(r.status)}`}>
                         {r.status}
                       </span>
