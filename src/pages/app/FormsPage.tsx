@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ExternalLink, ChevronRight } from 'lucide-react';
@@ -228,6 +228,15 @@ export default function FormsPage() {
                         <span className="hidden sm:inline text-muted-foreground">{item.text}</span>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                <div className="mt-6 rounded-2xl border border-white/[0.06] bg-card/40 p-6">
+                  <h3 className="text-[15px] font-semibold text-foreground">Interview process guide and practice</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Intro call script, after-call follow-up with the IQ test, first call, and a recruiting call practice.</p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Link to="/app/interview-process" className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary">Open the guide</Link>
+                    <Link to="/app/interview-process?tab=practice" className="inline-flex min-h-11 items-center rounded-xl border border-primary/25 bg-primary/10 px-4 text-sm font-semibold text-primary">Practice a recruiting call</Link>
                   </div>
                 </div>
 

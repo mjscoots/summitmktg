@@ -72,6 +72,7 @@ export default function ManagePage() {
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>
           <div className="space-y-3">
             <ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />
+            <ManageLink to="/app/interview-process" title="Interview process" description="Intro call script, first call, and recruiting call practice" icon={BookOpen} />
             {SHOW_MANAGER_VIDEOS && <ManageLink to="/app/training/manager-videos" title="Manager videos" description={videoCount ? `${videoCount} videos available` : 'No manager videos yet'} icon={Video} />}
             {SHOW_MANAGER_VIDEOS && videoCount === 0 && <p className="text-sm text-muted-foreground">No manager videos yet</p>}
             {SHOW_MANAGER_VIDEOS && videos.length > 0 && (

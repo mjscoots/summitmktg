@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 19 interview process and practice
+- [x] Add the exact guide and browser-only practice for every signed-in rep
+- [x] Add entry points in Forms, Manage and Recruits without changing existing content
+- [x] Check practice progression, role links and compilation without accounts, data writes or publishing
+
 ## December 19 loading and phone viewport
 - [x] Replace the specified waiting screens with lightweight black/orange wordmark artwork
 - [x] Extend every phone route to the viewport edges while preserving safe-area content clearance

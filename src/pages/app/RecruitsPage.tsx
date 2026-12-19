@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { telHref, smsHref } from '@/hooks/useLeads';
 import { recruitText, type RecruitTextStep } from '@/lib/recruitTexts';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { supabase } from '@/integrations/supabase/client';
@@ -286,6 +286,10 @@ export default function RecruitsPage() {
 
           {/* Pass 224 - one tap from this screen to send your own link. */}
           <ShareMyLinkBar className="mb-4" />
+          <Link to="/app/interview-process" className="mb-4 block rounded-2xl border border-white/[0.06] bg-card/40 p-4 hover:bg-secondary">
+            <span className="block text-sm font-semibold text-foreground">Interview process and practice</span>
+            <span className="mt-1 block text-sm text-muted-foreground">Intro call script, first call, and practice a recruiting call</span>
+          </Link>
 
           {isOwner ? <>
 

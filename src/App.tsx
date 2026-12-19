@@ -106,6 +106,7 @@ const Interview2PageLegacy = lazyRoute(() => import("./pages/app/legacy/Intervie
 const Interview3PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview3PageLegacy"));
 
 const FormsPage = lazyRoute(() => import("./pages/app/FormsPage"));
+const InterviewProcessPage = lazyRoute(() => import("./pages/app/InterviewProcessPage"));
 const RecruitCoursePage = lazyRoute(() => import("./pages/app/RecruitCoursePage"));
 const TrainingVideosPage = lazyRoute(() => import("./pages/app/TrainingVideosPage"));
 const ManagerTrainingVideosPage = lazyRoute(() => import("./pages/app/ManagerTrainingVideosPage"));
@@ -635,6 +636,12 @@ function LazyFallback() {
              <Route path="/app/forms" element={
                <ProtectedRoute requiredRole="manager">
                  <FormsPage />
+               </ProtectedRoute>
+             } />
+
+             <Route path="/app/interview-process" element={
+               <ProtectedRoute>
+                 <InterviewProcessPage />
                </ProtectedRoute>
              } />
 
