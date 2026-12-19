@@ -84,7 +84,10 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
               </header>
 
               {/* Mobile header - the workspace control replaces the sidebar */}
-              <header className="lg:hidden sticky top-0 z-40 bg-background/95 px-5 py-2 backdrop-blur-xl">
+              <header
+                className="lg:hidden sticky top-0 z-40 bg-background/95 px-5 py-2 backdrop-blur-xl"
+                style={{ background: 'hsl(var(--card))', backgroundImage: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
+              >
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex min-w-0 items-center gap-2">
                     {showBack ? <Button variant="ghost" className="min-h-11 shrink-0 gap-1 px-1" onClick={goBack}><ChevronLeft className="h-4 w-4" />Back</Button> : <button onClick={() => navigate('/app')} className="flex flex-shrink-0 items-center" aria-label="Trinity home">

@@ -54,6 +54,14 @@ export function MobileBottomNav() {
     tabRefs.current = tabRefs.current.slice(0, items.length);
   }, [items.length]);
 
+  useEffect(() => {
+    const previousBackgroundColor = document.body.style.backgroundColor;
+    document.body.style.backgroundColor = 'hsl(var(--card))';
+    return () => {
+      document.body.style.backgroundColor = previousBackgroundColor;
+    };
+  }, []);
+
   if (focused) return null;
 
   return (
