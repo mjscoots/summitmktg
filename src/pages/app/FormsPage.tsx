@@ -286,7 +286,9 @@ export default function FormsPage() {
                             Not recorded yet
                           </span>
                         )}
-                        {row.stopgapHref ? (
+                        {row.recorded ? (
+                          <span className="text-xs text-muted-foreground">Live · sent in recruit texts</span>
+                        ) : row.stopgapHref ? (
                           <a
                             href={row.stopgapHref}
                             target="_blank"

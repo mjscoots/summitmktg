@@ -13,6 +13,7 @@ import { useBootcamp } from '@/hooks/useBootcamp';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { celebrate } from '@/lib/celebrate';
+import { RECRUIT_VIDEOS } from '@/lib/recruitTexts';
 import { QUESTIONS } from './BootcampPhase1';
 import { AGREEMENT_TEXT, COMPLETION_CHECKLIST } from './BootcampPhase3';
 
@@ -216,6 +217,9 @@ export default function RecruitCoursePage() {
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Glad you're here. Next up is a short interview, then your commitment.
               </p>
+              <div className="mx-auto mt-4 w-full max-w-xs sm:max-w-sm aspect-[9/16] overflow-hidden rounded-xl border border-[rgba(255,106,0,0.18)] bg-black">
+                <video controls playsInline preload="metadata" src={RECRUIT_VIDEOS.v1Intro!} className="h-full w-full object-contain" aria-label="Welcome to Trinity from Mathew" />
+              </div>
             </div>
             <Button className={`mt-5 ${ORANGE_BUTTON}`} onClick={continueToSunblock}>
               Continue to Sunblock Interview

@@ -39,7 +39,7 @@ export default function Interview2Page() {
   const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const interviewVideoLink = 'https://drive.google.com/file/d/1zjI04-xY-wdazHnVTn3CzU3MU8VbPk1t/view?usp=sharing';
+  const interviewVideoLink = 'https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-pay-scale-2026-12.mp4';
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(interviewVideoLink);

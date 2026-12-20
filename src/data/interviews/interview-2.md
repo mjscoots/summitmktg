@@ -6,7 +6,7 @@ Space this call and the next one a day apart. Book call 3 before you hang up. Ca
 
 **Vet note.** Do not run this call with a vet until their prior-year production number is verified. No verified number, no call 2. Use the vet interview flow for vets, not this rookie form.
 
-**Optional video.** You can send the pay video after call 1: [Pay video](https://drive.google.com/file/d/1zjI04-xY-wdazHnVTn3CzU3MU8VbPk1t/view). This form works without it. If they watched it, start there. If not, walk them through pay on the call, then have them explain it back: the upfront, the October check, and the January check. Do not write those amounts here.
+**Optional video.** You can send the pay video after call 1: [Pay video](https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-pay-scale-2026-12.mp4). This form works without it. If they watched it, start there. If not, walk them through pay on the call, then have them explain it back: the upfront, the October check, and the January check. Do not write those amounts here.
 
 ---
 

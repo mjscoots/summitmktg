@@ -1,8 +1,8 @@
 /**
  * #1240 Recruit texts for the 3-call rookie interview (Dec 4 2026).
  * Recruits get these texts, never an /app link.
- * Video links: introDrive and payDrive are STOPGAPS. Their Drive file titles say "Academy".
- * v1Intro, v2Summer, v5Parents are NOT RECORDED YET. Leave null until real videos exist. Never fake them.
+ * v1Intro and v2Summer are live Dec 7 re-edited vertical videos used in recruit texts.
+ * introDrive and payDrive remain legacy fallbacks; v5Parents is not recorded yet.
  * No comp numbers in any text. Pay details live in the paperwork.
  */
 export const RECRUIT_VIDEOS: {
@@ -14,8 +14,8 @@ export const RECRUIT_VIDEOS: {
 } = {
   introDrive: 'https://drive.google.com/file/d/1b12LAcdRY9rvUC_CcT0cpUyyPD-GuxSN/view',
   payDrive: 'https://drive.google.com/file/d/1zjI04-xY-wdazHnVTn3CzU3MU8VbPk1t/view',
-  v1Intro: null,
-  v2Summer: null,
+  v1Intro: 'https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-intro-2026-12.mp4',
+  v2Summer: 'https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-pay-scale-2026-12.mp4',
   v5Parents: null,
 };
 

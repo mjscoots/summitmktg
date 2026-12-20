@@ -4,7 +4,7 @@ Summit Trinity · Rookie flow · Call 1 of 3
 
 Space this call and the next one a day apart. Book call 2 before you hang up. Call it a seat, not a position. Never write pay, bonus, or revenue numbers on this form.
 
-**Optional video.** You can send the intro video before the call: [Intro video](https://drive.google.com/file/d/1b12LAcdRY9rvUC_CcT0cpUyyPD-GuxSN/view). This form works without it. Run the call your way. If no video was sent, skip question 2 or ask what they've heard so far.
+**Optional video.** You can send the intro video before the call: [Intro video](https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-intro-2026-12.mp4). This form works without it. Run the call your way. If no video was sent, skip question 2 or ask what they've heard so far.
 
 ---
 
@@ -130,7 +130,7 @@ Close: "Next call we'll go over pay, hours and the day to day. What time works t
 
 - [ ] Booked call 2
   - Date / time: ________________________________
-- [ ] Optional: send the [pay video](https://drive.google.com/file/d/1zjI04-xY-wdazHnVTn3CzU3MU8VbPk1t/view) after booking
+- [ ] Optional: send the [pay video](https://c--e1310557-98f4-4d49-a255-7e2b34d70f35-prod.lovable.cloud/storage/v1/object/public/recruit-videos/trinity-pay-scale-2026-12.mp4) after booking
 - [ ] Do not move on
 
 Reason, if not moving on:

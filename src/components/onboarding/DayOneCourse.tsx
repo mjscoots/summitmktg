@@ -4,6 +4,7 @@ import { useRecruitGate, isPetersIntro } from '@/hooks/useRecruitGate';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { celebrate } from '@/lib/celebrate';
+import { RECRUIT_VIDEOS } from '@/lib/recruitTexts';
 
 /**
  * Pass 155 - the day one welcome as an embeddable block. It uses the same
@@ -50,6 +51,9 @@ export function DayOneCourse() {
         <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
           <p>Hey, welcome to Trinity.</p>
           <p>Glad you're here. Next up is a short interview, then your commitment.</p>
+        </div>
+        <div className="mx-auto mt-4 w-full max-w-xs sm:max-w-sm aspect-[9/16] overflow-hidden rounded-xl border border-[rgba(255,106,0,0.18)] bg-black">
+          <video controls playsInline preload="metadata" src={RECRUIT_VIDEOS.v1Intro!} className="h-full w-full object-contain" aria-label="Welcome to Trinity from Mathew" />
         </div>
         {!finished && current && (
           <Button className="mt-5 min-h-12 w-full" onClick={() => void markWatched(current.video_id)}>
