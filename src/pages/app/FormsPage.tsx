@@ -63,7 +63,7 @@ export default function FormsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D0A08] flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
       </div>
     );
@@ -76,7 +76,7 @@ export default function FormsPage() {
 
   return (
     <AppLayout>
-      <main className="relative max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <main className="relative min-h-full bg-[#0D0A08] max-w-5xl mx-auto px-4 sm:px-6 py-8">
         <PageBackButton to="/app" label="Home" />
 
         <PageHeader
@@ -159,7 +159,7 @@ export default function FormsPage() {
                       className={cn(
                         'group relative flex flex-col rounded-2xl cursor-pointer transition-all duration-300',
                         'bg-card/60 backdrop-blur-sm',
-                        'border border-white/[0.06]',
+                        'border border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]',
                         cardBorderAccents[i],
                         'hover:-translate-y-1',
                         'hover:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.5)]'
@@ -200,7 +200,7 @@ export default function FormsPage() {
                 </div>
 
                 {/* Interview Process Summary */}
-                <div className="rounded-2xl border border-white/[0.06] bg-card/40 backdrop-blur-sm overflow-hidden">
+                <div className="rounded-2xl border border-[rgba(255,106,0,0.18)] bg-card/40 backdrop-blur-sm overflow-hidden shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                   <div className="px-6 py-5 border-b border-white/[0.04]">
                     <h3 className="font-semibold text-foreground text-[15px]">Interview Process</h3>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
@@ -231,7 +231,7 @@ export default function FormsPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 rounded-2xl border border-white/[0.06] bg-card/40 p-6">
+                <div className="mt-6 rounded-2xl border border-[rgba(255,106,0,0.18)] bg-card/40 p-6 shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                   <h3 className="text-[15px] font-semibold text-foreground">Interview process guide and practice</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Intro call script, after-call follow-up with the IQ test, first call, and a recruiting call practice.</p>
                   <div className="mt-4 flex flex-wrap gap-3">
@@ -241,7 +241,7 @@ export default function FormsPage() {
                 </div>
 
                 {/* Recruit Videos */}
-                <div className="mt-6 rounded-2xl border border-white/[0.06] bg-card/40 backdrop-blur-sm overflow-hidden">
+                <div className="mt-6 rounded-2xl border border-[rgba(255,106,0,0.18)] bg-card/40 backdrop-blur-sm overflow-hidden shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                   <div className="px-6 py-5 border-b border-white/[0.04]">
                     <h3 className="font-semibold text-foreground text-[15px]">Recruit videos</h3>
                     <p className="text-sm text-muted-foreground mt-1 leading-relaxed">

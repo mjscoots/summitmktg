@@ -47,7 +47,7 @@ function CompletenessMeter({
   const pct = (doneCount / items.length) * 100;
 
   return (
-    <div className="bg-card rounded-xl border border-border/50 p-5 mb-6">
+    <div className="bg-card rounded-xl border border-border/50 p-5 mb-6 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="w-4 h-4 text-primary" />
@@ -248,7 +248,7 @@ export default function ProfilePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D0A08] flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
       </div>
     );
@@ -256,7 +256,7 @@ export default function ProfilePage() {
 
   return (
     <AppLayout>
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+      <main className="min-h-full bg-[#0D0A08] max-w-2xl mx-auto px-4 sm:px-6 py-8">
         {/* Back Button */}
         <PageBackButton to="/app" label="Dashboard" />
 
@@ -370,7 +370,7 @@ export default function ProfilePage() {
         />
 
         {/* Profile Info */}
-        <div className="bg-card rounded-xl border border-border/50 p-6 mb-6">
+        <div className="bg-card rounded-xl border border-border/50 p-6 mb-6 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
           <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             Profile Information
@@ -518,7 +518,7 @@ export default function ProfilePage() {
             </div>
 
             {isManager && (
-              <div className="rounded-xl border border-white/[0.06] bg-card/60 backdrop-blur-sm p-4 space-y-4">
+              <div className="rounded-xl border border-[rgba(255,106,0,0.18)] bg-card/60 backdrop-blur-sm p-4 space-y-4 shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium text-foreground">Accepting new reps</p>
@@ -571,7 +571,7 @@ export default function ProfilePage() {
             <Button
               onClick={handleSaveProfile}
               disabled={isSaving}
-              className="btn-primary"
+              className="btn-primary [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
             >
               {isSaving ? (
                 <>
@@ -605,7 +605,7 @@ export default function ProfilePage() {
         <div className="mb-6">
           <FeedbackDialog
             trigger={
-              <button className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-left text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <button className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-left text-sm text-muted-foreground transition-colors hover:text-foreground [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                 Feedback
                 <span className="text-xs">Report an issue or idea</span>
               </button>
@@ -616,7 +616,7 @@ export default function ProfilePage() {
         {/* Everything else lives in Settings */}
         <button
           onClick={() => navigate('/app/settings')}
-          className="flex min-h-[52px] w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-left text-[15px] text-foreground transition-colors hover:bg-secondary"
+          className="flex min-h-[52px] w-full items-center justify-between rounded-xl border border-border bg-card px-4 text-left text-[15px] text-foreground transition-colors hover:bg-secondary [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]"
         >
           More settings
           <span className="text-[13px] text-muted-foreground">Appearance, notifications, account</span>

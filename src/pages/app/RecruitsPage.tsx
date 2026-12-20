@@ -94,7 +94,7 @@ function releaseCountdown(lead: MyLead) {
   return `Auto-releases in ${Math.max(1, Math.floor(msLeft / 60000))}m`;
 }
 
-const CARD = 'bg-card/60 backdrop-blur-sm border border-white/[0.06] rounded-xl';
+const CARD = 'bg-card/60 backdrop-blur-sm border border-[rgba(255,106,0,0.18)] rounded-xl shadow-[0_6px_18px_rgba(0,0,0,0.28)]';
 
 export default function RecruitsPage() {
   const { user, role, profile } = useAuth();
@@ -287,13 +287,13 @@ export default function RecruitsPage() {
 
   return (
     <AppLayout>
-      <div className="phone-bar-clear h-full overflow-y-auto">
+      <div className="phone-bar-clear h-full overflow-y-auto min-h-full bg-[#0D0A08]">
         <main className="max-w-3xl mx-auto px-4 py-6">
           <PageBackButton to="/app" label="Home" />
 
           {/* Pass 224 - one tap from this screen to send your own link. */}
           <ShareMyLinkBar className="mb-4" />
-          <Link to="/app/interview-process" className="mb-4 block rounded-2xl border border-white/[0.06] bg-card/40 p-4 hover:bg-secondary">
+          <Link to="/app/interview-process" className="mb-4 block rounded-2xl border border-[rgba(255,106,0,0.18)] bg-card/40 p-4 hover:bg-secondary shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
             <span className="block text-sm font-semibold text-foreground">Interview process and practice</span>
             <span className="mt-1 block text-sm text-muted-foreground">Intro call script, first call, and practice a recruiting call</span>
           </Link>
@@ -318,7 +318,7 @@ export default function RecruitsPage() {
             action={
               <button
                 onClick={() => setAddOpen(true)}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98]"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
               >
                 <Plus className="h-4 w-4" /> Add lead
               </button>
@@ -411,7 +411,7 @@ export default function RecruitsPage() {
                       <button
                         onClick={() => claim(lead.id)}
                         disabled={claiming === lead.id}
-                        className="mt-3 min-h-11 w-full rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-60"
+                        className="mt-3 min-h-11 w-full rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-60 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
                       >
                         {claiming === lead.id ? 'Claiming…' : 'Claim Lead'}
                       </button>
@@ -516,7 +516,7 @@ export default function RecruitsPage() {
                       <button
                         onClick={() => callLead(lead)}
                         disabled={claiming === lead.id}
-                        className="mt-3 w-full rounded-lg bg-primary py-2 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-60"
+                        className="mt-3 w-full rounded-lg bg-primary py-2 text-[13px] font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-transform active:scale-[0.98] disabled:opacity-60 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
                       >
                         {claiming === lead.id ? (
                           <span className="inline-flex items-center gap-1.5">
@@ -550,7 +550,7 @@ export default function RecruitsPage() {
               <p className="text-sm text-muted-foreground">You haven’t claimed any leads yet.</p>
               <button
                 onClick={() => setAddOpen(true)}
-                className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+                className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
               >
                 <Plus className="h-4 w-4" /> Add a lead manually
               </button>
@@ -701,7 +701,7 @@ export default function RecruitsPage() {
                 <button
                   onClick={addManualLead}
                   disabled={saving}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground disabled:opacity-60 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add lead
                 </button>
@@ -725,7 +725,7 @@ export default function RecruitsPage() {
                 <p className="text-sm text-muted-foreground">No leads from your link yet.</p>
               ) : (
                 <ul className="space-y-3">
-                  {mine.map(lead => <li key={lead.id} className="space-y-2 rounded-lg border border-border bg-card p-4">
+                  {mine.map(lead => <li key={lead.id} className="space-y-2 rounded-lg border border-border bg-card p-4 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
                     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{lead.first_name}</h2>
                       <Select value={lead.status} onValueChange={(v) => updateLead(lead.id, v, null)}>
                         <SelectTrigger className="min-h-11 w-full sm:w-[160px] text-[13px] bg-background/50" aria-label={`Status for ${lead.first_name}`}>

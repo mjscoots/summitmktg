@@ -16,7 +16,7 @@ import { celebrate } from '@/lib/celebrate';
 import { QUESTIONS } from './BootcampPhase1';
 import { AGREEMENT_TEXT, COMPLETION_CHECKLIST } from './BootcampPhase3';
 
-const ORANGE_BUTTON = 'min-h-12 w-full bg-[#FF6A00] text-[#0A0A0A] hover:bg-[#FF6A00] hover:brightness-90';
+const ORANGE_BUTTON = 'min-h-12 w-full [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95';
 
 type Step = 1 | 2 | 3;
 type PointerLike = React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>;
@@ -165,8 +165,8 @@ export default function RecruitCoursePage() {
 
   if (finished) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-5">
-        <div className="w-full max-w-md rounded bg-card p-8 text-center animate-in fade-in duration-300 motion-reduce:animate-none">
+      <div className="flex min-h-screen items-center justify-center bg-[#0D0A08] px-5">
+        <div className="w-full max-w-md rounded border bg-card p-8 text-center animate-in fade-in duration-300 motion-reduce:animate-none [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
           <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#FF6A00]" />
           <h1 className="text-xl font-semibold text-foreground">You are in</h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -182,7 +182,7 @@ export default function RecruitCoursePage() {
 
   if (loading || step === null) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen items-center justify-center bg-[#0D0A08]">
         <span className="text-sm text-muted-foreground">Loading</span>
       </div>
     );
@@ -195,11 +195,11 @@ export default function RecruitCoursePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background px-5 py-10">
+    <div className="min-h-screen bg-[#0D0A08] px-5 py-10">
       <div className="mx-auto w-full max-w-2xl">
         <Wordmark variant="hero" height={64} className="mx-auto !h-auto w-full max-w-[200px]" />
 
-        <div className="mt-8 rounded bg-card p-5">
+        <div className="mt-8 rounded border bg-card p-5 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
           <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Step {step} of 3</p>
           <h1 className="mt-2 text-xl font-semibold text-foreground">{titles[step]}</h1>
           <div className="mt-3 flex gap-1.5" aria-hidden="true">
@@ -211,7 +211,7 @@ export default function RecruitCoursePage() {
 
         {step === 1 && (
           <div className="mt-5">
-            <div className="rounded bg-card p-5">
+            <div className="rounded border bg-card p-5 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
               <p className="text-sm leading-relaxed text-foreground">Hey, welcome to Trinity.</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Glad you're here. Next up is a short interview, then your commitment.
@@ -224,7 +224,7 @@ export default function RecruitCoursePage() {
         )}
 
         {step === 2 && (
-          <div className="mt-5 rounded bg-card p-5">
+          <div className="mt-5 rounded border bg-card p-5 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
             <p className="text-sm text-muted-foreground">
               Record yourself on your phone reading these questions out loud and answering them. Use good
               lighting and make sure your voice is clear.
@@ -263,7 +263,7 @@ export default function RecruitCoursePage() {
         )}
 
         {step === 3 && (
-          <div className="mt-5 rounded bg-card p-5">
+          <div className="mt-5 rounded border bg-card p-5 [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]">
             <p className="text-sm text-muted-foreground">Your commitment to your team and your office.</p>
             <div className="mt-4 max-h-72 overflow-y-auto rounded border border-border p-4">
               <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-muted-foreground">
