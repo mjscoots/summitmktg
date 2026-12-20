@@ -71,6 +71,13 @@
       "when": 1797627378741,
       "tag": "0009_signup_passes_for_invite_only",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797752824066,
+      "tag": "0010_apply_chat_and_team_select_policies",
+      "breakpoints": true
     }
   ]
 }
