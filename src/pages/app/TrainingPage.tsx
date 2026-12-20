@@ -15,12 +15,12 @@ interface LearnCardProps {
   description: string;
   to: string;
   locked?: boolean;
-  /** A locked card stays tappable for leaders so they can preview it. */
+  /** Locked cards cannot be previewed. */
   preview?: boolean;
   icon: 'pitch' | 'manual' | 'videos';
 }
 
-function LearnCard({ title, description, to, locked = false, preview = false, icon }: LearnCardProps) {
+function LearnCard({ title, description, to, locked = false, icon }: LearnCardProps) {
   const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : Play;
   const content = (
     <>
@@ -35,21 +35,19 @@ function LearnCard({ title, description, to, locked = false, preview = false, ic
     </>
   );
 
-  return locked && !preview ? (
-    <div className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 opacity-50">{content}</div>
-  ) : locked ? (
-    <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 opacity-50">{content}</Link>
+  return locked ? (
+    <div className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 opacity-50">{content}</div>
   ) : (
-    <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-5 transition-colors hover:bg-secondary">{content}</Link>
+    <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 transition-colors hover:bg-secondary">{content}</Link>
   );
 }
 
 export default function TrainingPage() {
-  const { complete, bypass: bypassLocks, viewAll, isLoading, chapters, latestByChapter, hasStarted, nextStep } = usePitchTrack();
+  const { complete, isLoading, chapters, latestByChapter, hasStarted, nextStep } = usePitchTrack();
   const nextManualChapter = useNextManualChapter();
   // The locked look follows the person's own pitch progress, leaders included.
-  // The owner/admin "View all" switch opens both cards without marking anything passed.
-  const locked = !complete && !viewAll;
+  // Overview and role bypasses never open padlocked cards.
+  const locked = !complete;
   const currentChapter = currentChapterIndex(chapters, latestByChapter) + 1;
   // Complete means the last chapter's latest video check is at the pass mark.
   const pitchChaptersDone = complete;
@@ -67,13 +65,13 @@ export default function TrainingPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="min-h-full bg-[#0D0A08] mx-auto max-w-3xl px-4 py-6">
         <PageBackButton to="/app" label="Home" />
         <PageHeader title="Learn" className="mb-6" />
 
         {isLoading ? <LoadingList rows={4} /> : (
           <>
-            <Button asChild className="mb-7 min-h-14 w-full px-5 text-base">
+            <Button asChild className="mb-7 min-h-14 w-full px-5 text-base [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95">
               <Link to={continueRoute}>{continueLabel}<ArrowRight /></Link>
             </Button>
 
@@ -89,7 +87,7 @@ export default function TrainingPage() {
                 description={nextManualChapter ? `Next: ${nextManualChapter.title}` : 'Open the chapter list'}
                 to="/app/training/summer-sales-manual"
                 locked={locked}
-                preview={bypassLocks}
+                preview={false}
                 icon="manual"
               />
               <LearnCard
@@ -97,7 +95,7 @@ export default function TrainingPage() {
                 description="Open the training video library"
                 to="/app/training/videos"
                 locked={locked}
-                preview={bypassLocks}
+                preview={false}
                 icon="videos"
               />
             </div>

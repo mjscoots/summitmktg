@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 20 surgical Learn and phone fixes
+- [x] Enforce chapter locks and direct-link gates regardless of role or View all
+- [x] Make headers opaque and phone canvas/navigation safe areas solid
+- [x] Polish Learn backgrounds, cards and primary buttons
+- [x] Check mocked lock rules, build and protected files without data access
+
 ## December 19 interview process and practice
 - [x] Add the exact guide and browser-only practice for every signed-in rep
 - [x] Add entry points in Forms, Manage and Recruits without changing existing content

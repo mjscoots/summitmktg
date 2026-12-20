@@ -12,7 +12,7 @@ import { chapterComplete, chapterLocked, chapterLockedLine, currentChapterIndex 
 import { cn } from '@/lib/utils';
 
 export default function PitchTrackPage() {
-  const { steps, chapters, latestByChapter, progress, bypass, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
   const isPassed = (step: PitchStep) => progress.get(step.id)?.passed === true;
   const current = currentChapterIndex(chapters, latestByChapter);
   // undefined means "nothing tapped yet", so the current chapter is open.
@@ -21,19 +21,19 @@ export default function PitchTrackPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="min-h-full bg-[#0D0A08] mx-auto max-w-3xl px-4 py-6">
         <PageBackButton to="/app/training" label="Learn" />
         <PageHeader
           title="Learn Your Pitch"
           context="Finish each chapter to unlock the next."
           action={canViewAll ? (
-            // Owner and admin only. Opens everything for viewing in this browser tab and writes nothing.
+            // Owner and admin overview only; chapter locks still apply.
             <div className="flex shrink-0 flex-col items-end gap-1">
               <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
                 View all
                 <Switch checked={viewAll} onCheckedChange={setViewAll} aria-label="View all" />
               </label>
-              {viewAll && <p className="text-xs text-muted-foreground">View all is on. Nothing is marked passed.</p>}
+              {viewAll && <p className="text-xs text-muted-foreground">Showing all chapters. Locked chapters stay locked until previous chapters pass.</p>}
             </div>
           ) : undefined}
           className="mb-6"
@@ -47,12 +47,12 @@ export default function PitchTrackPage() {
             ) : (
               <div className="space-y-4">
                 {chapters.map((chapter, index) => {
-                  // View all shows a locked chapter as open: no lock, not grayed, nothing marked passed.
-                  const locked = !viewAll && chapterLocked(chapters, index, latestByChapter);
+                  // Every role and overview mode respect the previous chapter checks.
+                  const locked = chapterLocked(chapters, index, latestByChapter);
                   const done = chapterComplete(chapter, latestByChapter);
                   const total = chapter.steps.length;
                   const percent = done ? 100 : 0;
-                  const canOpen = !locked || bypass;
+                  const canOpen = !locked;
                   const open = canOpen && openIndex === index;
                   const head = (
                     <>
@@ -78,7 +78,7 @@ export default function PitchTrackPage() {
                   const headClass = 'flex min-h-[80px] w-full items-center gap-4 p-4 text-left';
 
                   return (
-                    <section key={chapter.number} className={cn('rounded-[var(--radius)] border border-border bg-card', locked && 'opacity-50')} aria-label={`Chapter ${chapter.number}`}>
+                    <section key={chapter.number} className={cn('rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)]', locked && 'opacity-50')} aria-label={`Chapter ${chapter.number}`}>
                       {canOpen ? (
                         <button type="button" className={headClass} aria-expanded={open} onClick={() => setPicked(open ? null : index)}>{head}</button>
                       ) : (

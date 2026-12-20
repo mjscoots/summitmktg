@@ -56,18 +56,31 @@ export function MobileBottomNav() {
 
   useEffect(() => {
     const previousBackgroundColor = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = 'hsl(var(--card))';
+    const previousCanvasColor = document.documentElement.style.backgroundColor;
+    const themeColors = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const previousThemeColors = themeColors.map((meta) => meta.getAttribute('content'));
+    document.documentElement.style.backgroundColor = '#15151e';
+    document.body.style.backgroundColor = '#15151e';
+    themeColors.forEach((meta) => meta.setAttribute('content', '#15151e'));
     return () => {
+      document.documentElement.style.backgroundColor = previousCanvasColor;
       document.body.style.backgroundColor = previousBackgroundColor;
+      themeColors.forEach((meta, index) => {
+        const previous = previousThemeColors[index];
+        if (previous === null) meta.removeAttribute('content');
+        else meta.setAttribute('content', previous);
+      });
     };
   }, []);
 
   if (focused) return null;
 
   return (
+    <>
+    <div aria-hidden className="pointer-events-none fixed left-0 right-0 z-[39] lg:hidden" style={{ bottom: -120, height: 'calc(120px + env(safe-area-inset-bottom, 0px))', backgroundColor: '#15151e' }} />
     <nav
       className="fixed left-0 right-0 z-40 bg-card lg:hidden"
-      style={{ bottom: 0, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      style={{ bottom: 0, paddingBottom: 'env(safe-area-inset-bottom, 0px)', backgroundColor: '#15151e' }}
       aria-label="Primary"
       data-phone-bar
     >
@@ -75,7 +88,7 @@ export function MobileBottomNav() {
         ref={rowRef}
         className="relative mx-auto flex w-full max-w-lg items-stretch bg-card p-1.5"
         style={{
-          background: 'hsl(var(--card))',
+          backgroundColor: '#15151e',
         }}
       >
         {pill && (
@@ -124,5 +137,6 @@ export function MobileBottomNav() {
         })}
       </div>
     </nav>
+    </>
   );
 }

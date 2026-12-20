@@ -73,7 +73,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0">
               {/* Desktop top bar */}
-              <header className="hidden lg:flex sticky top-0 z-40 h-14 items-center justify-between bg-background/95 px-8 backdrop-blur-xl">
+              <header className="hidden lg:flex sticky top-0 z-40 h-14 items-center justify-between bg-[#15151e] px-8" style={{ backgroundColor: '#15151e', backgroundImage: 'none', backdropFilter: 'none' }}>
                 {/* The sidebar owns the wordmark at this width. */}
                 {showBack ? <Button variant="ghost" className="min-h-11 gap-1 px-2" onClick={goBack}><ChevronLeft className="h-4 w-4" />Back</Button> : <div aria-hidden="true" />}
                 <div className="flex items-center gap-3">
@@ -84,9 +84,10 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
               </header>
 
               {/* Mobile header - the workspace control replaces the sidebar */}
+              <div aria-hidden className="pointer-events-none fixed left-0 right-0 top-0 z-50 lg:hidden" style={{ height: 'env(safe-area-inset-top, 0px)', backgroundColor: '#15151e' }} />
               <header
-                className="lg:hidden sticky top-0 z-40 bg-background/95 px-5 py-2 backdrop-blur-xl"
-                style={{ background: 'hsl(var(--card))', backgroundImage: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
+                className="lg:hidden sticky top-0 z-50 px-5 py-2 border-b border-white/10"
+                style={{ backgroundColor: '#15151e', background: '#15151e', backgroundImage: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none', opacity: 1, isolation: 'isolate' }}
               >
                 <div className="flex items-center justify-between gap-1">
                   <div className="flex min-w-0 items-center gap-2">

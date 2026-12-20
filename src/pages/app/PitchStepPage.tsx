@@ -13,23 +13,23 @@ import { chapterLockedLine } from '@/lib/pitchChapters';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
-  const { steps, chapters, latestByChapter, progress, complete, bypass, viewAll, isLoading } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, complete, isLoading } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
   const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
   const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;
   // Next stays inside the chapter; after the last part it returns to the chapter list.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, bypass || viewAll) : false;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, false) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
 
-  if (isLoading) return <AppLayout><LoadingList rows={5} className="mx-auto max-w-3xl py-8" /></AppLayout>;
+  if (isLoading) return <AppLayout><div className="min-h-full bg-[#0D0A08]"><LoadingList rows={5} className="mx-auto max-w-3xl py-8" /></div></AppLayout>;
 
   if (!step) {
     return (
       <AppLayout>
-        <div className="mx-auto max-w-2xl px-4 py-10 text-center">
+        <div className="min-h-full bg-[#0D0A08] mx-auto max-w-2xl px-4 py-10 text-center">
           <h1 className="text-xl font-semibold text-foreground">Pitch step not found</h1>
           <Button asChild variant="outline" className="mt-5 min-h-11"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
         </div>
@@ -40,10 +40,10 @@ export default function PitchStepPage() {
   if (!unlocked) {
     return (
       <AppLayout>
-        <div className="mx-auto max-w-2xl px-4 py-10 text-center">
+        <div className="min-h-full bg-[#0D0A08] mx-auto max-w-2xl px-4 py-10 text-center">
           <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
           <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the chapter before this one to unlock'} className="mb-6 text-left" />
-          <Button asChild className="min-h-11"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
+          <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
         </div>
       </AppLayout>
     );
@@ -51,12 +51,12 @@ export default function PitchStepPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="min-h-full bg-[#0D0A08] mx-auto max-w-3xl px-4 py-6">
         <PageBackButton to="/app/training/pitch" label="Learn Your Pitch" />
         <PageHeader title={step.title} className="mb-6" />
 
         {step.script_md?.trim() ? (
-          <div className="rounded-[var(--radius)] border border-border bg-card p-5 sm:p-6">
+          <div className="rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 sm:p-6">
             <PitchScript source={step.script_md} />
           </div>
         ) : (
@@ -78,7 +78,7 @@ export default function PitchStepPage() {
           <Button asChild variant="outline" className="min-h-11">
             <Link to="/app/training/pitch"><ArrowLeft />Steps</Link>
           </Button>
-          <Button asChild className="min-h-11">
+          <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95">
             <Link to={next ? `/app/training/pitch/${next.step_key}` : '/app/training/pitch'}>Next<ArrowRight /></Link>
           </Button>
         </div>
@@ -87,7 +87,7 @@ export default function PitchStepPage() {
           <div className="mt-8 rounded-[var(--radius)] border border-success/40 bg-success/10 p-5 text-center">
             <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-success" />
             <p className="font-semibold text-foreground">Learn Your Pitch complete. Sales Manual and Videos are unlocked.</p>
-            <Button asChild className="mt-4 min-h-11"><Link to="/app/training/summer-sales-manual">Open Sales Manual</Link></Button>
+            <Button asChild className="mt-4 min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"><Link to="/app/training/summer-sales-manual">Open Sales Manual</Link></Button>
           </div>
         )}
       </div>
