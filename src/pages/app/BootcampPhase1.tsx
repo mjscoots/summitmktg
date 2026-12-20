@@ -96,6 +96,8 @@ export default function BootcampPhase1() {
             storagePath={`${user?.id}/sunblock`}
             onUploadComplete={handleUploadComplete}
             disabled={submitting}
+            prompts={QUESTIONS}
+            minDurationSeconds={60}
           />
         </div>
       </div>

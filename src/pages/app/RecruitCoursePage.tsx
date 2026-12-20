@@ -254,6 +254,8 @@ export default function RecruitCoursePage() {
                   storagePath={`${user?.id}/sunblock`}
                   onUploadComplete={handleSunblockUpload}
                   disabled={saving}
+                  prompts={QUESTIONS}
+                  minDurationSeconds={60}
                 />
               </div>
             )}
