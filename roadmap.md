@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 20 lead-card intro call script
+- [x] Copy the exact existing intro notes, script and follow-up into a local module
+- [x] Add one shared script sheet and buttons to all four lead-card views
+- [x] Verify TypeScript and Vite build without app interactions or data writes
+
 ## December 20 surgical Learn and phone fixes
 - [x] Enforce chapter locks and direct-link gates regardless of role or View all
 - [x] Make headers opaque and phone canvas/navigation safe areas solid

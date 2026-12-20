@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { WinMoment } from '@/components/chat/WinMoment';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ShareMyLinkBar } from '@/components/recruiting/MyRefCodeCard';
+import { IntroCallScriptSheet, ScriptButton } from '@/components/leads/IntroCallScriptSheet';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -113,6 +114,12 @@ export default function RecruitsPage() {
   const [claiming, setClaiming] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [addOpen, setAddOpen] = useState(false);
+  const [scriptLead, setScriptLead] = useState<string | null>(null);
+  const [scriptOpen, setScriptOpen] = useState(false);
+  const openScript = (firstName: string) => {
+    setScriptLead(firstName);
+    setScriptOpen(true);
+  };
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ first_name: '', phone: '', city: '', interest_reason: '', notes: '' });
   const [, setTick] = useState(0);
@@ -409,6 +416,7 @@ export default function RecruitsPage() {
                         {claiming === lead.id ? 'Claiming…' : 'Claim Lead'}
                       </button>
                     )}
+                    <ScriptButton leadName={lead.first_name} onOpen={() => openScript(lead.first_name)} />
                   </div>
                 ))}
               </div>
@@ -530,6 +538,7 @@ export default function RecruitsPage() {
                       </button>
                       </>
                     )}
+                    <ScriptButton leadName={lead.first_name} onOpen={() => openScript(lead.first_name)} />
                   </div>
                 ))}
               </div>
@@ -604,6 +613,8 @@ export default function RecruitsPage() {
                         })}
                       </div>
                     )}
+
+                    <ScriptButton leadName={lead.first_name} onOpen={() => openScript(lead.first_name)} />
 
                     <div className="mt-3 flex flex-col sm:flex-row gap-2 sm:items-center">
                       <Select value={lead.status} onValueChange={(v) => updateLead(lead.id, v, null)}>
@@ -733,6 +744,7 @@ export default function RecruitsPage() {
                     {lead.city && <p className="text-sm text-muted-foreground">{lead.city}</p>}
                     {lead.interest_reason && <p className="text-sm text-muted-foreground">{lead.interest_reason}</p>}
                     {lead.phone && <a className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline" href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}><Phone className="h-4 w-4" />{lead.phone}</a>}
+                    <ScriptButton leadName={lead.first_name} onOpen={() => openScript(lead.first_name)} />
                   </li>)}
                 </ul>
               )}
@@ -741,6 +753,7 @@ export default function RecruitsPage() {
           </>}
         </main>
       </div>
+      <IntroCallScriptSheet open={scriptOpen} onOpenChange={setScriptOpen} leadName={scriptLead} />
     </AppLayout>
   );
 }
