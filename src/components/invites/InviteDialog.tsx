@@ -25,6 +25,13 @@ import { Copy, Loader2, Share2, UserPlus } from 'lucide-react';
 
 type ExperienceLevel = 'rookie' | 'veteran';
 
+type ManagerOption = {
+  user_id: string;
+  full_name: string;
+  manager_id: string | null;
+  team_id: string | null;
+};
+
 type InviteRow = {
   id: string;
   token: string;
@@ -50,7 +57,7 @@ interface InviteDialogProps {
 const VERTICALS = ['Pest', 'Fiber', 'Life'];
 
 export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outline' }: InviteDialogProps) {
-  const { role } = useAuth();
+  const { role, profile, user } = useAuth();
   const { activeVertical } = useWorkspace();
   const isStaff = role === 'admin' || role === 'owner';
 
@@ -68,6 +75,9 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [madeExperienceLevel, setMadeExperienceLevel] = useState<ExperienceLevel | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [rows, setRows] = useState<InviteRow[]>([]);
+  const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
+  const [selectedManagerId, setSelectedManagerId] = useState('');
+  const [managersLoading, setManagersLoading] = useState(false);
 
   const loadRows = useCallback(async () => {
     const { data } = await (supabase as any).rpc(isStaff ? 'all_invites' : 'my_invites');
@@ -100,6 +110,103 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     loadRows();
   }, [open, activeVertical, loadRows]);
 
+  useEffect(() => {
+    if (!open || !user?.id) return;
+    const makeManager = isStaff && linkRole === 'manager';
+    setSelectedManagerId(user.id);
+    if (makeManager) {
+      setManagerOptions([]);
+      setManagersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadManagers = async () => {
+      setManagersLoading(true);
+      const { data: profileRows, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, full_name, manager_id, team_id')
+        .eq('archived', false)
+        .neq('status', 'nlc');
+      if (cancelled) return;
+
+      const activeProfiles = ((profileRows as ManagerOption[] | null) ?? [])
+        .filter((person) => person.user_id && person.full_name?.trim());
+      const selfRow = activeProfiles.find((person) => person.user_id === user.id);
+      const selfOption: ManagerOption = selfRow ?? {
+        user_id: user.id,
+        full_name: profile?.full_name?.trim() || 'Current user',
+        manager_id: null,
+        team_id: null,
+      };
+
+      if (profilesError) {
+        setManagerOptions([selfOption]);
+        setManagersLoading(false);
+        toast.error('Could not load manager options');
+        return;
+      }
+
+      let scopedProfiles = activeProfiles;
+      if (!isStaff) {
+        const [edgesResult, teamsResult] = await Promise.all([
+          (supabase as any)
+            .from('downline_edges')
+            .select('parent_user_id, child_user_id')
+            .eq('edge_type', 'manages'),
+          supabase
+            .from('teams')
+            .select('id')
+            .eq('retired', false)
+            .eq('leader_id', user.id),
+        ]);
+        if (cancelled) return;
+
+        const childrenByParent = new Map<string, Set<string>>();
+        const addChild = (parentId: string | null, childId: string | null) => {
+          if (!parentId || !childId || parentId === childId) return;
+          const children = childrenByParent.get(parentId) ?? new Set<string>();
+          children.add(childId);
+          childrenByParent.set(parentId, children);
+        };
+        for (const edge of (edgesResult.data as { parent_user_id: string; child_user_id: string }[] | null) ?? []) {
+          addChild(edge.parent_user_id, edge.child_user_id);
+        }
+        for (const person of activeProfiles) addChild(person.manager_id, person.user_id);
+
+        const inScope = new Set<string>();
+        const visited = new Set<string>([user.id]);
+        const queue = [user.id];
+        while (queue.length > 0) {
+          const parentId = queue.shift()!;
+          for (const childId of childrenByParent.get(parentId) ?? []) {
+            if (visited.has(childId)) continue;
+            visited.add(childId);
+            inScope.add(childId);
+            queue.push(childId);
+          }
+        }
+
+        const ledTeamIds = new Set<string>((teamsResult.data ?? []).map((team) => team.id));
+        scopedProfiles = activeProfiles.filter((person) =>
+          inScope.has(person.user_id) || (person.team_id !== null && ledTeamIds.has(person.team_id))
+        );
+        if (edgesResult.error || teamsResult.error) toast.error('Could not load all manager options');
+      }
+
+      const otherOptions = scopedProfiles
+        .filter((person) => person.user_id !== user.id)
+        .sort((a, b) => a.full_name.localeCompare(b.full_name));
+      setManagerOptions([selfOption, ...otherOptions]);
+      setManagersLoading(false);
+    };
+
+    void loadManagers();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, linkRole, isStaff, user?.id, profile?.full_name]);
+
   const create = async () => {
     if (!firstName.trim()) {
       toast.error('A first name is needed');
@@ -109,13 +216,15 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     setLink(null);
     setMadeExperienceLevel(null);
     const makeManager = isStaff && linkRole === 'manager';
-    const { data, error } = await (supabase as any).rpc(makeManager ? 'create_manager_invite' : 'create_invite', {
+    const inviteParams: Record<string, string | null> = {
       _first_name: firstName.trim(),
       _last_name: lastName.trim() || null,
       _phone: phone.trim() || null,
       _vertical: vertical,
       _team_id: null,
-    });
+    };
+    if (!makeManager) inviteParams._manager_id = selectedManagerId || null;
+    const { data, error } = await (supabase as any).rpc(makeManager ? 'create_manager_invite' : 'create_invite', inviteParams);
     if (error) {
       setSaving(false);
       toast.error('Could not create the invite', { description: error.message });
@@ -195,6 +304,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
         setExperienceLevel('rookie');
         setMadeExperienceLevel(null);
         setMadeFirstName('');
+        setSelectedManagerId(user?.id ?? '');
       }
     }}>
       <DialogTrigger asChild>
@@ -284,6 +394,28 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                 </SelectContent>
               </Select>
             </div>
+
+            {!(isStaff && linkRole === 'manager') && (
+              <div>
+                <Label>Reports directly to</Label>
+                <Select
+                  value={selectedManagerId}
+                  onValueChange={setSelectedManagerId}
+                  disabled={managersLoading && managerOptions.length === 0}
+                >
+                  <SelectTrigger className="min-h-11" aria-label="Reports directly to">
+                    <SelectValue placeholder={managersLoading ? 'Loading managers...' : 'Select a manager'} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {managerOptions.map((manager) => (
+                      <SelectItem key={manager.user_id} value={manager.user_id}>
+                        {manager.user_id === user?.id ? `Me (${manager.full_name})` : manager.full_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div>
               <Label htmlFor="invite-phone">Phone</Label>

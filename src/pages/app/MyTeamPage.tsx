@@ -30,6 +30,9 @@ import { RepScorecard } from '@/components/shared/RepScorecard';
 import { RankInsignia } from '@/components/badges/RankInsignia';
 import { MyMenteesPanel } from '@/components/team/MyMenteesPanel';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useManagerNotifications } from '@/hooks/useManagerNotifications';
 import { TeamMember, getDisplayName, getEffectiveManager } from '@/lib/hierarchyUtils';
 import { cn } from '@/lib/utils';
@@ -60,6 +63,8 @@ function RosterExperience({ userId }: { userId: string }) {
 
 const CARD = 'rounded-2xl border border-white/[0.06] bg-card/60 backdrop-blur-sm';
 
+type ExperienceLevel = 'rookie' | 'veteran';
+
 interface ProfileRow {
   id: string;
   user_id: string;
@@ -70,9 +75,15 @@ interface ProfileRow {
   status: string;
   experience: string;
   team_id: string | null;
+  manager_id: string | null;
   direct_manager: string | null;
   last_active_at: string | null;
   is_active_now: boolean | null;
+}
+
+interface DownlineEdgeRow {
+  parent_user_id: string;
+  child_user_id: string;
 }
 
 interface TeamRow {
@@ -94,6 +105,8 @@ export default function MyTeamPage() {
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [managerIds, setManagerIds] = useState<Set<string>>(new Set());
+  const [protectedRoleIds, setProtectedRoleIds] = useState<Set<string>>(new Set());
+  const [downlineEdges, setDownlineEdges] = useState<DownlineEdgeRow[]>([]);
   const [weekPoints, setWeekPoints] = useState<Map<string, number>>(new Map());
   const [incompleteProfiles, setIncompleteProfiles] = useState<Map<string, string[]>>(new Map());
   const [missedMeetings, setMissedMeetings] = useState<Map<string, number>>(new Map());
@@ -129,6 +142,14 @@ export default function MyTeamPage() {
   const [sheetMember, setSheetMember] = useState<ProfileRow | null>(null);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [profileModalMember, setProfileModalMember] = useState<TeamMember | null>(null);
+  const [editMember, setEditMember] = useState<ProfileRow | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editExperience, setEditExperience] = useState<ExperienceLevel>('rookie');
+  const [editManagerId, setEditManagerId] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [savingRole, setSavingRole] = useState(false);
+  const [updatingExperienceId, setUpdatingExperienceId] = useState<string | null>(null);
 
   const isAdmin = role === 'admin' || role === 'owner';
   const isManagerRole = role === 'manager' || isAdmin;
@@ -158,25 +179,37 @@ export default function MyTeamPage() {
       });
       const memberIds = ((memberRows as { user_id: string }[]) ?? []).map((m) => m.user_id);
 
-      const [p, t, r] = await Promise.all([
+      const [p, t, r, d] = await Promise.all([
         supabase
           .from('profiles')
           .select(
-            'id, user_id, full_name, email, phone, avatar_url, status, experience, team_id, direct_manager, last_active_at, is_active_now'
+            'id, user_id, full_name, email, phone, avatar_url, status, experience, team_id, manager_id, direct_manager, last_active_at, is_active_now'
           )
           .eq('archived', false)
           .in('user_id', memberIds.length > 0 ? memberIds : ['00000000-0000-0000-0000-000000000000'])
           .order('full_name'),
         supabase.from('teams').select('*').eq('retired', false).order('name'),
         supabase.from('user_roles').select('user_id, role'),
+        (supabase as any)
+          .from('downline_edges')
+          .select('parent_user_id, child_user_id')
+          .eq('edge_type', 'manages'),
       ]);
 
       setProfiles(((p.data as ProfileRow[]) ?? []).filter(x => x.status !== 'nlc'));
       setTeams((t.data as TeamRow[]) ?? []);
+      setDownlineEdges((d.data as DownlineEdgeRow[] | null) ?? []);
       setManagerIds(
         new Set(
           (r.data ?? [])
-            .filter((row: any) => row.role === 'manager' || row.role === 'admin' || row.role === 'owner')
+            .filter((row: any) => row.role === 'manager' || row.role === 'admin' || row.role === 'owner' || row.role === 'president')
+            .map((row: any) => row.user_id)
+        )
+      );
+      setProtectedRoleIds(
+        new Set(
+          (r.data ?? [])
+            .filter((row: any) => row.role === 'owner' || row.role === 'admin' || row.role === 'president')
             .map((row: any) => row.user_id)
         )
       );
@@ -247,6 +280,62 @@ export default function MyTeamPage() {
     (id: string | null) => (id ? teams.find(t => t.id === id)?.name ?? 'Unassigned' : 'Unassigned'),
     [teams]
   );
+
+  const isPillar = useMemo(
+    () => Boolean(user?.id && teams.some(team => team.leader_id === user.id)),
+    [teams, user?.id]
+  );
+  const canPromoteDemote = isAdmin || isPillar;
+
+  const getDescendantIds = useCallback((rootUserId: string): Set<string> => {
+    const childrenByParent = new Map<string, Set<string>>();
+    const addChild = (parentId: string | null, childId: string | null) => {
+      if (!parentId || !childId || parentId === childId) return;
+      const children = childrenByParent.get(parentId) ?? new Set<string>();
+      children.add(childId);
+      childrenByParent.set(parentId, children);
+    };
+    for (const edge of downlineEdges) addChild(edge.parent_user_id, edge.child_user_id);
+    for (const person of profiles) addChild(person.manager_id, person.user_id);
+
+    const descendants = new Set<string>();
+    const visited = new Set<string>([rootUserId]);
+    const queue = [rootUserId];
+    while (queue.length > 0) {
+      const parentId = queue.shift()!;
+      for (const childId of childrenByParent.get(parentId) ?? []) {
+        if (visited.has(childId)) continue;
+        visited.add(childId);
+        descendants.add(childId);
+        queue.push(childId);
+      }
+    }
+    return descendants;
+  }, [downlineEdges, profiles]);
+
+  const scopedRepIds = useMemo(() => {
+    const scoped = new Set<string>();
+    if (!user?.id) return scoped;
+    if (isAdmin) {
+      for (const person of profiles) {
+        if (person.user_id !== user.id) scoped.add(person.user_id);
+      }
+      return scoped;
+    }
+    if (!isManagerRole) return scoped;
+
+    for (const descendantId of getDescendantIds(user.id)) scoped.add(descendantId);
+    const ledTeamIds = new Set(
+      teams.filter(team => team.leader_id === user.id).map(team => team.id)
+    );
+    for (const person of profiles) {
+      if (person.user_id !== user.id && person.team_id && ledTeamIds.has(person.team_id)) {
+        scoped.add(person.user_id);
+      }
+    }
+    scoped.delete(user.id);
+    return scoped;
+  }, [profiles, teams, user?.id, isAdmin, isManagerRole, getDescendantIds]);
 
   const teamCards = useMemo(() => {
     return teams
@@ -425,6 +514,165 @@ export default function MyTeamPage() {
     };
     setSheetMember(null);
     setProfileModalMember(member);
+  };
+
+  const openEditRep = (member: ProfileRow) => {
+    setEditMember(member);
+    setEditFullName(member.full_name ?? '');
+    setEditPhone(member.phone ?? '');
+    setEditExperience(member.experience === 'veteran' ? 'veteran' : 'rookie');
+    setEditManagerId(member.manager_id ?? '');
+  };
+
+  const eligibleEditManagers = useMemo(() => {
+    if (!editMember) return [] as { user_id: string; full_name: string }[];
+    const excluded = getDescendantIds(editMember.user_id);
+    excluded.add(editMember.user_id);
+
+    if (isAdmin) {
+      return profiles
+        .filter(person => !excluded.has(person.user_id))
+        .map(person => ({ user_id: person.user_id, full_name: person.full_name }))
+        .sort((a, b) => a.full_name.localeCompare(b.full_name));
+    }
+
+    const managers = profiles
+      .filter(person =>
+        !excluded.has(person.user_id) &&
+        (person.user_id === user?.id || scopedRepIds.has(person.user_id))
+      )
+      .map(person => ({ user_id: person.user_id, full_name: person.full_name }))
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
+    if (user?.id && !excluded.has(user.id) && !managers.some(person => person.user_id === user.id)) {
+      managers.unshift({ user_id: user.id, full_name: profile?.full_name || 'Me' });
+    }
+    return managers;
+  }, [editMember, getDescendantIds, isAdmin, profiles, scopedRepIds, user?.id, profile?.full_name]);
+
+  const toggleRepExperience = async (member: ProfileRow) => {
+    if (updatingExperienceId) return;
+    const nextExperience: ExperienceLevel = member.experience === 'veteran' ? 'rookie' : 'veteran';
+    setUpdatingExperienceId(member.user_id);
+    const { error } = await (supabase as any).rpc('update_downline_rep_info', {
+      _rep_user_id: member.user_id,
+      _experience: nextExperience,
+    });
+    setUpdatingExperienceId(null);
+    if (error) {
+      toast.error('Could not update experience');
+      return;
+    }
+    setProfiles(current => current.map(person =>
+      person.user_id === member.user_id ? { ...person, experience: nextExperience } : person
+    ));
+    setEditMember(current => current?.user_id === member.user_id
+      ? { ...current, experience: nextExperience }
+      : current
+    );
+    toast.success(`Experience set to ${nextExperience === 'veteran' ? 'Veteran' : 'Rookie'}`);
+  };
+
+  const saveRepEdit = async () => {
+    if (!editMember || savingEdit) return;
+    const fullName = editFullName.trim();
+    if (!fullName) {
+      toast.error('Full name is required');
+      return;
+    }
+
+    setSavingEdit(true);
+    const phone = editPhone.trim() || null;
+    const originalExperience: ExperienceLevel = editMember.experience === 'veteran' ? 'veteran' : 'rookie';
+    const infoChanged =
+      fullName !== editMember.full_name ||
+      phone !== editMember.phone ||
+      editExperience !== originalExperience;
+
+    if (infoChanged) {
+      const { error } = await (supabase as any).rpc('update_downline_rep_info', {
+        _rep_user_id: editMember.user_id,
+        _experience: editExperience,
+        _full_name: fullName,
+        _phone: phone,
+      });
+      if (error) {
+        toast.error('Could not update rep info');
+        setSavingEdit(false);
+        return;
+      }
+    }
+
+    if (editManagerId !== (editMember.manager_id ?? '') && editManagerId) {
+      const { error } = await (supabase as any).rpc('reassign_downline_rep', {
+        _rep_user_id: editMember.user_id,
+        _new_manager_id: editManagerId,
+      });
+      if (error) {
+        toast.error('Could not reassign manager');
+        await fetchData();
+        setSavingEdit(false);
+        return;
+      }
+    }
+
+    await fetchData();
+    setSavingEdit(false);
+    setEditMember(null);
+    toast.success('Rep updated');
+  };
+
+  const changeRepRole = async () => {
+    if (!editMember || savingRole) return;
+    const isCurrentlyManager = managerIds.has(editMember.user_id);
+    const nextRole = isCurrentlyManager ? 'rookie' : 'manager';
+    setSavingRole(true);
+    const { error } = await (supabase as any).rpc('set_downline_rep_role', {
+      _rep_user_id: editMember.user_id,
+      _new_role: nextRole,
+    });
+    if (error) {
+      toast.error('Could not update role');
+      setSavingRole(false);
+      return;
+    }
+    await fetchData();
+    setSavingRole(false);
+    toast.success(nextRole === 'manager' ? 'Promoted to Manager' : 'Demoted to Rep');
+  };
+
+  const renderRepControls = (member: ProfileRow) => {
+    if (!isManagerRole || !scopedRepIds.has(member.user_id)) return null;
+    const experience = member.experience === 'veteran' ? 'veteran' : 'rookie';
+    return (
+      <div className="flex flex-shrink-0 items-center gap-1">
+        <button
+          type="button"
+          disabled={updatingExperienceId === member.user_id}
+          onClick={event => {
+            event.stopPropagation();
+            void toggleRepExperience(member);
+          }}
+          className="inline-flex h-8 min-w-[58px] items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] px-2 text-[10px] font-semibold text-foreground transition-colors hover:bg-white/[0.08] disabled:opacity-50"
+          aria-label={`Toggle experience for ${member.full_name}`}
+        >
+          {updatingExperienceId === member.user_id
+            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            : experience === 'veteran' ? 'Veteran' : 'Rookie'}
+        </button>
+        <button
+          type="button"
+          aria-label="Edit rep"
+          title="Edit rep"
+          onClick={event => {
+            event.stopPropagation();
+            openEditRep(member);
+          }}
+          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
   };
 
   const canAddMembers = isAdmin || teams.some(t => t.leader_id === profile?.user_id);
@@ -773,41 +1021,39 @@ export default function MyTeamPage() {
                         <p className="px-4 py-4 text-sm text-muted-foreground">No reps on this team yet.</p>
                       ) : (
                         <>
-                          <div className="hidden grid-cols-[minmax(0,1fr)_110px_110px] gap-3 px-4 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
-                            <span>Name</span>
+                          <div className="hidden items-center gap-3 px-4 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:flex">
+                            <span className="flex-1">Name</span>
                             <span>Role</span>
-                            <span>Status</span>
+                            <span className="w-[70px]">Status</span>
+                            <span>Rep controls</span>
                           </div>
                           <ul className="divide-y divide-white/[0.05]">
                             {group.members.map(m => (
-                              <li key={m.user_id}>
+                              <li key={m.user_id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-white/[0.03] sm:px-4">
                                 <button
                                   onClick={() => setSheetMember(m)}
-                                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 text-left hover:bg-white/[0.03] sm:grid-cols-[minmax(0,1fr)_110px_110px]"
+                                  className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left"
                                 >
-                                  <span className="flex min-w-0 items-center gap-3">
-                                    <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="sm" className="h-9 w-9 flex-shrink-0" />
-                                    <span className="min-w-0">
-                                      <span className="block truncate text-[14px] font-semibold text-foreground">
-                                        {getDisplayName(m.full_name)}
-                                      </span>
-                                      <span className="mt-0.5 flex items-center gap-1.5 sm:hidden">
-                                        <span className="text-[11px] text-muted-foreground">{statusLabel(m.status)}</span>
-                                      </span>
+                                  <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="sm" className="h-9 w-9 flex-shrink-0" />
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-[14px] font-semibold text-foreground">
+                                      {getDisplayName(m.full_name)}
+                                    </span>
+                                    <span className="mt-0.5 flex items-center gap-1.5 sm:hidden">
+                                      <span className="text-[11px] text-muted-foreground">{statusLabel(m.status)}</span>
                                     </span>
                                   </span>
-                                  <span>
-                                    <span
-                                      className={cn(
-                                        'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                                        managerIds.has(m.user_id) || m.user_id === group.leaderId ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
-                                      )}
-                                    >
-                                      {m.user_id === group.leaderId ? 'Manager' : roleLabel(m.user_id)}
-                                    </span>
-                                  </span>
-                                  <span className="hidden truncate text-[12px] text-muted-foreground sm:block">{statusLabel(m.status)}</span>
                                 </button>
+                                <span
+                                  className={cn(
+                                    'inline-block flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                    managerIds.has(m.user_id) || m.user_id === group.leaderId ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
+                                  )}
+                                >
+                                  {m.user_id === group.leaderId ? 'Manager' : roleLabel(m.user_id)}
+                                </span>
+                                <span className="hidden w-[70px] truncate text-[12px] text-muted-foreground sm:block">{statusLabel(m.status)}</span>
+                                {renderRepControls(m)}
                               </li>
                             ))}
                           </ul>
@@ -868,44 +1114,49 @@ export default function MyTeamPage() {
 
             <div className={cn(CARD, 'divide-y divide-white/[0.05] overflow-hidden')}>
               {directory.map(m => (
-                <button
+                <div
                   key={m.user_id}
-                  onClick={() => setSheetMember(m)}
-                  className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/[0.03] transition-colors"
+                  className="flex w-full items-center gap-2 px-3 py-3 transition-colors hover:bg-white/[0.03] sm:px-4"
                 >
-                  <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="md" className="w-9 h-9 text-xs" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-sm font-medium text-foreground truncate">{getDisplayName(m.full_name)}</p>
-                      <RankInsignia role={managerIds.has(m.user_id) ? 'manager' : 'rookie'} size="sm" />
-                      {isManagerRole && incompleteProfiles.has(m.user_id) && (
-                        <span
-                          title={`Missing: ${(incompleteProfiles.get(m.user_id) ?? []).join(', ')}`}
-                          className="flex-shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-white/[0.06] text-muted-foreground/80"
-                        >
-                          Profile incomplete
-                        </span>
-                      )}
-                      {isManagerRole && missedMeetings.has(m.user_id) && (
-                        <span
-                          title={`Missed ${missedMeetings.get(m.user_id)} meetings in a row`}
-                          className="flex-shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-white/[0.06] text-muted-foreground/80"
-                        >
-                          Missed {missedMeetings.get(m.user_id)} meetings
-                        </span>
-                      )}
+                  <button
+                    onClick={() => setSheetMember(m)}
+                    className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left"
+                  >
+                    <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="md" className="h-9 w-9 flex-shrink-0 text-xs" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                        <p className="truncate text-sm font-medium text-foreground">{getDisplayName(m.full_name)}</p>
+                        <RankInsignia role={managerIds.has(m.user_id) ? 'manager' : 'rookie'} size="sm" />
+                        {isManagerRole && incompleteProfiles.has(m.user_id) && (
+                          <span
+                            title={`Missing: ${(incompleteProfiles.get(m.user_id) ?? []).join(', ')}`}
+                            className="flex-shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground/80"
+                          >
+                            Profile incomplete
+                          </span>
+                        )}
+                        {isManagerRole && missedMeetings.has(m.user_id) && (
+                          <span
+                            title={`Missed ${missedMeetings.get(m.user_id)} meetings in a row`}
+                            className="flex-shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground/80"
+                          >
+                            Missed {missedMeetings.get(m.user_id)} meetings
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">{teamName(m.team_id)}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate">{teamName(m.team_id)}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                  </button>
+                  <div className="flex flex-shrink-0 items-center gap-1.5">
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
                       {roleLabel(m.user_id)}
                     </span>
-                    <span className="hidden sm:inline text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-muted-foreground">
+                    <span className="hidden rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-muted-foreground sm:inline">
                       {statusLabel(m.status)}
                     </span>
+                    {renderRepControls(m)}
                   </div>
-                </button>
+                </div>
               ))}
               {directory.length === 0 && (
                 <p className="px-4 py-10 text-center text-sm text-muted-foreground">No one found</p>
@@ -992,6 +1243,115 @@ export default function MyTeamPage() {
             )}
           </SheetContent>
         </Sheet>
+
+        <Dialog
+          open={!!editMember}
+          onOpenChange={open => {
+            if (!open && !savingEdit && !savingRole) setEditMember(null);
+          }}
+        >
+          <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit rep</DialogTitle>
+              <DialogDescription>Update rep details, manager, and experience.</DialogDescription>
+            </DialogHeader>
+            {editMember && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="edit-rep-full-name">Full name</Label>
+                  <Input
+                    id="edit-rep-full-name"
+                    value={editFullName}
+                    onChange={event => setEditFullName(event.target.value)}
+                    className="min-h-11"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-rep-phone">Phone</Label>
+                  <Input
+                    id="edit-rep-phone"
+                    type="tel"
+                    value={editPhone}
+                    onChange={event => setEditPhone(event.target.value)}
+                    className="min-h-11"
+                  />
+                </div>
+                <div>
+                  <Label>Experience</Label>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    {(['rookie', 'veteran'] as const).map(experience => (
+                      <Button
+                        key={experience}
+                        type="button"
+                        variant={editExperience === experience ? 'default' : 'outline'}
+                        className="min-h-11"
+                        aria-pressed={editExperience === experience}
+                        onClick={() => setEditExperience(experience)}
+                      >
+                        {experience === 'veteran' ? 'Veteran' : 'Rookie'}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label>Direct manager</Label>
+                  <Select value={editManagerId} onValueChange={setEditManagerId}>
+                    <SelectTrigger className="min-h-11" aria-label="Direct manager">
+                      <SelectValue placeholder="Select a manager" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {eligibleEditManagers.map(manager => (
+                        <SelectItem key={manager.user_id} value={manager.user_id}>
+                          {manager.user_id === user?.id ? `Me (${manager.full_name})` : manager.full_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1.5 text-xs text-muted-foreground">Keeps rep on their current team.</p>
+                </div>
+
+                {canPromoteDemote && editMember.user_id !== user?.id && !protectedRoleIds.has(editMember.user_id) && (
+                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                    <p className="text-sm text-muted-foreground">
+                      Current role: <span className="font-medium text-foreground">{managerIds.has(editMember.user_id) ? 'Manager' : 'Rep'}</span>
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3 min-h-11 w-full"
+                      disabled={savingRole || savingEdit}
+                      onClick={() => void changeRepRole()}
+                    >
+                      {savingRole && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {managerIds.has(editMember.user_id) ? 'Demote to Rep' : 'Promote to Manager'}
+                    </Button>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 flex-1"
+                    disabled={savingEdit || savingRole}
+                    onClick={() => setEditMember(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    className="min-h-11 flex-1"
+                    disabled={savingEdit || savingRole}
+                    onClick={() => void saveRepEdit()}
+                  >
+                    {savingEdit && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Save
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
 
         <AddMemberModal
           open={addMemberOpen}
