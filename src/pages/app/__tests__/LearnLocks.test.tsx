@@ -40,7 +40,14 @@ describe('Learn locks with mocked data only', () => {
     for (const flags of [[false, false], [true, false], [false, true], [true, true]]) {
       [bypass, viewAll] = flags;
       const html = render(createElement(PitchTrackPage));
-      const lockedSection = html.match(/<section[^>]*aria-label="Chapter 2"[\s\S]*?<\/section>/)?.[0] ?? '';
+      // Chapter 2 is the always-unlocked Roadmap, so the first locked chapter is Chapter 3.
+      const roadmapSection = html.match(/<section[^>]*aria-label="Chapter 2"[\s\S]*?<\/section>/)?.[0] ?? '';
+      expect(roadmapSection).toContain('Interactive Map');
+      expect(roadmapSection).toContain('<button');
+      expect(roadmapSection).not.toContain('opacity-50');
+      expect(roadmapSection).not.toContain('lucide-lock');
+      const lockedSection = html.match(/<section[^>]*aria-label="Chapter 3"[\s\S]*?<\/section>/)?.[0] ?? '';
+      expect(lockedSection).toContain('DIY / Fresh Path');
       expect(lockedSection).toContain('opacity-50');
       expect(lockedSection).toContain('lucide-lock');
       expect(lockedSection).not.toContain('<button');

@@ -11,15 +11,17 @@ const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const UNAVAILABLE = "AI grading is unavailable right now. Your video was not passed.";
 const INVALID_GRADE = "AI grading returned an invalid response. Your video was not passed.";
 
-// Identical to PITCH_CHAPTERS in src/lib/pitchChapters.ts. Unlisted active steps belong to chapter 7.
+// Same seven chapters as PITCH_CHAPTERS in src/lib/pitchChapters.ts. Unlisted active steps belong to chapter 7.
+// Chapter 2 is The Roadmap: no parts and no video check.
+const ROADMAP_CHAPTER = 2;
 const PITCH_CHAPTERS: { title: string; keys: string[] }[] = [
-  { title: "Intro and Fresh / DIY", keys: ["intro", "fresh-thesis", "fresh-discovery"] },
-  { title: "Fresh / DIY service and price", keys: ["fresh-service", "fresh-pricing", "fresh-price-sheet"] },
-  { title: "Switchover", keys: ["switch-thesis", "switch-discovery", "switch-differences"] },
-  { title: "Switchover price and the close", keys: ["switch-pricing", "switch-price-sheet", "close", "yes-address-close"] },
-  { title: "Backyard", keys: ["acknowledge", "move", "racking", "backyard-rapport"] },
-  { title: "Backyard value", keys: ["hot-buttons", "build-value", "urgency"] },
-  { title: "Final close and objections", keys: ["price-drop", "reclose", "objections", "new-closes"] },
+  { title: "Intro", keys: ["intro"] },
+  { title: "The Roadmap", keys: [] },
+  { title: "DIY / Fresh Path", keys: ["fresh-thesis", "fresh-discovery", "fresh-service"] },
+  { title: "Switchover Path", keys: ["switch-thesis", "switch-discovery", "switch-differences"] },
+  { title: "Price Sheet and Close", keys: ["fresh-pricing", "fresh-price-sheet", "switch-pricing", "switch-price-sheet", "close"] },
+  { title: "Backyard", keys: ["yes-address-close", "acknowledge", "move", "backyard-rapport", "hot-buttons", "build-value", "urgency", "price-drop", "reclose"] },
+  { title: "Objections & New Closes", keys: ["objections", "new-closes"] },
 ];
 
 const SYSTEM_PROMPT = "You are a strict door-to-door pest control sales trainer grading a rep's end-of-chapter video. Watch the whole video: picture and sound. The rep delivers the whole chapter from memory, to camera, as if at the door. Score 0-100 with this rubric: Script coverage and order 40 (every key line and question from each part, in order); Accuracy of meaning 20 (key lines said correctly, nothing invented that changes meaning); On-camera delivery 25 (a real person visible and facing the camera, eye contact, posture, smile and pause cues the script marks, energy, not reading from a screen or paper); Pace and clarity 15 (clear, confident, door-speed pace). Hard caps: no person visible on camera at any point -> max 40. Under half the key lines -> max 50. Visibly reading -> max 60. Grade hard: 75 means door-ready. Feedback: 2-4 short, specific notes tied to what you saw and heard. List missed key lines. Never invent words that were not said.";
@@ -87,6 +89,7 @@ Deno.serve(async (req) => {
     const parsed = BodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "Invalid grading request" }, 400);
     const input = parsed.data;
+    if (input.chapter === ROADMAP_CHAPTER) return json({ error: "The Roadmap does not have a video check." }, 400);
     if (!input.storage_path.startsWith(`${userId}/chapter-${input.chapter}/`)) {
       return json({ error: "You can only grade your own chapter video" }, 403);
     }
@@ -134,19 +137,21 @@ Deno.serve(async (req) => {
     const bypass = (leaderRoles ?? []).length > 0;
 
     // Parts are read only, so the gate is the chapter order: chapter N needs the latest
-    // video check of chapter N-1 at the pass mark. Chapter 1 is open to everyone.
+    // video check of the chapter before it at the pass mark. Chapter 1 is open to everyone,
+    // and The Roadmap has no check, so Chapter 3 follows Chapter 1.
     if (!bypass && input.chapter > 1) {
+      const prevChapter = input.chapter === 3 ? 1 : input.chapter - 1;
       const { data: previousRows, error: previousError } = await admin
         .from("pitch_chapter_checks")
         .select("score")
         .eq("user_id", userId)
-        .eq("chapter", input.chapter - 1)
+        .eq("chapter", prevChapter)
         .order("created_at", { ascending: false })
         .limit(1);
       if (previousError) return json({ error: UNAVAILABLE }, 500);
       const previousScore = previousRows?.[0]?.score;
       if (typeof previousScore !== "number" || previousScore < PASS_SCORE) {
-        return json({ error: `Pass the Chapter ${input.chapter - 1} video check first.` }, 403);
+        return json({ error: `Pass the Chapter ${prevChapter} video check first.` }, 403);
       }
     }
 

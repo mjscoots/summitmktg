@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Map as MapIcon } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -9,7 +10,10 @@ import { PitchScript } from '@/components/training/PitchScript';
 // Parts are read only since Dec 16: the one recorder is the chapter video check. The component file stays.
 // import { PitchPracticeRecorder } from '@/components/training/PitchPracticeRecorder';
 import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
-import { chapterLockedLine } from '@/lib/pitchChapters';
+import { PitchRoadmap } from '@/components/training/PitchRoadmap';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { PITCH_PATH_STYLES, chapterLockedLine, getPitchStepPath } from '@/lib/pitchChapters';
+import { cn } from '@/lib/utils';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
@@ -23,6 +27,27 @@ export default function PitchStepPage() {
   const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, false) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
+  const [mapOpen, setMapOpen] = useState(false);
+  const path = step ? getPitchStepPath(step.step_key) : null;
+  const pathStyle = path ? PITCH_PATH_STYLES[path] : null;
+  // The top bar of every lesson: Back on the left, the pitch map on the right.
+  const topBar = step ? (
+    <div className="mb-2 flex items-start justify-between gap-3 text-left">
+      <PageBackButton to="/app/training/pitch" label="Learn Your Pitch" />
+      <Button type="button" variant="outline" size="sm" className="ml-auto min-h-11 gap-1.5 border-white/15 bg-transparent text-foreground" onClick={() => setMapOpen(true)}>
+        <MapIcon className="h-4 w-4" />Map
+      </Button>
+      <Dialog open={mapOpen} onOpenChange={setMapOpen}>
+        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-white/10 bg-[#15151e] p-4 text-white sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-white">Pitch map</DialogTitle>
+            <DialogDescription className="text-white/60">Tap any step to open it.</DialogDescription>
+          </DialogHeader>
+          <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} currentStepKey={step.step_key} onNavigate={() => setMapOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </div>
+  ) : null;
 
   if (isLoading) return <AppLayout><div className="min-h-full bg-[#0D0A08]"><LoadingList rows={5} className="mx-auto max-w-3xl py-8" /></div></AppLayout>;
 
@@ -41,6 +66,7 @@ export default function PitchStepPage() {
     return (
       <AppLayout>
         <div className="min-h-full bg-[#0D0A08] mx-auto max-w-2xl px-4 py-10 text-center">
+          {topBar}
           <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
           <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the chapter before this one to unlock'} className="mb-6 text-left" />
           <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
@@ -52,11 +78,12 @@ export default function PitchStepPage() {
   return (
     <AppLayout>
       <div className="min-h-full bg-[#0D0A08] mx-auto max-w-3xl px-4 py-6">
-        <PageBackButton to="/app/training/pitch" label="Learn Your Pitch" />
+        {topBar}
+        {pathStyle && <span className={cn('mb-2 inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', pathStyle.pill)}>{pathStyle.label}</span>}
         <PageHeader title={step.title} className="mb-6" />
 
         {step.script_md?.trim() ? (
-          <div className="rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 sm:p-6">
+          <div className={cn('rounded-[var(--radius)] border border-border bg-card shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 sm:p-6', pathStyle ? pathStyle.cardBorder : '[&.bg-card]:!border-[rgba(255,106,0,0.18)]')}>
             <PitchScript source={step.script_md} />
           </div>
         ) : (
