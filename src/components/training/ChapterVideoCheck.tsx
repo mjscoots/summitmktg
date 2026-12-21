@@ -44,12 +44,15 @@ async function functionErrorMessage(error: unknown) {
 export function ChapterVideoCheck({
   chapter,
   isLastChapter,
+  nextTitle,
   ready,
   latest,
   onGraded,
 }: {
   chapter: number;
   isLastChapter: boolean;
+  /** Name of the section a pass opens, shown in the result. */
+  nextTitle?: string;
   /** The chapter is unlocked, or the person is a leader previewing or an owner/admin with View all on. */
   ready: boolean;
   latest?: { score: number };
@@ -183,7 +186,7 @@ export function ChapterVideoCheck({
       return;
     }
     if (durationSeconds < MIN_SECONDS) {
-      setError('That take is too short. Record the whole chapter and try again.');
+      setError('That take is too short. Record the whole section and try again.');
       return;
     }
     if (recording.size > MAX_VIDEO_BYTES) {
@@ -227,8 +230,8 @@ export function ChapterVideoCheck({
       <li className="flex min-h-[52px] items-center gap-3 px-4 py-2 opacity-60">
         <span className="flex w-12 shrink-0 text-muted-foreground"><Lock className="h-4 w-4" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-muted-foreground">Chapter video check</span>
-          <span className="block text-xs text-muted-foreground">Unlock this chapter to start the video check.</span>
+          <span className="block text-sm text-muted-foreground">Video check</span>
+          <span className="block text-xs text-muted-foreground">Unlock this section to start the video check.</span>
         </span>
       </li>
     );
@@ -242,8 +245,8 @@ export function ChapterVideoCheck({
       <div className="flex min-h-[36px] items-center gap-3">
         <span className="flex w-12 shrink-0 text-muted-foreground"><Video className="h-4 w-4" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-foreground">Chapter video check</span>
-          <span className="block text-xs text-muted-foreground">Record the whole chapter on video. Pass mark {CHAPTER_PASS_SCORE}.</span>
+          <span className="block text-sm text-foreground">Video check</span>
+          <span className="block text-xs text-muted-foreground">Record the whole section on video. Pass mark {CHAPTER_PASS_SCORE}.</span>
           {latest && (
             <span className={cn('block text-xs font-medium tabular-nums', latestPassed ? 'text-success' : 'text-warning')}>
               {latestPassed ? `Passed · ${latest.score}` : `Last try ${latest.score} · need ${CHAPTER_PASS_SCORE}`}
@@ -256,7 +259,7 @@ export function ChapterVideoCheck({
         {status !== 'recording' && !recording && (
           <Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={() => void startRecording()}>
             {status === 'requesting' ? <Loader2 className="animate-spin" /> : <Video />}
-            Record chapter check
+            Record video check
           </Button>
         )}
 
@@ -281,7 +284,7 @@ export function ChapterVideoCheck({
         {recording && status !== 'recording' && (
           <div className="space-y-3">
             {previewUrl && (
-              <video src={previewUrl} controls playsInline className="aspect-video w-full rounded-lg bg-muted" aria-label="Recorded chapter preview" />
+              <video src={previewUrl} controls playsInline className="aspect-video w-full rounded-lg bg-muted" aria-label="Recorded video preview" />
             )}
             <div className="flex flex-wrap gap-3">
               {status !== 'result' && (
@@ -313,7 +316,7 @@ export function ChapterVideoCheck({
             </div>
             {result.passed && (
               <p className="mt-2 text-sm text-foreground">
-                {isLastChapter ? 'Learn Your Pitch chapters complete.' : `Chapter ${chapter + 1} is unlocked.`}
+                {isLastChapter ? 'Learn Your Pitch complete.' : nextTitle ? `${nextTitle} is unlocked.` : 'The next section is unlocked.'}
               </p>
             )}
             {result.feedback.length > 0 && (

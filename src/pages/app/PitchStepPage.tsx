@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Map as MapIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -10,8 +9,7 @@ import { PitchScript } from '@/components/training/PitchScript';
 // Parts are read only since Dec 16: the one recorder is the chapter video check. The component file stays.
 // import { PitchPracticeRecorder } from '@/components/training/PitchPracticeRecorder';
 import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
-import { PitchRoadmap } from '@/components/training/PitchRoadmap';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { PitchMiniMap } from '@/components/training/PitchRoadmap';
 import { PITCH_PATH_STYLES, chapterLockedLine, getPitchStepPath } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
 
@@ -22,30 +20,18 @@ export default function PitchStepPage() {
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
   const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
   const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;
-  // Next stays inside the chapter; after the last part it returns to the chapter list.
+  // Next stays inside the chapter; after the last part it returns to the map.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
   const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, viewAll) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
-  const [mapOpen, setMapOpen] = useState(false);
   const path = step ? getPitchStepPath(step.step_key) : null;
   const pathStyle = path ? PITCH_PATH_STYLES[path] : null;
-  // The top bar of every lesson: Back on the left, the pitch map on the right.
+  // The top of every lesson: Back, then the pitch map in miniature. Tapping the strip opens the full map.
   const topBar = step ? (
-    <div className="mb-2 flex items-start justify-between gap-3 text-left">
+    <div className="text-left">
       <PageBackButton to="/app/training/pitch" label="Learn Your Pitch" />
-      <Button type="button" variant="outline" size="sm" className="ml-auto min-h-11 gap-1.5 border-white/15 bg-transparent text-foreground" onClick={() => setMapOpen(true)}>
-        <MapIcon className="h-4 w-4" />Map
-      </Button>
-      <Dialog open={mapOpen} onOpenChange={setMapOpen}>
-        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-white/10 bg-[#15151e] p-4 text-white sm:p-6">
-          <DialogHeader className="text-left">
-            <DialogTitle className="text-white">Pitch map</DialogTitle>
-            <DialogDescription className="text-white/60">Tap any step to open it.</DialogDescription>
-          </DialogHeader>
-          <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} currentStepKey={step.step_key} onNavigate={() => setMapOpen(false)} />
-        </DialogContent>
-      </Dialog>
+      <PitchMiniMap chapters={chapters} latestByChapter={latestByChapter} currentStepKey={step.step_key} />
     </div>
   ) : null;
 
@@ -68,7 +54,7 @@ export default function PitchStepPage() {
         <div className="min-h-full bg-[#0D0A08] mx-auto max-w-2xl px-4 py-10 text-center">
           {topBar}
           <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
-          <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the chapter before this one to unlock'} className="mb-6 text-left" />
+          <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the section before this one to unlock'} className="mb-6 text-left" />
           <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
         </div>
       </AppLayout>
@@ -103,7 +89,7 @@ export default function PitchStepPage() {
 
         <div className="mt-8 flex items-center justify-between gap-3">
           <Button asChild variant="outline" className="min-h-11">
-            <Link to="/app/training/pitch"><ArrowLeft />Steps</Link>
+            <Link to="/app/training/pitch"><ArrowLeft />Map</Link>
           </Button>
           <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95">
             <Link to={next ? `/app/training/pitch/${next.step_key}` : '/app/training/pitch'}>Next<ArrowRight /></Link>

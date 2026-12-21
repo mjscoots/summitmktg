@@ -398,3 +398,8 @@
 - [x] Remove the open sign-up form and point old sign-up paths at sign-in
 - [ ] Owner decision: keep or also close the owner account tools (add user, import, roster invite)
 
+## Learn Your Pitch map (Dec 21)
+- [x] Make the pitch map the page: six sections, fork, two columns, Backyard naming, no Roadmap chapter
+- [x] Keep stored chapter numbers 1, 3, 4, 5, 6, 7 and the 75 pass mark
+- [x] View all for owner and managers; mini-map on every lesson
+- [x] Tests for locks, View all, fork content and naming; phone width check at 380px

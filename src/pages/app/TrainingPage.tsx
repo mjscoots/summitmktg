@@ -6,7 +6,7 @@ import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { Button } from '@/components/ui/button';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
-import { PITCH_CHAPTER_COUNT, currentChapterIndex } from '@/lib/pitchChapters';
+import { currentChapterIndex } from '@/lib/pitchChapters';
 import { useNextManualChapter } from '@/hooks/useNextManualChapter';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +48,7 @@ export default function TrainingPage() {
   // The locked look follows the person's own pitch progress, leaders included.
   // Overview and role bypasses never open padlocked cards.
   const locked = !complete;
-  const currentChapter = currentChapterIndex(chapters, latestByChapter) + 1;
+  const currentSectionTitle = chapters[currentChapterIndex(chapters, latestByChapter)]?.title ?? 'Intro';
   // Complete means the last chapter's latest video check is at the pass mark.
   const pitchChaptersDone = complete;
   const continueRoute = !complete && nextStep
@@ -78,7 +78,7 @@ export default function TrainingPage() {
             <div className="space-y-4">
               <LearnCard
                 title="Learn Your Pitch"
-                description={pitchChaptersDone ? 'Complete' : `Chapter ${currentChapter} of ${PITCH_CHAPTER_COUNT}`}
+                description={pitchChaptersDone ? 'Complete' : `Current section: ${currentSectionTitle}`}
                 to="/app/training/pitch"
                 icon="pitch"
               />

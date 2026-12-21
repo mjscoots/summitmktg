@@ -1,10 +1,11 @@
 /**
- * Learn Your Pitch as seven chapters. The chapters only group the existing
- * pitch steps by step_key and add no content. Parts are read only; the one
- * recording is the end-of-chapter video check. A chapter is complete, and the
- * next one opens, when its latest video check reaches the pass mark.
- * Chapter 2 is The Roadmap: a map of the whole pitch with no parts and no
- * video check, so it is always open and never gates another chapter.
+ * Learn Your Pitch as six graded sections on one map. The sections only group the
+ * existing pitch steps by step_key and add no content. Lessons are read only; the one
+ * recording is the end-of-section video check. A section is complete, and the next
+ * one opens, when its latest video check reaches the pass mark.
+ * The numbers are the ones stored in pitch_chapter_checks and used by the
+ * grade-pitch-chapter function, so they never change: 2 was the old Roadmap
+ * chapter and stays unused. The map is the page itself, not a chapter.
  */
 export interface ChapterStep {
   id: string;
@@ -12,33 +13,62 @@ export interface ChapterStep {
 }
 
 export interface PitchChapter<S extends ChapterStep = ChapterStep> {
+  /** The stored chapter number of the video check. Not a position in the list. */
   number: number;
   title: string;
   steps: S[];
-  /** The interactive map chapter. It holds no parts. */
-  isRoadmap?: boolean;
   /** False only for chapters without a video check; they are always open. */
   requiresVideoCheck?: boolean;
 }
 
 export interface PitchChapterDefinition {
+  number: number;
   title: string;
   keys: string[];
-  isRoadmap?: boolean;
-  requiresVideoCheck?: boolean;
 }
 
 export const PITCH_CHAPTERS: PitchChapterDefinition[] = [
-  { title: 'Intro', keys: ['intro'], requiresVideoCheck: true },
-  { title: 'The Roadmap', keys: [], isRoadmap: true, requiresVideoCheck: false },
-  { title: 'DIY / Fresh Path', keys: ['fresh-thesis', 'fresh-discovery', 'fresh-service'], requiresVideoCheck: true },
-  { title: 'Switchover Path', keys: ['switch-thesis', 'switch-discovery', 'switch-differences'], requiresVideoCheck: true },
-  { title: 'Price Sheet and Close', keys: ['fresh-pricing', 'fresh-price-sheet', 'switch-pricing', 'switch-price-sheet', 'close'], requiresVideoCheck: true },
-  { title: 'Backyard', keys: ['yes-address-close', 'acknowledge', 'move', 'backyard-rapport', 'hot-buttons', 'build-value', 'urgency', 'price-drop', 'reclose'], requiresVideoCheck: true },
-  { title: 'Objections & New Closes', keys: ['objections', 'new-closes'], requiresVideoCheck: true },
+  { number: 1, title: 'Intro', keys: ['intro'] },
+  { number: 3, title: 'DIY / Fresh', keys: ['fresh-thesis', 'fresh-discovery', 'fresh-service'] },
+  { number: 4, title: 'Switchover', keys: ['switch-thesis', 'switch-discovery', 'switch-differences'] },
+  { number: 5, title: 'Price sheet and Close', keys: ['fresh-pricing', 'fresh-price-sheet', 'switch-pricing', 'switch-price-sheet', 'close'] },
+  { number: 6, title: 'Backyard', keys: ['yes-address-close', 'acknowledge', 'move', 'backyard-rapport', 'hot-buttons', 'build-value', 'urgency', 'price-drop', 'reclose'] },
+  { number: 7, title: 'Objections and New closes', keys: ['objections', 'new-closes'] },
 ];
 
+/** How many graded sections the map has. */
 export const PITCH_CHAPTER_COUNT = PITCH_CHAPTERS.length;
+
+/** The stored number of the last section; passing its video check completes Learn Your Pitch. */
+export const PITCH_LAST_CHAPTER_NUMBER = PITCH_CHAPTERS[PITCH_CHAPTERS.length - 1].number;
+
+/** The question that ends the Intro and splits the pitch two ways. */
+export const PITCH_FORK_QUESTION = 'Do you guys have someone, or not yet?';
+
+/** The two answers at the fork, with the lesson that holds the rep's next line and the exact fallback. */
+export const PITCH_FORK_ANSWERS: Record<PitchPath, { answer: string; stepKey: string; fallback: string }> = {
+  fresh: { answer: '"Not yet" or "I do it myself"', stepKey: 'fresh-thesis', fallback: "Perfect, that's exactly why I'm here." },
+  switchover: {
+    answer: '"Yeah, we have someone"',
+    stepKey: 'switch-thesis',
+    fallback: 'I know for most the neighbors they were using Terminix or Orkin, who did you guys end up with?',
+  },
+};
+
+/**
+ * The rep's first spoken line of a lesson script: the first line that is not a
+ * parenthetical cue, without any cue at its end. Returns the fallback when the
+ * script is missing or holds no spoken line. Never writes a new line.
+ */
+export function firstSpokenLine(scriptMd: string | null | undefined, fallback: string): string {
+  for (const raw of (scriptMd ?? '').replace(/\r\n/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (!line || /^\([^)]*\)$/.test(line) || /^#{1,6}\s/.test(line) || /^\*\*[^*]+\*\*$/.test(line)) continue;
+    const spoken = line.replace(/^\([^)]*\)\s*/, '').replace(/(\s*\([^)]*\))+$/, '').trim();
+    if (spoken) return spoken;
+  }
+  return fallback;
+}
 
 /** Which side of the split a part belongs to, after "Do you guys have someone, or not yet?". */
 export type PitchPath = 'fresh' | 'switchover';
@@ -52,12 +82,12 @@ export function getPitchStepPath(stepKey: string): PitchPath | null {
   return null;
 }
 
-/** One set of path colors for the Roadmap, the chapter rows and the lessons. */
+/** One set of path colors for the map and the lessons. */
 export const PITCH_PATH_STYLES: Record<PitchPath, {
   label: string; shortLabel: string; hex: string; text: string; dot: string; bar: string; pill: string; cardBorder: string; ring: string; node: string;
 }> = {
   fresh: {
-    label: 'DIY / Fresh Path',
+    label: 'DIY / Fresh',
     shortLabel: 'DIY / Fresh',
     hex: '#10B981',
     text: 'text-emerald-400',
@@ -69,7 +99,7 @@ export const PITCH_PATH_STYLES: Record<PitchPath, {
     node: 'border-emerald-500/40 bg-emerald-500/[0.07]',
   },
   switchover: {
-    label: 'Switchover Path',
+    label: 'Switchover',
     shortLabel: 'Switchover',
     hex: '#38BDF8',
     text: 'text-sky-400',
@@ -82,14 +112,13 @@ export const PITCH_PATH_STYLES: Record<PitchPath, {
   },
 };
 
-/** Groups the active steps into the seven chapters. Unlisted steps close out the last chapter. */
+/** Groups the active steps into the six sections. Unlisted steps close out the last section. */
 export function buildPitchChapters<S extends ChapterStep>(steps: S[]): PitchChapter<S>[] {
   const listed = new Set(PITCH_CHAPTERS.flatMap((chapter) => chapter.keys));
-  const chapters: PitchChapter<S>[] = PITCH_CHAPTERS.map((chapter, index) => ({
-    number: index + 1,
+  const chapters: PitchChapter<S>[] = PITCH_CHAPTERS.map((chapter) => ({
+    number: chapter.number,
     title: chapter.title,
-    isRoadmap: chapter.isRoadmap === true,
-    requiresVideoCheck: chapter.requiresVideoCheck !== false,
+    requiresVideoCheck: true,
     steps: chapter.keys
       .map((key) => steps.find((step) => step.step_key === key))
       .filter((step): step is S => Boolean(step)),
@@ -119,9 +148,8 @@ type GateChapter = Pick<PitchChapter, 'number' | 'requiresVideoCheck'>;
 const hasVideoCheck = (chapter: Pick<PitchChapter, 'requiresVideoCheck'>) => chapter.requiresVideoCheck !== false;
 
 /**
- * A chapter stays locked until the latest video check of every video-check chapter before it passed.
- * A chapter without a video check (The Roadmap) is always open and gates nothing, so passing
- * Chapter 1 opens Chapter 3 directly.
+ * A section stays locked until the latest video check of every section before it passed,
+ * in map order: Intro, DIY / Fresh, Switchover, Price sheet and Close, Backyard, Objections and New closes.
  */
 export function chapterLocked(
   chapters: GateChapter[],
@@ -141,7 +169,7 @@ export function chapterLockedLine(
   const previous = chapters.slice(0, index).reverse().find(hasVideoCheck);
   if (!previous) return '';
   return latestChecks.has(previous.number)
-    ? `Pass the Chapter ${previous.number} video check to unlock`
+    ? `Pass the ${previous.title} video check to unlock`
     : `Complete ${previous.title} to unlock`;
 }
 
@@ -156,5 +184,5 @@ export function currentChapterIndex(
 
 /** Learn Your Pitch is complete when the last chapter's latest video check passed. */
 export function pitchTrackComplete(latestChecks: LatestChapterChecks): boolean {
-  return chapterCheckPassed(latestChecks, PITCH_CHAPTER_COUNT);
+  return chapterCheckPassed(latestChecks, PITCH_LAST_CHAPTER_NUMBER);
 }

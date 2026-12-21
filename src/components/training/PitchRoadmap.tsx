@@ -1,42 +1,54 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, Check, Lock, Repeat } from 'lucide-react';
+import { ArrowDown, Check, GitFork, Lock, Repeat, Video } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 import type { PitchStep } from '@/hooks/usePitchTrack';
+import { ChapterVideoCheck } from '@/components/training/ChapterVideoCheck';
+import { PitchForkModal } from '@/components/training/PitchForkModal';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  PITCH_CHAPTERS,
+  CHAPTER_PASS_SCORE,
+  PITCH_FORK_QUESTION,
   PITCH_PATH_STYLES,
   buildPitchChapters,
   chapterComplete,
   chapterLocked,
+  currentChapterIndex,
+  pitchTrackComplete,
   type LatestChapterChecks,
   type PitchChapter,
   type PitchPath,
 } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
 
-interface PitchRoadmapProps {
-  steps: PitchStep[];
-  chapters: PitchChapter<PitchStep>[];
-  latestByChapter: LatestChapterChecks;
-  currentStepKey?: string | null;
-  onNavigate?: () => void;
-  onSelectPriceSheet?: () => void;
-}
+/** Stored chapter numbers of the six map sections. */
+const INTRO = 1;
+const FRESH = 3;
+const SWITCHOVER = 4;
+const PRICE = 5;
+const BACKYARD = 6;
+const OBJECTIONS = 7;
 
-const PRICE_SHEET_KEYS = ['fresh-pricing', 'fresh-price-sheet', 'switch-pricing', 'switch-price-sheet'];
-const PRICE_SHEET_CHAPTER = PITCH_CHAPTERS.findIndex((chapter) => chapter.keys.includes('fresh-price-sheet')) + 1;
+type MapNode = { key: string; label: string; path?: PitchPath };
 
-const FRESH_NODES = [
+const FRESH_NODES: MapNode[] = [
   { key: 'fresh-thesis', label: 'Thesis statement' },
   { key: 'fresh-discovery', label: 'Discovery' },
   { key: 'fresh-service', label: 'Service' },
 ];
-const SWITCHOVER_NODES = [
+const SWITCHOVER_NODES: MapNode[] = [
   { key: 'switch-thesis', label: 'Thesis statement' },
   { key: 'switch-discovery', label: 'Discovery' },
   { key: 'switch-differences', label: 'Differences' },
 ];
-const NO_LOOP_NODES = [
+const PRICE_NODES: MapNode[] = [
+  { key: 'fresh-pricing', label: 'Fresh Pricing', path: 'fresh' },
+  { key: 'fresh-price-sheet', label: 'Fresh Price Sheet', path: 'fresh' },
+  { key: 'switch-pricing', label: 'Switchover Pricing', path: 'switchover' },
+  { key: 'switch-price-sheet', label: 'Switchover Price Sheet', path: 'switchover' },
+  { key: 'close', label: 'Close' },
+];
+const BACKYARD_NODES: MapNode[] = [
   { key: 'yes-address-close', label: 'Yes, address, close' },
   { key: 'acknowledge', label: 'Acknowledge, drop guard, rapport' },
   { key: 'move', label: 'Move: get to the backyard' },
@@ -47,171 +59,379 @@ const NO_LOOP_NODES = [
   { key: 'price-drop', label: 'Justified price drop' },
   { key: 'reclose', label: 'Close again' },
 ];
+const OBJECTION_NODES: MapNode[] = [
+  { key: 'objections', label: 'Objections' },
+  { key: 'new-closes', label: 'New closes' },
+];
 
-function Connector({ label, className }: { label?: string; className?: string }) {
+/** locked: cannot be opened. passed: latest video check passed. current: the section being worked on. open: viewable. */
+export type MapSectionState = 'locked' | 'passed' | 'current' | 'open';
+
+/**
+ * The state of each section on the map. View all only turns locked into open:
+ * it never marks a section passed and never moves the current section.
+ */
+export function pitchSectionStates(
+  chapters: Pick<PitchChapter, 'number' | 'requiresVideoCheck'>[],
+  latestByChapter: LatestChapterChecks,
+  viewAll: boolean,
+): Map<number, MapSectionState> {
+  const current = pitchTrackComplete(latestByChapter) ? -1 : currentChapterIndex(chapters, latestByChapter);
+  return new Map(chapters.map((chapter, index) => {
+    const locked = chapterLocked(chapters, index, latestByChapter);
+    const state: MapSectionState = locked
+      ? (viewAll ? 'open' : 'locked')
+      : chapterComplete(chapter, latestByChapter) ? 'passed' : index === current ? 'current' : 'open';
+    return [chapter.number, state];
+  }));
+}
+
+const FORK_SEEN_PREFIX = 'trinity_pitch_fork_seen:';
+function forkSeen(userId: string) {
+  try { return window.localStorage.getItem(FORK_SEEN_PREFIX + userId) === '1'; } catch { return true; }
+}
+function markForkSeen(userId: string) {
+  try { window.localStorage.setItem(FORK_SEEN_PREFIX + userId, '1'); } catch { /* Device storage is optional. */ }
+}
+
+function StateIcon({ state, path }: { state: MapSectionState; path?: PitchPath }) {
+  if (state === 'locked') return <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />;
+  if (state === 'passed') return <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Passed" />;
+  return <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', path ? PITCH_PATH_STYLES[path].dot : 'bg-[#FF6A00]')} aria-hidden />;
+}
+
+function Pill({ children, tone }: { children: ReactNode; tone: 'sale' | 'no' | 'return' }) {
   return (
-    <div className={cn('flex flex-col items-center gap-1 py-1.5', className)} aria-hidden={label ? undefined : true}>
+    <span className={cn(
+      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-tight',
+      tone === 'sale' ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300' : 'border-[#FF6A00]/40 bg-[#FF6A00]/10 text-[#FF8A33]',
+    )}>{children}</span>
+  );
+}
+
+function Down() {
+  return (
+    <div className="flex flex-col items-center py-1.5" aria-hidden>
       <span className="h-3 w-px bg-white/20" />
-      {label && <span className="rounded-full border border-[#FF6A00]/40 bg-[#FF6A00]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#FF8A33]">{label}</span>}
-      <ArrowDown className="h-3.5 w-3.5 text-white/40" aria-hidden />
+      <ArrowDown className="h-3.5 w-3.5 text-white/40" />
     </div>
   );
 }
 
-export function PitchRoadmap({ steps, chapters, latestByChapter, currentStepKey, onNavigate, onSelectPriceSheet }: PitchRoadmapProps) {
-  const currentRef = useRef<HTMLDivElement | null>(null);
+interface PitchRoadmapProps {
+  steps: PitchStep[];
+  chapters: PitchChapter<PitchStep>[];
+  latestByChapter: LatestChapterChecks;
+  /** Owner and manager switch: every step opens for viewing, nothing is marked passed. */
+  viewAll?: boolean;
+  onGraded: () => void | Promise<void>;
+}
+
+/** Learn Your Pitch as one map, top to bottom. Every step is the existing lesson. */
+export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false, onGraded }: PitchRoadmapProps) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   // The map shows every step from day one, also before the steps have loaded.
   const chapterList = chapters.length > 0 ? chapters : buildPitchChapters<PitchStep>([]);
+  const states = pitchSectionStates(chapterList, latestByChapter, viewAll);
+  const stateOf = (chapter: number): MapSectionState => states.get(chapter) ?? 'locked';
+  const chapterOf = (chapter: number) => chapterList.find((item) => item.number === chapter);
+  const indexOf = (chapter: number) => chapterList.findIndex((item) => item.number === chapter);
+  const introPassed = chapterComplete({ number: INTRO }, latestByChapter);
 
+  const [forkOpen, setForkOpen] = useState(false);
+  const [introGraded, setIntroGraded] = useState(0);
+  const [checkOpen, setCheckOpen] = useState<number | null>(null);
+
+  // The fork opens by itself once: right after the Intro video check passes, or on the
+  // first visit after it passed. It stays tappable on the map after that.
   useEffect(() => {
-    if (!currentStepKey) return;
-    currentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [currentStepKey]);
+    if (!introPassed || !userId) return;
+    if (introGraded === 0 && forkSeen(userId)) return;
+    markForkSeen(userId);
+    setForkOpen(true);
+  }, [introPassed, userId, introGraded]);
 
-  const chapterIndexOf = (stepKey: string) => PITCH_CHAPTERS.findIndex((chapter) => chapter.keys.includes(stepKey));
-  const stateOf = (chapterIndex: number) => {
-    if (chapterIndex < 0) return 'open' as const;
-    if (chapterLocked(chapterList, chapterIndex, latestByChapter)) return 'locked' as const;
-    return chapterComplete(chapterList[chapterIndex], latestByChapter) ? 'passed' as const : 'open' as const;
-  };
-
-  const node = (options: {
-    id: string;
-    label: string;
-    subtitle?: ReactNode;
-    chapterIndex: number;
-    isCurrent: boolean;
-    path?: PitchPath;
-    index?: number;
-    to?: string;
-    onClick?: () => void;
-  }) => {
-    const { id, label, subtitle, chapterIndex, isCurrent, path, index, to, onClick } = options;
-    const state = stateOf(chapterIndex);
-    const tone = path ? PITCH_PATH_STYLES[path].node : 'border-white/10 bg-[#15151e]';
-    const ring = path ? PITCH_PATH_STYLES[path].ring : 'ring-2 ring-[#FF6A00]';
-    const glow = path ? `0 0 18px ${PITCH_PATH_STYLES[path].hex}66` : '0 0 18px rgba(255,106,0,0.45)';
+  const stepNode = (item: MapNode, section: number, options: { index?: number; path?: PitchPath; subtitle?: ReactNode } = {}) => {
+    const state = stateOf(section);
+    const path = options.path ?? item.path;
+    const style = path ? PITCH_PATH_STYLES[path] : null;
+    // A step that is switched off has no lesson to open, so it shows without a link.
+    const available = steps.length === 0 || steps.some((step) => step.step_key === item.key);
+    const lit = state === 'current' && chapterOf(section)?.steps[0]?.step_key === item.key;
     const className = cn(
-      'relative flex min-h-[52px] w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors sm:px-3',
-      tone,
-      state === 'locked' && 'opacity-70',
-      isCurrent && ring,
-      (to || onClick) && 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]',
+      'relative flex min-h-[48px] w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors sm:px-3',
+      style ? style.node : 'border-white/10 bg-[#15151e]',
+      state === 'locked' && 'opacity-50',
+      lit && (style ? style.ring : 'ring-2 ring-[#FF6A00]'),
     );
     const body = (
       <>
-        {isCurrent && (
-          <span className="absolute -top-2.5 right-2 rounded-full bg-[#FF6A00] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">You are here</span>
-        )}
-        {index !== undefined && (
-          <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold tabular-nums', path ? PITCH_PATH_STYLES[path].text : 'text-white/70')}>{index}</span>
+        {options.index !== undefined && (
+          <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold tabular-nums', style ? style.text : 'text-white/70')}>{options.index}</span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block break-words text-[13px] font-semibold leading-tight text-white sm:text-sm">{label}</span>
-          {subtitle && <span className="mt-0.5 block break-words text-[11px] leading-snug text-white/55">{subtitle}</span>}
+          <span className="block break-words text-[13px] font-semibold leading-tight text-white sm:text-sm">{item.label}</span>
+          {options.subtitle && <span className="mt-0.5 block break-words text-[11px] leading-snug text-white/60">{options.subtitle}</span>}
         </span>
-        {state === 'locked' ? (
-          <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />
-        ) : state === 'passed' ? (
-          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Passed" />
-        ) : (
-          <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', path ? PITCH_PATH_STYLES[path].dot : 'bg-[#FF6A00]')} aria-hidden />
-        )}
+        <StateIcon state={state} path={path} />
       </>
     );
-    const style = isCurrent ? { boxShadow: glow } : undefined;
+    const glow = lit ? { boxShadow: style ? `0 0 18px ${style.hex}66` : '0 0 18px rgba(255,106,0,0.45)' } : undefined;
     return (
-      <div key={id} ref={isCurrent ? currentRef : undefined} data-roadmap-node={id} data-current={isCurrent || undefined}>
-        {onClick ? (
-          <button type="button" className={className} style={style} onClick={onClick}>{body}</button>
-        ) : to ? (
-          <Link to={to} className={className} style={style} onClick={() => onNavigate?.()}>{body}</Link>
+      <div key={item.key} data-map-step={item.key} data-state={state} data-current={lit || undefined}>
+        {state !== 'locked' && available ? (
+          <Link to={`/app/training/pitch/${item.key}`} className={cn(className, 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} style={glow}>{body}</Link>
         ) : (
-          <div className={cn(className, 'opacity-60')} style={style}>{body}</div>
+          <div aria-disabled="true" className={className} style={glow}>{body}</div>
         )}
       </div>
     );
   };
 
-  const stepNode = (stepKey: string, label: string, extra: { subtitle?: ReactNode; path?: PitchPath; index?: number } = {}) => {
-    // A step that is switched off has no lesson to open, so it shows without a link.
-    const available = steps.length === 0 || steps.some((step) => step.step_key === stepKey);
-    return node({
-      id: stepKey,
-      label,
-      chapterIndex: chapterIndexOf(stepKey),
-      isCurrent: currentStepKey === stepKey,
-      to: available ? `/app/training/pitch/${stepKey}` : undefined,
-      ...extra,
-    });
-  };
-
-  const column = (path: PitchPath, tag: string, nodes: { key: string; label: string }[]) => {
-    const style = PITCH_PATH_STYLES[path];
+  /** Compact button that opens the section's video check in a dialog, so the map stays uncluttered. */
+  const videoCheck = (section: number, path?: PitchPath) => {
+    const state = stateOf(section);
+    const latest = latestByChapter.get(section);
+    const passed = latest !== undefined && latest.score >= CHAPTER_PASS_SCORE;
+    const className = cn(
+      'flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-dashed px-2 py-1.5 text-left sm:px-3',
+      path ? PITCH_PATH_STYLES[path].node : 'border-white/20 bg-white/[0.03]',
+      state === 'locked' && 'opacity-50',
+    );
+    const body = (
+      <>
+        {state === 'locked' ? <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" /> : <Video className="h-3.5 w-3.5 shrink-0 text-white/70" aria-hidden />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-semibold leading-tight text-white">Video check</span>
+          <span className={cn('block text-[11px] leading-snug tabular-nums', passed ? 'text-emerald-400' : 'text-white/60')}>
+            {passed ? `Passed · ${latest.score}` : latest ? `Last try ${latest.score} · need ${CHAPTER_PASS_SCORE}` : `Pass mark ${CHAPTER_PASS_SCORE}`}
+          </span>
+        </span>
+        {passed && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden />}
+      </>
+    );
     return (
-      <div className="flex min-w-0 flex-col">
-        <div className="flex flex-col items-center gap-1 pb-1.5">
-          <span className={cn('max-w-full rounded-full border px-2 py-0.5 text-center text-[11px] font-semibold leading-tight', style.pill)}>{tag}</span>
-          <ArrowDown className={cn('h-3.5 w-3.5', style.text)} aria-hidden />
-        </div>
-        <div className={cn('flex flex-1 flex-col gap-2.5 rounded-2xl border p-2 sm:p-2.5', style.node)}>
-          <p className={cn('px-0.5 text-[11px] font-bold uppercase tracking-wide', style.text)}>{style.shortLabel}</p>
-          {nodes.map((item, index) => stepNode(item.key, item.label, { path, index: index + 1 }))}
-        </div>
-        <div className="flex justify-center pt-1.5" aria-hidden><span className={cn('h-4 w-px', style.dot)} /></div>
+      <div data-map-check={section}>
+        {state === 'locked'
+          ? <div aria-disabled="true" className={className}>{body}</div>
+          : <button type="button" className={cn(className, 'hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setCheckOpen(section)}>{body}</button>}
       </div>
     );
   };
 
-  const priceSheetCurrent = Boolean(currentStepKey && PRICE_SHEET_KEYS.includes(currentStepKey));
+  const checkProps = (section: number) => {
+    const index = indexOf(section);
+    return {
+      chapter: section,
+      isLastChapter: section === OBJECTIONS,
+      nextTitle: chapterList[index + 1]?.title,
+      // The recorder follows the real lock. View all opens lessons for viewing only.
+      ready: index >= 0 && !chapterLocked(chapterList, index, latestByChapter),
+      latest: latestByChapter.get(section),
+    };
+  };
+
+  const sectionClass = (section: number, base: string) => {
+    const state = stateOf(section);
+    return cn('min-w-0 rounded-2xl border p-2 sm:p-3', base, state === 'current' && 'ring-1 ring-[#FF6A00]/70 shadow-[0_0_22px_rgba(255,106,0,0.18)]');
+  };
+
+  const sectionTitle = (section: number, label: string, tone = 'text-[#FF8A33]') => (
+    <p className={cn('flex min-w-0 items-center gap-1.5 px-0.5 pb-2 text-[11px] font-bold uppercase tracking-wide', tone)}>
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      {stateOf(section) === 'current' && <span className="shrink-0 rounded-full bg-[#FF6A00] px-1.5 py-0.5 text-[9px] font-bold text-black">Now</span>}
+      <StateIcon state={stateOf(section)} />
+    </p>
+  );
+
+  const column = (section: number, path: PitchPath, nodes: MapNode[], startHere: boolean) => {
+    const style = PITCH_PATH_STYLES[path];
+    const state = stateOf(section);
+    return (
+      <section
+        aria-label={style.shortLabel}
+        data-map-section={section}
+        data-state={state}
+        className={cn('flex min-w-0 flex-col gap-2 rounded-2xl border p-1.5 sm:p-2.5', style.node, state === 'current' && style.ring)}
+        style={state === 'current' ? { boxShadow: `0 0 22px ${style.hex}40` } : undefined}
+      >
+        <div className="flex min-h-[40px] min-w-0 flex-col gap-1 px-0.5">
+          <p className={cn('flex min-w-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide', style.text)}>
+            <span className="min-w-0 flex-1 break-words">{style.shortLabel}</span>
+            <StateIcon state={state} path={path} />
+          </p>
+          {startHere && <span className={cn('self-start rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none', style.pill)}>Start here</span>}
+        </div>
+        {nodes.map((item, index) => stepNode(item, section, { path, index: index + 1 }))}
+        <div className="mt-auto">{videoCheck(section, path)}</div>
+      </section>
+    );
+  };
+
+  const forkUnlocked = introPassed || viewAll;
+  const forkBody = (
+    <>
+      <GitFork className="h-4 w-4 shrink-0 rotate-180 text-[#FF8A33]" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold leading-tight text-white">The fork</span>
+        <span className="block text-[11px] leading-snug text-white/60">Not yet, or we have someone</span>
+      </span>
+      {!forkUnlocked && <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />}
+    </>
+  );
+  const forkClass = 'flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#FF6A00]/30 bg-[#FF6A00]/[0.06] px-2.5 py-2 text-left sm:px-3';
 
   return (
-    <div className="rounded-2xl border border-white/[0.06] bg-[#0D0A08] p-3 text-white sm:p-4" aria-label="Pitch roadmap">
-      {stepNode('intro', 'Intro', { subtitle: '4 parts · "Do you guys have someone, or not yet?"' })}
+    <div className="rounded-2xl border border-white/[0.06] bg-[#0D0A08] p-2.5 text-white sm:p-4" aria-label="Pitch map">
+      <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/10 bg-[#15151e]/60')}>
+        {stepNode({ key: 'intro', label: 'Intro' }, INTRO, { subtitle: `"${PITCH_FORK_QUESTION}"` })}
+        <ul className="mt-2 list-none rounded-xl border border-white/10 bg-white/[0.03]">
+          <ChapterVideoCheck
+            {...checkProps(INTRO)}
+            onGraded={async () => {
+              await onGraded();
+              setIntroGraded((count) => count + 1);
+            }}
+          />
+        </ul>
+      </section>
 
-      <div className="flex justify-center py-1.5" aria-hidden><span className="h-3 w-px bg-white/20" /></div>
+      <Down />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-        {column('fresh', 'Not yet / DIY', FRESH_NODES)}
-        {column('switchover', 'Have someone', SWITCHOVER_NODES)}
+      <div data-map-fork data-state={forkUnlocked ? 'open' : 'locked'}>
+        {forkUnlocked
+          ? <button type="button" className={cn(forkClass, 'hover:border-[#FF6A00]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setForkOpen(true)}>{forkBody}</button>
+          : <div aria-disabled="true" className={cn(forkClass, 'opacity-50')}>{forkBody}</div>}
       </div>
 
-      <div className="flex flex-col items-center pb-1.5" aria-hidden>
+      <div className="grid grid-cols-2 gap-2 pb-1 pt-1.5 sm:gap-3" aria-hidden>
+        <div className="flex justify-center"><ArrowDown className="h-3.5 w-3.5 text-emerald-400" /></div>
+        <div className="flex justify-center"><ArrowDown className="h-3.5 w-3.5 text-sky-400" /></div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {column(FRESH, 'fresh', FRESH_NODES, true)}
+        {column(SWITCHOVER, 'switchover', SWITCHOVER_NODES, false)}
+      </div>
+
+      <div className="flex flex-col items-center pb-1.5 pt-2" aria-hidden>
         <span className="h-px w-1/2 bg-gradient-to-r from-emerald-400/70 to-sky-400/70" />
         <span className="h-2 w-px bg-white/20" />
         <ArrowDown className="h-3.5 w-3.5 text-white/40" />
       </div>
 
-      {node({
-        id: 'price-sheet',
-        label: 'Price sheet',
-        subtitle: (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" aria-hidden />
-            Fresh/DIY &amp; Switchover
-          </span>
-        ),
-        chapterIndex: PRICE_SHEET_CHAPTER - 1,
-        isCurrent: priceSheetCurrent,
-        to: onSelectPriceSheet ? undefined : `/app/training/pitch?chapter=${PRICE_SHEET_CHAPTER}`,
-        onClick: onSelectPriceSheet ? () => { onSelectPriceSheet(); onNavigate?.(); } : undefined,
-      })}
-      <Connector />
-      {stepNode('close', 'Close')}
-
-      <Connector label="If No" />
-
-      <div className="rounded-2xl border border-[#FF6A00]/25 bg-[#15151e]/60 p-2 sm:p-2.5">
-        <p className="px-0.5 pb-2 text-[11px] font-bold uppercase tracking-wide text-[#FF8A33]">The No loop</p>
-        <div className="flex flex-col gap-2.5">
-          {NO_LOOP_NODES.map((item, index) => stepNode(item.key, item.label, { index: index + 1 }))}
+      <section aria-label="Price sheet and Close" data-map-section={PRICE} data-state={stateOf(PRICE)} className={sectionClass(PRICE, 'border-white/10 bg-[#15151e]/60')}>
+        {sectionTitle(PRICE, 'Price sheet and Close')}
+        <div className="flex flex-col gap-2">
+          {PRICE_NODES.map((item, index) => stepNode(item, PRICE, { index: index + 1 }))}
+          <div className="flex flex-wrap items-center justify-center gap-2 py-0.5">
+            <Pill tone="sale">Yes → Sale</Pill>
+            <Pill tone="no">No → Backyard</Pill>
+          </div>
+          {videoCheck(PRICE)}
         </div>
-        <p className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#FF6A00]/40 px-3 py-2 text-xs font-semibold text-[#FF8A33]">
-          <Repeat className="h-3.5 w-3.5" aria-hidden />
-          Loops back to Close
-        </p>
+      </section>
+
+      <div className="flex flex-col items-center gap-1 py-1.5">
+        <span className="h-3 w-px bg-white/20" aria-hidden />
+        <Pill tone="no">No</Pill>
+        <ArrowDown className="h-3.5 w-3.5 text-white/40" aria-hidden />
       </div>
+
+      <section aria-label="Backyard" data-map-section={BACKYARD} data-state={stateOf(BACKYARD)} className={sectionClass(BACKYARD, 'border-[#FF6A00]/25 bg-[#15151e]/60')}>
+        {sectionTitle(BACKYARD, 'Backyard')}
+        <div className="flex flex-col gap-2">
+          {BACKYARD_NODES.map((item, index) => (
+            <div key={item.key} className="flex flex-col gap-2">
+              {stepNode(item, BACKYARD, { index: index + 1 })}
+              {index === 0 && <div className="flex justify-center"><Pill tone="sale">Yes → Sale</Pill></div>}
+            </div>
+          ))}
+          <p className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#FF6A00]/40 px-3 py-2 text-xs font-semibold text-[#FF8A33]">
+            <Repeat className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Returns to Close
+          </p>
+          {videoCheck(BACKYARD)}
+        </div>
+      </section>
+
+      <Down />
+
+      <section aria-label="Objections and New closes" data-map-section={OBJECTIONS} data-state={stateOf(OBJECTIONS)} className={sectionClass(OBJECTIONS, 'border-white/10 bg-[#15151e]/60')}>
+        {sectionTitle(OBJECTIONS, 'Objections and New closes')}
+        <div className="flex flex-col gap-2">
+          {OBJECTION_NODES.map((item, index) => stepNode(item, OBJECTIONS, { index: index + 1 }))}
+          {videoCheck(OBJECTIONS)}
+        </div>
+      </section>
+
+      <PitchForkModal open={forkOpen} onOpenChange={setForkOpen} steps={steps} />
+
+      <Dialog open={checkOpen !== null} onOpenChange={(open) => { if (!open) setCheckOpen(null); }}>
+        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-white/10 bg-[#15151e] p-4 text-white sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle>{checkOpen !== null ? chapterOf(checkOpen)?.title : ''} video check</DialogTitle>
+            <DialogDescription className="text-white/60">Record the whole section on video. Pass mark {CHAPTER_PASS_SCORE}.</DialogDescription>
+          </DialogHeader>
+          {checkOpen !== null && (
+            <ul className="list-none rounded-xl border border-white/10">
+              <ChapterVideoCheck {...checkProps(checkOpen)} onGraded={onGraded} />
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+const MINI_SLOTS: { numbers: number[]; labels: string[]; paths?: PitchPath[] }[] = [
+  { numbers: [INTRO], labels: ['Intro'] },
+  { numbers: [FRESH, SWITCHOVER], labels: ['DIY / Fresh', 'Switchover'], paths: ['fresh', 'switchover'] },
+  { numbers: [PRICE], labels: ['Price'] },
+  { numbers: [BACKYARD], labels: ['Backyard'] },
+  { numbers: [OBJECTIONS], labels: ['Objections'] },
+];
+
+/** The pitch map shrunk to a strip at the top of a lesson. Tapping it opens the full map. */
+export function PitchMiniMap({ chapters, latestByChapter, currentStepKey }: {
+  chapters: PitchChapter<PitchStep>[];
+  latestByChapter: LatestChapterChecks;
+  currentStepKey?: string | null;
+}) {
+  const here = chapters.find((chapter) => chapter.steps.some((step) => step.step_key === currentStepKey))?.number ?? null;
+  return (
+    <Link
+      to="/app/training/pitch"
+      aria-label="Open the pitch map"
+      className="mb-4 flex min-h-11 items-stretch gap-1 rounded-xl border border-white/10 bg-[#15151e] p-1.5 text-white transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
+    >
+      {MINI_SLOTS.map((slot) => (
+        <span key={slot.numbers.join('-')} className="flex min-w-0 flex-auto flex-col justify-center gap-1">
+          {slot.numbers.map((number, index) => {
+            const path = slot.paths?.[index];
+            const style = path ? PITCH_PATH_STYLES[path] : null;
+            const passed = chapterComplete({ number }, latestByChapter);
+            const current = here === number;
+            return (
+              <span
+                key={number}
+                data-mini-section={number}
+                data-current={current || undefined}
+                data-passed={passed || undefined}
+                className={cn(
+                  'flex min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap rounded-md border px-1 py-1 text-[10px] font-semibold leading-none',
+                  style ? cn(style.node, style.text) : 'border-white/10 bg-white/[0.04] text-white/70',
+                  current && (style ? style.ring : 'ring-2 ring-[#FF6A00] text-white'),
+                )}
+              >
+                {passed && <Check className="h-2.5 w-2.5 shrink-0 text-emerald-400" aria-label="Passed" />}
+                <span className="min-w-0 truncate">{slot.labels[index]}</span>
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </Link>
   );
 }
