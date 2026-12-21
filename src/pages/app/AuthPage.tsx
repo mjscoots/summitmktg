@@ -183,7 +183,7 @@ const AuthPage = () => {
 
         {inviteOnlyNotice && mode === 'signin' && (
           <div className="mb-6 rounded-lg border border-border bg-muted/30 p-4 text-sm text-foreground">
-            New accounts are by invite only. Ask your manager for your signup link, then open it to create your account.
+            Don't have an account? Ask your direct manager for your team onboarding link.
           </div>
         )}
 
@@ -224,6 +224,12 @@ const AuthPage = () => {
               Forgot your password?
             </button>
           </form>
+        )}
+
+        {mode === 'signin' && (
+          <p className="mt-5 rounded-lg border border-white/[0.06] bg-muted/20 px-4 py-3 text-center text-sm text-muted-foreground">
+            Don't have an account? Ask your direct manager for your team onboarding link.
+          </p>
         )}
 
         {/* FORGOT PASSWORD */}

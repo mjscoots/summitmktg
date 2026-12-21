@@ -29,7 +29,7 @@ const TEAM_COLORS: Record<string, TeamColor> = {
     bgBadge: 'bg-blue-500/15',
     hsl: '217 91% 60%',
   },
-  'legion mafia': {
+  'legion': {
     bg: 'bg-indigo-500',
     text: 'text-indigo-400',
     bgTint: 'bg-indigo-500/10',
@@ -43,14 +43,7 @@ const TEAM_COLORS: Record<string, TeamColor> = {
     bgBadge: 'bg-blue-600/15',
     hsl: '216 89% 53%',
   },
-  'apex': {
-    bg: 'bg-cyan-600',
-    text: 'text-cyan-400',
-    bgTint: 'bg-cyan-600/10',
-    bgBadge: 'bg-cyan-600/15',
-    hsl: '188 78% 41%',
-  },
-  'atlas': {
+  'the jellies': {
     bg: 'bg-sky-500',
     text: 'text-sky-300',
     bgTint: 'bg-sky-500/10',
@@ -63,6 +56,13 @@ const TEAM_COLORS: Record<string, TeamColor> = {
     bgTint: 'bg-blue-400/10',
     bgBadge: 'bg-blue-400/15',
     hsl: '213 94% 68%',
+  },
+  'no team name': {
+    bg: 'bg-cyan-600',
+    text: 'text-cyan-400',
+    bgTint: 'bg-cyan-600/10',
+    bgBadge: 'bg-cyan-600/15',
+    hsl: '188 78% 41%',
   },
 };
 

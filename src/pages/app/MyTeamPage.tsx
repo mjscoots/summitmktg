@@ -13,7 +13,10 @@ import {
   Phone,
   Mail,
   X,
+  Pencil,
+  Check,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadingList } from '@/components/shared/LoadingList';
@@ -79,7 +82,7 @@ interface TeamRow {
 }
 
 export default function MyTeamPage() {
-  const { role, profile, isLoading: authLoading } = useAuth();
+  const { role, profile, user, isLoading: authLoading } = useAuth();
   const { activeVertical } = useWorkspace();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -104,6 +107,9 @@ export default function MyTeamPage() {
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
   // Roster view: every team starts open (Team -> Manager -> Reps); tap a header to fold it.
   const [collapsedTeams, setCollapsedTeams] = useState<Set<string>>(new Set());
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [editingTeamName, setEditingTeamName] = useState('');
+  const [savingTeamName, setSavingTeamName] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
   const [teamFilter, setTeamFilter] = useState<string>(() => {
@@ -285,6 +291,35 @@ export default function MyTeamPage() {
     }
     return groups;
   }, [teamCards, teams, profiles, managerIds, weekPoints]);
+
+  const saveTeamName = async (group: { id: string; name: string }) => {
+    const trimmed = editingTeamName.trim();
+    if (!trimmed || trimmed.length > 60) {
+      toast.error('Team name must be between 1 and 60 characters');
+      return;
+    }
+    if (savingTeamName) return;
+
+    setSavingTeamName(true);
+    try {
+      const { data, error } = await supabase
+        .from('teams')
+        .update({ name: trimmed })
+        .eq('id', group.id)
+        .select('id, name')
+        .single();
+      if (error) throw error;
+
+      setTeams(current => current.map(team => team.id === group.id ? { ...team, name: data.name } : team));
+      setEditingTeamId(null);
+      setEditingTeamName('');
+      toast.success('Team name updated');
+    } catch {
+      toast.error('Could not update team name');
+    } finally {
+      setSavingTeamName(false);
+    }
+  };
 
   const directory = useMemo(() => {
     let list = profiles;
@@ -518,29 +553,106 @@ export default function MyTeamPage() {
           <div className="space-y-3">
             {rosterGroups.map(group => {
               const isOpen = !collapsedTeams.has(group.id);
+              const isRenaming = editingTeamId === group.id;
+              const canRename = group.id !== '__unassigned__' && group.id !== '__unassigned' && (isAdmin || user?.id === group.leaderId);
               return (
                 <section key={group.id} className={cn(CARD, 'overflow-hidden')} data-roster-team={group.name}>
-                  <button
-                    onClick={() =>
-                      setCollapsedTeams(prev => {
-                        const next = new Set(prev);
-                        if (next.has(group.id)) next.delete(group.id);
-                        else next.add(group.id);
-                        return next;
-                      })
-                    }
-                    aria-expanded={isOpen}
-                    className="w-full text-left px-4 py-3 hover:bg-white/[0.03] transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
+                  <div className="relative px-4 py-3 transition-colors hover:bg-white/[0.03]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCollapsedTeams(prev => {
+                          const next = new Set(prev);
+                          if (next.has(group.id)) next.delete(group.id);
+                          else next.add(group.id);
+                          return next;
+                        })
+                      }
+                      aria-expanded={isOpen}
+                      aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${group.name}`}
+                      className="absolute inset-0 h-full w-full text-left"
+                    />
+                    <div className="pointer-events-none relative flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-primary/30 border border-primary/20 flex items-center justify-center flex-shrink-0">
                         <Users className="w-4 h-4 text-primary" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-semibold text-foreground truncate">{group.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {group.managerName ? `Manager: ${getDisplayName(group.managerName)}` : 'No manager set'}
-                        </p>
+                        {isRenaming ? (
+                          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5" onClick={event => event.stopPropagation()}>
+                            <Input
+                              value={editingTeamName}
+                              onChange={event => setEditingTeamName(event.target.value)}
+                              onClick={event => event.stopPropagation()}
+                              onKeyDown={event => {
+                                event.stopPropagation();
+                                if (event.key === 'Enter') {
+                                  event.preventDefault();
+                                  void saveTeamName(group);
+                                } else if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  setEditingTeamId(null);
+                                  setEditingTeamName('');
+                                }
+                              }}
+                              maxLength={60}
+                              autoFocus
+                              disabled={savingTeamName}
+                              aria-label="Team name"
+                              className="h-9 min-w-0 flex-1 px-2 text-sm"
+                            />
+                            <button
+                              type="button"
+                              aria-label="Save team name"
+                              title="Save team name"
+                              disabled={savingTeamName}
+                              onClick={event => {
+                                event.stopPropagation();
+                                void saveTeamName(group);
+                              }}
+                              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                            >
+                              <Check className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Cancel team rename"
+                              title="Cancel"
+                              disabled={savingTeamName}
+                              onClick={event => {
+                                event.stopPropagation();
+                                setEditingTeamId(null);
+                                setEditingTeamName('');
+                              }}
+                              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground disabled:opacity-50"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex min-w-0 items-center gap-1">
+                              <p className="min-w-0 truncate text-[15px] font-semibold text-foreground">{group.name}</p>
+                              {canRename && (
+                                <button
+                                  type="button"
+                                  aria-label="Rename team"
+                                  title="Rename team"
+                                  onClick={event => {
+                                    event.stopPropagation();
+                                    setEditingTeamId(group.id);
+                                    setEditingTeamName(group.name);
+                                  }}
+                                  className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {group.managerName ? `Manager: ${getDisplayName(group.managerName)}` : 'No manager set'}
+                            </p>
+                          </>
+                        )}
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="text-sm font-bold text-foreground tabular-nums">{group.repCount}</p>
@@ -552,7 +664,7 @@ export default function MyTeamPage() {
                       </div>
                       <ChevronDown className={cn('w-4 h-4 text-muted-foreground flex-shrink-0 transition-transform', !isOpen && '-rotate-90')} />
                     </div>
-                  </button>
+                  </div>
 
                   {isOpen && (
                     <div className="border-t border-white/[0.06]">

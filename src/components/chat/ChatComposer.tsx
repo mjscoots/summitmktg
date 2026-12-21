@@ -51,7 +51,7 @@ interface ChatComposerProps {
   typingUsers: { fullName: string }[];
   onSendVoice?: (content: string) => Promise<void> | void;
   mentionables?: { user_id: string; full_name: string }[];
-  /** Composer prompt, e.g. "Message Legion Mafia". */
+  /** Composer prompt, e.g. "Message Legion". */
   placeholder?: string;
   /** Focus the input on mount, for a deep link that means "say something". */
   autoFocus?: boolean;

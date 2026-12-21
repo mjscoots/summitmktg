@@ -110,13 +110,13 @@ export function isHardCodedAdmin(name: string | null | undefined): boolean {
 // All pillar owners report directly to Mathew Daniel Joyce
 // NOTE: Use canonical display names here - the alias system handles DB variations
 export const PILLAR_OWNERS: Record<string, string> = {
-  'mafia': 'Luc Robert Chevalier',
+  'legion': 'Mathew Rubino',
   'quality-control': 'Joshua Bingham',
   'altitude': 'Cole Wesley Bundren',  // NOTE: May not exist in DB yet
-  'atlas': 'Sean Douglas Jablonski',
-  'apex': 'Hunter Terry Shannon',
+  'the-jellies': 'Gabriel Brugellis',
   'minions': 'Colton Joyce',
   'paper-route': 'Liam Gardner',  // Same person as William James Gardner in DB
+  'no-team-name': 'Salvatore Viviano',
 };
 
 // ============================================================
