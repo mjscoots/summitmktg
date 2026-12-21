@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef, type ChangeEvent } from 'react';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +15,8 @@ import {
   X,
   Pencil,
   Check,
+  Camera,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -110,6 +112,10 @@ export default function MyTeamPage() {
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editingTeamName, setEditingTeamName] = useState('');
   const [savingTeamName, setSavingTeamName] = useState(false);
+  const [uploadingLogoTeamId, setUploadingLogoTeamId] = useState<string | null>(null);
+  const [brokenLogoIds, setBrokenLogoIds] = useState<Set<string>>(new Set());
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoUploadTargetRef = useRef<{ id: string; name: string } | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
   const [teamFilter, setTeamFilter] = useState<string>(() => {
@@ -274,7 +280,7 @@ export default function MyTeamPage() {
         if (t.leader_id && b.user_id === t.leader_id) return 1;
         return byManagerThenName(a, b);
       });
-      return { id: t.id, name: t.name, managerName: t.managerName, leaderId: t.leader_id ?? null, repCount: t.repCount, points: t.points, members: leaderFirst };
+      return { id: t.id, name: t.name, logoUrl: t.logo_url ?? null, managerName: t.managerName, leaderId: t.leader_id ?? null, repCount: t.repCount, points: t.points, members: leaderFirst };
     });
     const teamIds = new Set(teams.map(t => t.id));
     const loose = profiles.filter(p => !p.team_id || !teamIds.has(p.team_id)).sort(byManagerThenName);
@@ -282,6 +288,7 @@ export default function MyTeamPage() {
       groups.push({
         id: '__unassigned',
         name: 'No team yet',
+        logoUrl: null,
         managerName: null,
         leaderId: null,
         repCount: loose.length,
@@ -318,6 +325,55 @@ export default function MyTeamPage() {
       toast.error('Could not update team name');
     } finally {
       setSavingTeamName(false);
+    }
+  };
+
+  const handleTeamLogoFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    const target = logoUploadTargetRef.current;
+
+    try {
+      if (!file || !target) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        toast.error('Please select a PNG, JPG, or WebP image');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Logo must be 5 MB or smaller');
+        return;
+      }
+
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : 'webp';
+      const path = `team-logos/${target.id}-${Date.now()}.${ext}`;
+      setUploadingLogoTeamId(target.id);
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { contentType: file.type, upsert: true });
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
+      const { data, error } = await supabase
+        .from('teams')
+        .update({ logo_url: publicUrl })
+        .eq('id', target.id)
+        .select('id, logo_url')
+        .single();
+      if (error) throw error;
+
+      setTeams(current => current.map(team => team.id === target.id ? { ...team, logo_url: data.logo_url } : team));
+      setBrokenLogoIds(prev => {
+        const next = new Set(prev);
+        next.delete(target.id);
+        return next;
+      });
+      toast.success('Team logo updated');
+    } catch {
+      toast.error('Could not upload team logo');
+    } finally {
+      event.target.value = '';
+      setUploadingLogoTeamId(null);
+      logoUploadTargetRef.current = null;
     }
   };
 
@@ -408,6 +464,13 @@ export default function MyTeamPage() {
   return (
     <AppLayout>
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <input
+          ref={logoInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={event => void handleTeamLogoFileChange(event)}
+        />
         {/* Header */}
         <header className="mb-5">
           <PageHeader
@@ -573,8 +636,26 @@ export default function MyTeamPage() {
                       className="absolute inset-0 h-full w-full text-left"
                     />
                     <div className="pointer-events-none relative flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-primary/30 border border-primary/20 flex items-center justify-center flex-shrink-0">
-                        <Users className="w-4 h-4 text-primary" />
+                      <div className={cn(
+                        'w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0',
+                        group.logoUrl && !brokenLogoIds.has(group.id)
+                          ? 'border border-white/15 bg-white/[0.04]'
+                          : 'bg-primary/30 border border-primary/20'
+                      )}>
+                        {group.logoUrl && !brokenLogoIds.has(group.id) ? (
+                          <img
+                            src={group.logoUrl}
+                            alt={`${group.name} logo`}
+                            className="w-full h-full object-cover"
+                            onError={() => setBrokenLogoIds(prev => {
+                              const next = new Set(prev);
+                              next.add(group.id);
+                              return next;
+                            })}
+                          />
+                        ) : (
+                          <Users className="w-4 h-4 text-primary" />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         {isRenaming ? (
@@ -633,19 +714,39 @@ export default function MyTeamPage() {
                             <div className="flex min-w-0 items-center gap-1">
                               <p className="min-w-0 truncate text-[15px] font-semibold text-foreground">{group.name}</p>
                               {canRename && (
-                                <button
-                                  type="button"
-                                  aria-label="Rename team"
-                                  title="Rename team"
-                                  onClick={event => {
-                                    event.stopPropagation();
-                                    setEditingTeamId(group.id);
-                                    setEditingTeamName(group.name);
-                                  }}
-                                  className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground"
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label="Rename team"
+                                    title="Rename team"
+                                    onClick={event => {
+                                      event.stopPropagation();
+                                      setEditingTeamId(group.id);
+                                      setEditingTeamName(group.name);
+                                    }}
+                                    className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label="Upload team logo"
+                                    title="Upload team logo"
+                                    disabled={uploadingLogoTeamId === group.id}
+                                    onClick={event => {
+                                      event.stopPropagation();
+                                      logoUploadTargetRef.current = { id: group.id, name: group.name };
+                                      logoInputRef.current?.click();
+                                    }}
+                                    className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground disabled:opacity-50"
+                                  >
+                                    {uploadingLogoTeamId === group.id ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <Camera className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
+                                </>
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground truncate">
