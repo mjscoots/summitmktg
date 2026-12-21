@@ -17,14 +17,14 @@ import { cn } from '@/lib/utils';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
-  const { steps, chapters, latestByChapter, progress, complete, isLoading } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, complete, isLoading, viewAll } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
   const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
   const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;
   // Next stays inside the chapter; after the last part it returns to the chapter list.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, false) : false;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, viewAll) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
   const [mapOpen, setMapOpen] = useState(false);

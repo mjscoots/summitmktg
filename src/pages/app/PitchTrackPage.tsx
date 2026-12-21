@@ -41,13 +41,13 @@ export default function PitchTrackPage() {
           title="Learn Your Pitch"
           context="Finish each chapter to unlock the next."
           action={canViewAll ? (
-            // Owner and admin overview only; chapter locks still apply.
+            // Owner and admin overview only; the switch opens locked chapters for viewing only.
             <div className="flex shrink-0 flex-col items-end gap-1">
               <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
                 View all
                 <Switch checked={viewAll} onCheckedChange={setViewAll} aria-label="View all" />
               </label>
-              {viewAll && <p className="text-xs text-muted-foreground">Showing all chapters. Locked chapters stay locked until previous chapters pass.</p>}
+              {viewAll && <p className="text-xs text-muted-foreground">View all is on. Locked chapters are open to view only. Nothing is marked passed.</p>}
             </div>
           ) : undefined}
           className="mb-6"
@@ -61,8 +61,8 @@ export default function PitchTrackPage() {
             ) : (
               <div className="space-y-4">
                 {chapters.map((chapter, index) => {
-                  // Every role and overview mode respect the previous chapter checks.
-                  const locked = chapterLocked(chapters, index, latestByChapter);
+                  // View all opens the reading view only; progression still uses the real chapter lock below.
+                  const locked = !viewAll && chapterLocked(chapters, index, latestByChapter);
                   const done = chapterComplete(chapter, latestByChapter);
                   const total = chapter.steps.length;
                   const percent = done ? 100 : 0;
@@ -144,7 +144,7 @@ export default function PitchTrackPage() {
                           <ChapterVideoCheck
                             chapter={chapter.number}
                             isLastChapter={index === chapters.length - 1}
-                            ready={canOpen}
+                            ready={!chapterLocked(chapters, index, latestByChapter)}
                             latest={latestByChapter.get(chapter.number)}
                             onGraded={async () => {
                               // Keep this chapter open so the result stays on screen after the locks update.
