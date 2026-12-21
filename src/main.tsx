@@ -12,6 +12,19 @@ import './lib/installPrompt';
 // survives the cover, a scroll, a refresh and the whole application flow.
 rememberCodeFromUrl();
 
+const themeColorTags = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+if (themeColorTags.length === 0) {
+  const themeColorTag = document.createElement('meta');
+  themeColorTag.setAttribute('name', 'theme-color');
+  themeColorTag.setAttribute('content', '#15151e');
+  document.head.appendChild(themeColorTag);
+} else {
+  themeColorTags.forEach((themeColorTag) => {
+    themeColorTag.setAttribute('content', '#15151e');
+    themeColorTag.removeAttribute('media');
+  });
+}
+
 createRoot(document.getElementById("root")!).render(<App />);
 
 registerServiceWorker();

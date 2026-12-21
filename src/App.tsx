@@ -276,6 +276,7 @@ function LazyFallback() {
              {/* #1240: the site is Pest only (Mathew, Dec 1). Fiber and Life pages are hidden, not deleted. */}
              <Route path="/industries/:slug" element={<PestOnlyIndustryRoute />} />
              <Route path="/join" element={<JoinRedirect />} />
+             <Route path="/invite" element={<Navigate to="/login" replace />} />
              <Route path="/invite/:token" element={<InvitePage />} />
              {/* Pillar recruit links open the application with their leader attribution intact. */}
              <Route path="/p/:token" element={<PillarLinkRedirect />} />

@@ -176,8 +176,9 @@ const InvitePage = () => {
     return shell(
       <div className="public-surface p-6">
         <p className="text-foreground">{line}</p>
-        <Button className="mt-4 min-h-12 w-full" onClick={() => navigate('/recruiting#apply')}>
-          Apply instead
+        <p className="mt-4 text-sm text-muted-foreground">Ask your direct manager for your team onboarding link.</p>
+        <Button className="mt-4 min-h-12 w-full" onClick={() => navigate('/login')}>
+          Sign in
         </Button>
       </div>,
     );

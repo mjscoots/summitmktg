@@ -30,8 +30,6 @@ const AuthPage = () => {
   const { signIn, isAuthenticated } = useAuth();
   
   const [mode, setMode] = useState<'signin' | 'forgot'>('signin');
-  // Old sign-up links land here. New accounts come only from an invite link.
-  const inviteOnlyNotice = searchParams.get('mode') === 'signup' || searchParams.has('ref');
   const [profileSaveFailed, setProfileSaveFailed] = useState(false);
   const [redirectRetry, setRedirectRetry] = useState(0);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -178,12 +176,6 @@ const AuthPage = () => {
         {declinedReason && (
           <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
             Sorry, your logins are no longer valid. Please go back and repeat the sign-up process and your logins will be granted.
-          </div>
-        )}
-
-        {inviteOnlyNotice && mode === 'signin' && (
-          <div className="mb-6 rounded-lg border border-border bg-muted/30 p-4 text-sm text-foreground">
-            Don't have an account? Ask your direct manager for your team onboarding link.
           </div>
         )}
 

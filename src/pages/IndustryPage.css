@@ -1,19 +1,20 @@
 .industry-page {
-  --background: 0 0% 100%;
-  --foreground: 240 20% 5%;
-  --text-secondary: 240 10% 35%;
-  --text-muted: 240 10% 35%;
-  --muted-foreground: 240 10% 35%;
-  --primary: 222 100% 50%;
-  --primary-foreground: 0 0% 100%;
+  --background: 20 24% 4%;
+  --foreground: 34 30% 95%;
+  --text-secondary: 34 12% 72%;
+  --text-muted: 34 12% 72%;
+  --muted-foreground: 34 12% 72%;
+  --primary: 25 100% 50%;
+  --primary-foreground: 0 0% 4%;
+  background-color: #0D0A08;
 }
 
 html body.theme-orange .gold-world.industry-page,
 html:not([data-appearance='light']) body.theme-orange .gold-world.industry-page {
-  --foreground: 240 20% 5%;
-  --text-secondary: 240 10% 35%;
-  --text-muted: 240 10% 35%;
-  --muted-foreground: 240 10% 35%;
+  --foreground: 34 30% 95%;
+  --text-secondary: 34 12% 72%;
+  --text-muted: 34 12% 72%;
+  --muted-foreground: 34 12% 72%;
 }
 
 .industry-label {
