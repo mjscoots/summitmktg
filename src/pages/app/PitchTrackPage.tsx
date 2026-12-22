@@ -3,13 +3,19 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
+import { usePitchRookieView } from '@/hooks/usePitchRookieView';
 import { PitchRoadmap } from '@/components/training/PitchRoadmap';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { PITCH_CHAPTERS, chapterComplete, currentChapterIndex } from '@/lib/pitchChapters';
 
 /** Learn Your Pitch: the pitch map is the page. */
 export default function PitchTrackPage() {
   const { steps, chapters, latestByChapter, bypass, stepsLoading, checksLoading, loadError, refreshChecks } = usePitchTrack();
+  // Managers and up can switch on Rookie view to see the page locked the way a first-year rep
+  // with the same video checks sees it. It changes what is shown here only, never any progress.
+  const { canRookieView, rookieView, setRookieView } = usePitchRookieView();
+  const allOpen = bypass && !rookieView;
   // The map draws at once. For a first-year rep, passed, current and locked fill in when the
   // video checks arrive; until then every section is dimmed and closed, never shown as open.
   // For everyone else every lesson is open from the start: nothing is locked for them.
@@ -25,7 +31,16 @@ export default function PitchTrackPage() {
         <PageBackButton to="/app/training" label="Learn" />
         <PageHeader
           title="Learn Your Pitch"
-          context={bypass ? 'Every section is open. Video checks are optional practice.' : 'Pass each video check to unlock the next section.'}
+          context={allOpen ? 'Every section is open. Video checks are optional practice.' : 'Pass each video check to unlock the next section.'}
+          action={canRookieView ? (
+            <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+              <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
+                Rookie view
+                <Switch checked={rookieView} onCheckedChange={setRookieView} aria-label="Rookie view" />
+              </label>
+              {rookieView && <p className="max-w-[16rem] text-xs text-muted-foreground sm:text-right">Rookie view is on. This is what a first-year rep sees. Nothing is changed.</p>}
+            </div>
+          ) : undefined}
           className="mb-6"
         />
 
@@ -43,7 +58,7 @@ export default function PitchTrackPage() {
               </div>
               {!pending && continueTo && <Button asChild className="min-h-11 bg-[#FF6A00] text-white hover:bg-[#FF6A00]/90"><Link to={continueTo}>Continue</Link></Button>}
             </div>
-            <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} allOpen={bypass} pending={pending} onGraded={refreshChecks} />
+            <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} allOpen={allOpen} pending={pending} onGraded={refreshChecks} />
           </>
         )}
       </div>

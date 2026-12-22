@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 22 Rookie view for managers (draft only, not published)
+- [x] Rookie view switch at the top of Learn Your Pitch for managers and up, off by default, kept for the browser session
+- [x] On: map, fork, lessons, direct links and video checks locked as for a first-year rep; off: full access
+- [x] Tests for manager, owner, rookie and returning rep; browser check as owner at phone width
+
 ## December 22 training access, manager part of Learn, faster entry
 - [x] Only first-year reps are locked in Learn Your Pitch, Sales Manual and Videos; View all removed
 - [x] Manager part of Learn behind one audience setting, enforced on its pages and courses

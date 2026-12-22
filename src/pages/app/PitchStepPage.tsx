@@ -9,6 +9,7 @@ import { PitchScript } from '@/components/training/PitchScript';
 // Parts are read only since Dec 16: the one recorder is the chapter video check. The component file stays.
 // import { PitchPracticeRecorder } from '@/components/training/PitchPracticeRecorder';
 import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
+import { usePitchRookieView } from '@/hooks/usePitchRookieView';
 import { PitchMiniMap } from '@/components/training/PitchRoadmap';
 import { PITCH_PATH_STYLES, chapterLockedLine, getPitchStepPath } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
@@ -17,6 +18,9 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 export default function PitchStepPage() {
   const { stepKey } = useParams();
   const { steps, chapters, latestByChapter, progress, complete, isLoading, bypass } = usePitchTrack();
+  // Rookie view (managers and up) locks lessons the way a first-year rep with the same checks sees them.
+  const { rookieView } = usePitchRookieView();
+  const allOpen = bypass && !rookieView;
   const step = steps.find((candidate) => candidate.step_key === stepKey);
   usePageTitle(step?.title);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
@@ -25,7 +29,7 @@ export default function PitchStepPage() {
   // Next stays inside the chapter; after the last part it returns to the map.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
   const previous = chapter && partIndex > 0 ? chapter.steps[partIndex - 1] : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, bypass) : false;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, allOpen) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
   const path = step ? getPitchStepPath(step.step_key) : null;
@@ -35,6 +39,7 @@ export default function PitchStepPage() {
     <div className="text-left">
       <PageBackButton to="/app/training/pitch" label="Learn Your Pitch" />
       <PitchMiniMap chapters={chapters} latestByChapter={latestByChapter} currentStepKey={step.step_key} />
+      {rookieView && <p className="mb-4 text-xs text-muted-foreground">Rookie view is on. This is what a first-year rep sees. Turn it off on the map.</p>}
     </div>
   ) : null;
 
