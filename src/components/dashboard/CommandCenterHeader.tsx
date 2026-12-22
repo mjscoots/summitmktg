@@ -20,7 +20,7 @@ export function CommandCenterHeader() {
         const data = await loadCurrentLeaderboard();
         if (data) {
           const myEntry = data.find((entry: any) => entry.user_id === user.id);
-          if (myEntry) setLeaderboardRank(Number(myEntry.rank));
+          if (myEntry && Number(myEntry.total_points) > 0) setLeaderboardRank(Number(myEntry.rank));
         }
       } catch {
         // Ranking is optional on the manager header.

@@ -24,7 +24,7 @@ export default function ProgressPage() {
     void (async () => {
       const { data: rows } = await (supabase.rpc as any)('get_current_leaderboard');
       const mine = Array.isArray(rows) ? rows.find((row: any) => row.user_id === user.id) : null;
-      setRank(mine?.rank ? Number(mine.rank) : null);
+      setRank(mine?.rank && Number(mine.total_points) > 0 ? Number(mine.rank) : null);
     })();
   }, [user?.id]);
 

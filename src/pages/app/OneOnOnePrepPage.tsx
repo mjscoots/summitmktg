@@ -1,3 +1,4 @@
+import { azWeekStart } from '@/lib/pointsSeason';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -111,7 +112,8 @@ export default function OneOnOnePrepPage() {
         formData.pitch_work_needed, formData.weekly_mission
       );
       try {
-        await (supabase as any).rpc('award_training_points', { p_user_id: person.user_id, p_points: 50 });
+        // 50 points, once per person per week (Monday, Arizona time); the server checks the caller is a manager.
+        await (supabase as any).rpc('award_one_on_one_points', { _user_id: person.user_id, _week_start: azWeekStart() });
       } catch {}
 
       markLogged(person.user_id);
@@ -172,7 +174,8 @@ export default function OneOnOnePrepPage() {
         mgrFormData.weekly_mission, mgrFormData.recruit_goal
       );
       try {
-        await (supabase as any).rpc('award_training_points', { p_user_id: person.user_id, p_points: 50 });
+        // 50 points, once per person per week (Monday, Arizona time); the server checks the caller is a manager.
+        await (supabase as any).rpc('award_one_on_one_points', { _user_id: person.user_id, _week_start: azWeekStart() });
       } catch {}
 
       markLogged(person.user_id);

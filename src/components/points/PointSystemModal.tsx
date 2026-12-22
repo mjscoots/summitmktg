@@ -1,7 +1,7 @@
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Clock, Flame, MessageSquare, BookOpen, Video, FileText, Zap, Trophy, Shield, ThumbsUp, Users, CalendarCheck, AlertTriangle } from 'lucide-react';
+import { Clock, Flame, MessageSquare, BookOpen, Video, FileText, Zap, Trophy, Shield, ThumbsUp, Users, CalendarClock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface PointSystemModalProps {
@@ -11,98 +11,86 @@ interface PointSystemModalProps {
 
 const SECTIONS = [
   {
-    icon: AlertTriangle, color: 'text-red-500', title: 'Inactivity Penalty',
-    subtitle: 'Doubles daily',
-    items: [
-      { label: 'Day 1 inactive', pts: '−10' },
-      { label: 'Day 2 inactive', pts: '−20' },
-      { label: 'Day 3 inactive', pts: '−40' },
-      { label: 'Day 4 inactive', pts: '−80' },
-      { label: 'Day 5+ continues doubling', pts: '−160…' },
-      { label: 'Log in & train 20 min to reset', pts: null },
-    ],
-  },
-  {
-    icon: Zap, color: 'text-primary', title: 'Weekly Bonuses',
-    subtitle: 'Up to +2,000',
-    items: [
-      { label: '15 hrs (900 min)', pts: '+2,000' },
-      { label: '10 hrs (600 min)', pts: '+1,200' },
-      { label: '5 hrs (300 min)', pts: '+500' },
-    ],
-  },
-  {
-    icon: Flame, color: 'text-primary', title: 'Streak Milestones',
-    subtitle: 'Up to +2,000',
-    items: [
-      { label: '30-day milestone', pts: '+2,000' },
-      { label: '14-day milestone', pts: '+700' },
-      { label: '7-day milestone', pts: '+300' },
-      { label: '3-day milestone', pts: '+100' },
-      { label: 'Daily login', pts: '+75' },
-      { label: 'Streak maintenance / day', pts: '+25' },
-    ],
-  },
-  {
-    icon: Clock, color: 'text-primary', title: 'Hours Logged',
+    icon: Clock, color: 'text-primary', title: 'Hours',
     subtitle: '600/day cap',
     items: [
       { label: 'Per hour trained', pts: '+120' },
-      { label: '90-sec idle auto-pause', pts: null },
+    ],
+  },
+  {
+    icon: Zap, color: 'text-primary', title: 'Weekly hour bonuses',
+    subtitle: 'Up to +2,000',
+    items: [
+      { label: '5 hours in the week', pts: '+500' },
+      { label: '10 hours in the week', pts: '+1,200' },
+      { label: '15 hours in the week', pts: '+2,000' },
+    ],
+  },
+  {
+    icon: BookOpen, color: 'text-primary', title: 'Lessons',
+    subtitle: 'Once per lesson · 300/day cap',
+    items: [
+      { label: 'First 3 of the day', pts: '+60 ea' },
+      { label: 'Next 3 of the day', pts: '+30 ea' },
+      { label: 'After that', pts: '+10 ea' },
+    ],
+  },
+  {
+    icon: FileText, color: 'text-primary', title: 'Quiz bonus',
+    subtitle: 'Once per lesson',
+    items: [
+      { label: 'Score 80%+', pts: '+20' },
+      { label: 'Score 90%+', pts: '+40' },
+      { label: 'Score 100%', pts: '+75' },
+    ],
+  },
+  {
+    icon: Video, color: 'text-primary', title: 'Videos',
+    subtitle: '200/day cap',
+    items: [
+      { label: 'Each unique video finished', pts: '+40' },
+    ],
+  },
+  {
+    icon: Flame, color: 'text-primary', title: 'Daily login',
+    subtitle: 'Plus streak milestones',
+    items: [
+      { label: 'Each day you open the app', pts: '+10' },
+      { label: '3 day streak', pts: '+50' },
+      { label: '7 day streak', pts: '+150' },
+      { label: '14 day streak', pts: '+300' },
+      { label: '21 day streak', pts: '+500' },
+      { label: '30 day streak', pts: '+1,000' },
+      { label: '60 day streak', pts: '+2,000' },
+      { label: '90 day streak', pts: '+3,000' },
     ],
   },
   {
     icon: MessageSquare, color: 'text-primary', title: 'Chat',
     subtitle: '400/day cap',
     items: [
-      { label: 'Per message (≥10 chars)', pts: '+15' },
-      { label: 'Hourly cap (~13 msgs)', pts: '200' },
+      { label: 'Per message (10+ characters)', pts: '+15' },
     ],
   },
   {
-    icon: BookOpen, color: 'text-primary', title: 'Lessons',
-    subtitle: '300/day cap',
+    icon: ThumbsUp, color: 'text-primary', title: 'Reactions',
+    subtitle: 'Once per message',
     items: [
-      { label: 'First 3 / day', pts: '+60 ea' },
-      { label: 'Next 3 / day', pts: '+30 ea' },
-      { label: 'Quiz 100%', pts: '+75' },
-      { label: 'Quiz 90%+', pts: '+40' },
+      { label: 'Your message gets a reaction', pts: '+10' },
+      { label: 'You react to a message', pts: '+2' },
     ],
   },
   {
-    icon: FileText, color: 'text-cyan-500', title: 'Manual Reading',
-    subtitle: '300/day cap',
+    icon: Users, color: 'text-primary', title: '1:1',
+    subtitle: 'Once per week',
     items: [
-      { label: 'Per 15 min reading', pts: '+50' },
+      { label: 'Weekly 1:1 logged by your manager', pts: '+50' },
     ],
   },
   {
-    icon: Video, color: 'text-purple-500', title: 'Videos',
-    subtitle: '200/day cap',
+    icon: Shield, color: 'text-primary', title: 'Pitch approval',
     items: [
-      { label: 'Unique video (70%+ watched)', pts: '+40' },
-      { label: 'Rewatch same day', pts: '+10' },
-    ],
-  },
-  {
-    icon: ThumbsUp, color: 'text-pink-500', title: 'Reactions',
-    subtitle: '150/day cap',
-    items: [
-      { label: 'Your msg gets a reaction', pts: '+10' },
-      { label: 'Reacting to others', pts: '+2' },
-    ],
-  },
-  {
-    icon: Users, color: 'text-indigo-500', title: '1:1 Sessions',
-    items: [
-      { label: 'Per session', pts: '+50' },
-    ],
-  },
-  {
-    icon: CalendarCheck, color: 'text-primary', title: 'Attendance',
-    items: [
-      { label: 'RSVP "Yes"', pts: '+pts' },
-      { label: 'RSVP "No"', pts: '−pts' },
+      { label: 'Each approved pitch', pts: '+25' },
     ],
   },
 ];
@@ -119,15 +107,17 @@ export function PointSystemModal({ open, onOpenChange }: PointSystemModalProps) 
         </DialogHeader>
 
         <div className="space-y-2.5 pt-1">
-          {SECTIONS.map(({ icon: Icon, color, title, subtitle, items }, sIdx) => (
-            <div key={title} className={cn(
-              "rounded-lg border overflow-hidden",
-              sIdx === 0 ? "border-red-500/40 bg-red-500/5" : "border-border/40"
-            )}>
-              <div className={cn(
-                "flex items-center gap-2 px-3 py-2",
-                sIdx === 0 ? "bg-red-500/10" : "bg-muted/30"
-              )}>
+          <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-xs font-bold text-foreground">Points start Jan 1, 2027 (AZ time)</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">This Week resets Monday 12:00 AM AZ.</p>
+            </div>
+          </div>
+
+          {SECTIONS.map(({ icon: Icon, color, title, subtitle, items }) => (
+            <div key={title} className="overflow-hidden rounded-lg border border-border/40">
+              <div className="flex items-center gap-2 bg-muted/30 px-3 py-2">
                 <Icon className={cn('w-3.5 h-3.5 shrink-0', color)} />
                 <span className="text-xs font-bold text-foreground">{title}</span>
                 {subtitle && (
@@ -138,12 +128,7 @@ export function PointSystemModal({ open, onOpenChange }: PointSystemModalProps) 
                 {items.map((item, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 py-0.5">
                     <span className="text-[11px] text-muted-foreground">{item.label}</span>
-                    {item.pts && (
-                      <span className={cn(
-                        "text-[11px] font-bold tabular-nums shrink-0",
-                        item.pts.startsWith('−') ? "text-primary" : "text-foreground"
-                      )}>{item.pts}</span>
-                    )}
+                    <span className="text-[11px] font-bold tabular-nums shrink-0 text-foreground">{item.pts}</span>
                   </div>
                 ))}
               </div>

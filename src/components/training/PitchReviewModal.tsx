@@ -122,9 +122,9 @@ export function PitchReviewModal({ request, open, onClose, onAction }: PitchRevi
       if (notifError) console.error('Notification insert error:', notifError);
 
       // Award 25 leaderboard points via DB function
-      const { error: rpcError } = await supabase.rpc('award_training_points', {
+      const { error: rpcError } = await (supabase as any).rpc('award_pitch_approval_points', {
         _user_id: request.user_id,
-        _points: 25,
+        _request_id: request.id,
       });
       if (rpcError) console.error('Points award error:', rpcError);
 

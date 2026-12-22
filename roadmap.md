@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 22 leaderboard, Jan 1 points, Day 1 Segway (draft only, not published)
+- [x] One database change: everyone active on both boards, Jan 1 2027 AZ start, AZ time, earn-once rules, caller checks, Day 1 rookie standings
+- [x] Dead points calls replaced on the video player, 1:1 prep, 1:1 scheduling and pitch review
+- [x] Leaderboard is This Week and All Time only, with the start countdown and the Day 1 Segway banner
+- [x] Points guide, Rewards hero and Home points card updated
+- [ ] After Jan 1: confirm live that a second watch of the same video earns 0 (cannot be exercised before the start date)
+
 ## December 22 full audit (draft only, not published)
 - [x] Measured live visitor speed, errors, database health and every signed-in screen's backend requests
 - [x] Parts of one screen share one backend read (account, role, notification settings, bell, chat counts, streak, rank); reminder checks wait until the screen has loaded

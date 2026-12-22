@@ -3,6 +3,8 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CLIMB_THRESHOLDS_ARE_PLACEHOLDERS, CLIMB_TIERS, tierFor } from '@/config/pointsClimb';
 import { useMyPoints } from '@/hooks/useMyPoints';
+import { FLAGSHIP_ROOKIE_REWARD } from '@/config/swagRewards';
+import { pointsStarted } from '@/lib/pointsSeason';
 import { cn } from '@/lib/utils';
 
 export function PointsClimbCard() {
@@ -24,6 +26,29 @@ export function PointsClimbCard() {
           {CLIMB_TIERS.map((tier) => <Skeleton key={tier.key} className="h-5 w-20 rounded-full" />)}
         </div>
       </div>
+    );
+  }
+
+  // Before Jan 1, 2027 (AZ) there are no official points yet: show the start date and the Day 1 prize.
+  if (!pointsStarted()) {
+    return (
+      <section className="glass-card rounded-2xl p-4 sm:p-5 mb-5" aria-labelledby="points-climb-title">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 id="points-climb-title" className="text-sm font-bold text-foreground">Your climb</h2>
+          <Link to="/app/rewards" className="text-[11px] font-semibold text-primary hover:underline">
+            See rewards
+          </Link>
+        </div>
+        <Link
+          to="/app/leaderboard"
+          className="block rounded-xl border border-primary/30 bg-primary/5 px-3 py-3 transition-colors hover:bg-primary/10"
+        >
+          <p className="text-sm font-semibold text-foreground">
+            {FLAGSHIP_ROOKIE_REWARD.startsLabel} · Day 1 top rookie wins a Segway
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Everyone starts at 0. Open the leaderboard.</p>
+        </Link>
+      </section>
     );
   }
 

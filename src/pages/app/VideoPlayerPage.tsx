@@ -188,12 +188,15 @@ export default function VideoPlayerPage() {
           watched_at: new Date().toISOString(),
         }, { onConflict: 'user_id,video_id' });
 
-      // 3. Award 40 points per watch
+      // 3. A video earns 40 points once; a rewatch earns nothing.
+      let awarded = 0;
       try {
-        await supabase.rpc('award_training_points', {
+        const { data: points, error: pointsError } = await supabase.rpc('award_video_watch_points', {
           _user_id: user.id,
-          _points: 40,
+          _video_id: videoId,
         });
+        if (pointsError) console.error('Points award failed:', pointsError);
+        else awarded = Number(points) || 0;
       } catch (e) {
         console.error('Points award failed:', e);
       }
@@ -205,7 +208,7 @@ export default function VideoPlayerPage() {
         }
       }
 
-      toast.success('Video complete! +40 points added to leaderboard');
+      toast.success(awarded > 0 ? `+${awarded} points` : 'Video complete!');
     } catch (err) {
       console.error('Error marking watched:', err);
       silentCompletedRef.current = false;

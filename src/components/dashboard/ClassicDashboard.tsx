@@ -149,7 +149,7 @@ export function ClassicDashboard() {
         const data = await loadCurrentLeaderboard();
         if (data) {
           const myEntry = data.find((e: any) => e.user_id === user.id);
-          if (myEntry) setLeaderboardRank(Number(myEntry.rank));
+          if (myEntry && Number(myEntry.total_points) > 0) setLeaderboardRank(Number(myEntry.rank));
         }
       } catch {}
     };

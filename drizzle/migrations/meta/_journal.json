@@ -92,6 +92,20 @@
       "when": 1797917080379,
       "tag": "0012_unify_roles_team_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797930930902,
+      "tag": "0013_leaderboard_jan1_points_cutover_anticheat",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797931735782,
+      "tag": "0014_day1_hours_scoring_az_hours_quiz_fallback",
+      "breakpoints": true
     }
   ]
 }

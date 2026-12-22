@@ -1,3 +1,4 @@
+import { azWeekStart } from '@/lib/pointsSeason';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
@@ -107,11 +108,14 @@ export function useSchedulingRequests() {
     }).eq('id', requestId);
     if (error) throw error;
 
-    // Award 50 XP to both requester and recipient for confirming the 1:1
+    // 1:1 points for confirming
     const request = requests.find(r => r.id === requestId);
     if (request) {
-      try { await supabase.rpc('award_training_points', { _user_id: request.requester_id, _points: 50 }); } catch {}
-      try { await supabase.rpc('award_training_points', { _user_id: request.recipient_id, _points: 50 }); } catch {}
+      // The server awards these only when a manager confirms, never to the manager themselves,
+      // and once per person per week (Monday, Arizona time).
+      const weekStart = azWeekStart();
+      try { await (supabase as any).rpc('award_one_on_one_points', { _user_id: request.requester_id, _week_start: weekStart }); } catch {}
+      try { await (supabase as any).rpc('award_one_on_one_points', { _user_id: request.recipient_id, _week_start: weekStart }); } catch {}
 
       // If recurring, auto-create next week's request with the same day/time
       if ((request as any).is_recurring) {

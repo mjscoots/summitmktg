@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Award, Mountain, Shield, Star, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, Mountain, Shield, Star, Trophy, type LucideIcon } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { badgeIcon } from '@/components/badges/BadgeChip';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SWAG_REWARDS } from '@/config/swagRewards';
+import { FLAGSHIP_ROOKIE_REWARD, SWAG_REWARDS } from '@/config/swagRewards';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -205,6 +206,31 @@ export default function RewardsPage() {
     <AppLayout>
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <PageHeader title="Rewards" />
+
+        <section
+          aria-label="Day 1 rookie prize"
+          className="mt-5 rounded-2xl border border-primary/40 bg-card p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+                <Trophy className="h-6 w-6 text-primary" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="inline-flex rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
+                  {FLAGSHIP_ROOKIE_REWARD.headline}
+                </p>
+                <h2 className="mt-2 text-xl font-bold leading-tight text-foreground sm:text-2xl">
+                  Rookie with the most points on Day 1 wins a Segway
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">Points start January 1, 2027 (AZ time)</p>
+              </div>
+            </div>
+            <Link to="/app/leaderboard" className="btn-primary shrink-0 justify-center">
+              See the leaderboard
+            </Link>
+          </div>
+        </section>
 
         <Tabs defaultValue="training" className="mt-5">
           <TabsList className="grid h-auto w-full grid-cols-3">

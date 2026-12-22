@@ -14,6 +14,8 @@ import { MemberProfileModal } from '@/components/team/MemberProfileModal';
 import { TeamMember } from '@/lib/hierarchyUtils';
 import { RankMark } from '@/components/badges/RankInsignia';
 import { useRankLabels } from '@/hooks/useRankLabels';
+import { pointsStarted, rankBoard } from '@/lib/pointsSeason';
+import { roleDisplay } from '@/lib/unifiedRole';
 
 
 const POINTS = {
@@ -50,6 +52,7 @@ interface LeaderboardEntry {
   isActiveToday: boolean;
   timeThisWeekMinutes: number;
   teamName: string | null;
+  role: string;
   breakdown: {
     hoursPoints: number;
     thresholdBonus: number;
@@ -64,6 +67,21 @@ interface LeaderboardEntry {
     legacyPoints?: number;
   };
   weeklyBadge: string | null;
+}
+
+/** Role badge on every row; Rookie is the highlighted one. */
+function RoleBadge({ role }: { role: string }) {
+  const rookie = role === 'rookie';
+  return (
+    <span
+      className={cn(
+        'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
+        rookie ? 'bg-primary/15 text-primary' : 'bg-muted/30 text-muted-foreground',
+      )}
+    >
+      {rookie ? 'Rookie' : role === 'manager' ? 'Manager' : role === 'recruiter' ? 'Recruiter' : roleDisplay(role)}
+    </span>
+  );
 }
 
 function displayName(entry: LeaderboardEntry) {
@@ -96,7 +114,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
         let leaderboard: LeaderboardEntry[] = [];
 
         if (mode === 'overall') {
-          const { data, error } = await (supabase as any).rpc('get_all_time_leaderboard', { _limit: 50 });
+          const { data, error } = await (supabase as any).rpc('get_all_time_leaderboard', { _limit: 200 });
           if (error) {
             console.error('All-time leaderboard RPC error:', error);
             if (!isRefresh) setEntries([]);
@@ -122,6 +140,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
             isActiveToday: false,
             timeThisWeekMinutes: row.total_time_minutes || 0,
             teamName: row.team_name || null,
+            role: row.role || 'rookie',
             breakdown: {
               hoursPoints: row.new_hours_points || 0,
               thresholdBonus: row.threshold_bonus || 0,
@@ -146,8 +165,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
             return;
           }
 
+          // Every active member is on the board, including people at 0.
           leaderboard = (data || [])
-            .filter((row: any) => (row.total_points || 0) > 0)
             .map((row: any) => ({
               user_id: row.user_id,
               full_name: row.full_name,
@@ -163,6 +182,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
               isActiveToday: false,
               timeThisWeekMinutes: row.time_this_week_minutes || 0,
               teamName: row.team_name || null,
+              role: row.role || 'rookie',
               breakdown: {
                 hoursPoints: row.hours_points || 0,
                 thresholdBonus: row.threshold_bonus || 0,
@@ -179,6 +199,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
             }));
 
           leaderboard.forEach((entry, index) => {
+            if (entry.totalPoints <= 0) return;
             for (const badge of WEEKLY_BADGES) {
               if (badge.check(entry, index + 1)) {
                 entry.weeklyBadge = badge.id;
@@ -215,26 +236,23 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
   const myTeam = entries.find((e) => e.user_id === user?.id)?.teamName || null;
   const scoped = scope === 'team' && myTeam ? entries.filter((e) => e.teamName === myTeam) : entries;
 
-  // Equal counts share a rank.
-  const ranked: { entry: LeaderboardEntry; rank: number }[] = [];
-  scoped.forEach((entry, i) => {
-    const prev = ranked[i - 1];
-    const rank = prev && prev.entry.totalPoints === entry.totalPoints ? prev.rank : i + 1;
-    ranked.push({ entry, rank });
-  });
+  // Everyone stays listed, even at 0. Equal points share a rank; no ranks until someone scores.
+  const { ranked, anyPoints, showPodium: hasPodium } = rankBoard(scoped);
+  const started = pointsStarted();
 
   const leaderPoints = ranked[0]?.entry.totalPoints || 1;
-  const hasPodium = ranked.length >= 3;
   const top3 = hasPodium ? ranked.slice(0, 3) : [];
   const rest = hasPodium ? ranked.slice(3) : ranked;
   const mine = ranked.find((r) => r.entry.user_id === user?.id) || null;
 
-  let weeklyNudge = 'Get on the board this week. Finish a lesson or video today.';
+  let weeklyNudge = started
+    ? 'Get on the board this week. Finish a lesson or video today.'
+    : 'Points start Jan 1, 2027. Everyone starts at 0.';
   if (mine && mine.entry.totalPoints > 0) {
     const mineIndex = ranked.findIndex((row) => row.entry.user_id === user?.id);
     // Ties share a rank, so the row directly above can be level with me and
     // name the wrong spot. Walk up to the nearest row with strictly more points.
-    let above: { entry: LeaderboardEntry; rank: number } | null = null;
+    let above: { entry: LeaderboardEntry; rank: number | null } | null = null;
     for (let i = mineIndex - 1; i >= 0; i -= 1) {
       if (ranked[i].entry.totalPoints > mine.entry.totalPoints) {
         above = ranked[i];
@@ -251,7 +269,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
 
   const weeklyBoardNudge = isWeekly ? (
     <div className="mx-3 mt-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5">
-      <p className="text-[10px] text-muted-foreground">This week. New week starts Monday.</p>
+      <p className="text-[10px] text-muted-foreground">This week. Resets Monday 12:00 AM AZ.</p>
       <p className="mt-1 text-xs font-semibold text-primary">{weeklyNudge}</p>
     </div>
   ) : null;
@@ -262,8 +280,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
         {weeklyBoardNudge}
         <EmptyState
           icon={GraduationCap}
-          title={mode === 'overall' ? 'No all-time activity yet' : 'Nothing logged this week'}
-          description="Rankings fill in as reps train, log time, and close."
+          title="Nobody on the board yet"
+          description="Every active member shows here, even at 0."
         />
       </div>
     );
@@ -301,7 +319,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
               const row = top3[slot];
               if (!row) return <div key={slot} />;
               const first = row.rank === 1;
-              const medal = row.rank <= 3 ? (`medal-${row.rank}` as 'medal-1' | 'medal-2' | 'medal-3') : null;
+              const medal = row.rank !== null && row.rank <= 3 ? (`medal-${row.rank}` as 'medal-1' | 'medal-2' | 'medal-3') : null;
               return (
                 <button
                   key={row.entry.user_id}
@@ -327,6 +345,10 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                     </span>
                     <RankMark rankName={rankLabels[row.entry.user_id]} />
                   </span>
+                  <RoleBadge role={row.entry.role} />
+                  {row.entry.teamName && (
+                    <span className="w-full truncate text-[10px] text-muted-foreground">{row.entry.teamName}</span>
+                  )}
 
                   <CountUp
                     value={row.entry.totalPoints}
@@ -336,7 +358,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                       !first && medal && `${medal}-text`
                     )}
                   />
-                  <span className={cn('text-[10px] font-semibold', medal ? `${medal}-text` : 'text-muted-foreground')}>#{row.rank}</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">pts</span>
+                  <span className={cn('text-[11px] font-bold', medal ? `${medal}-text` : 'text-muted-foreground')}>#{row.rank}</span>
 
                   {isWeekly && <StreakChip days={row.entry.streakDays} className="mt-0.5" />}
                 </button>
@@ -351,6 +374,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
         {rest.map(({ entry, rank }, index) => {
           const isCurrentUser = entry.user_id === user?.id;
           const pct = Math.max(4, Math.round((entry.totalPoints / leaderPoints) * 100));
+          const rankMedal = rank !== null && rank <= 3 ? `medal-${rank}-text` : 'text-muted-foreground';
           const badge = getBadgeInfo(entry.weeklyBadge);
           return (
             <button
@@ -362,8 +386,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
               )}
             >
               <div className="flex items-center gap-3">
-                <span className="w-7 shrink-0 text-center font-display text-[15px] font-extrabold tabular-nums text-muted-foreground">
-                  {rank}
+                <span className={cn('w-8 shrink-0 text-center font-display text-[14px] font-extrabold tabular-nums', rankMedal)}>
+                  {rank === null ? '-' : `#${rank}`}
                 </span>
                 <UserAvatar
                   avatarUrl={entry.avatar_url}
@@ -377,6 +401,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                       {displayName(entry)}
                       {isCurrentUser && <span className="ml-1 text-[11px] font-normal text-muted-foreground">You</span>}
                     </span>
+                    <RoleBadge role={entry.role} />
                     <RankMark rankName={rankLabels[entry.user_id]} />
                     {badge && <badge.icon className={cn('h-3.5 w-3.5 shrink-0', badge.color)} />}
                   </span>
@@ -388,23 +413,32 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                     {isWeekly && <StreakChip days={entry.streakDays} className="shrink-0" />}
                   </span>
                 </span>
-                <span className="shrink-0 font-display text-[16px] font-extrabold tabular-nums text-foreground">
-                  {entry.totalPoints.toLocaleString()}
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="font-display text-[16px] font-extrabold tabular-nums text-foreground">
+                    {entry.totalPoints.toLocaleString()} <span className="text-[11px] font-semibold text-muted-foreground">pts</span>
+                  </span>
+                  {!anyPoints && !started && (
+                    <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary">
+                      Starts Jan 1
+                    </span>
+                  )}
                 </span>
               </div>
-              <span className="rank-bar mt-2 block">
-                <span
-                  className="rank-bar-fill"
-                  style={{ width: animateIn ? `${pct}%` : '0%', transitionDelay: `${Math.min(index, 8) * 40}ms` }}
-                />
-              </span>
+              {anyPoints && entry.totalPoints > 0 && (
+                <span className="rank-bar mt-2 block">
+                  <span
+                    className="rank-bar-fill"
+                    style={{ width: animateIn ? `${pct}%` : '0%', transitionDelay: `${Math.min(index, 8) * 40}ms` }}
+                  />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Sticky own row */}
-      {mine && mine.rank > 3 && (
+      {mine && mine.rank !== null && mine.rank > 3 && (
         <div className="sticky bottom-0 z-10 border-t border-primary/30 bg-card/95 px-3 py-2 backdrop-blur">
           <p className="text-[13px] font-semibold text-primary">
             You · #{mine.rank} · {mine.entry.totalPoints.toLocaleString()}
