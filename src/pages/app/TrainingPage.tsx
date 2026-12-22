@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Lock, Play, Target } from 'lucide-react';
+import { ArrowRight, BookOpen, Lock, Play, Target, Users } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { Button } from '@/components/ui/button';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
+import { useAuth } from '@/hooks/useAuth';
+import { canSeeManagerTraining } from '@/lib/trainingAccess';
 import { currentChapterIndex } from '@/lib/pitchChapters';
 import { useNextManualChapter } from '@/hooks/useNextManualChapter';
 import { cn } from '@/lib/utils';
@@ -17,11 +19,11 @@ interface LearnCardProps {
   locked?: boolean;
   /** Locked cards cannot be previewed. */
   preview?: boolean;
-  icon: 'pitch' | 'manual' | 'videos';
+  icon: 'pitch' | 'manual' | 'videos' | 'manager';
 }
 
 function LearnCard({ title, description, to, locked = false, icon }: LearnCardProps) {
-  const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : Play;
+  const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : icon === 'manager' ? Users : Play;
   const content = (
     <>
       <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)]', locked ? 'bg-secondary text-muted-foreground' : 'bg-primary/15 text-primary')}>
@@ -43,11 +45,12 @@ function LearnCard({ title, description, to, locked = false, icon }: LearnCardPr
 }
 
 export default function TrainingPage() {
-  const { complete, isLoading, chapters, latestByChapter, hasStarted, nextStep } = usePitchTrack();
+  const { complete, bypass, isLoading, chapters, latestByChapter, hasStarted, nextStep } = usePitchTrack();
+  const { role, profile } = useAuth();
+  const showManagerTraining = canSeeManagerTraining(role, profile?.experience);
   const nextManualChapter = useNextManualChapter();
-  // The locked look follows the person's own pitch progress, leaders included.
-  // Overview and role bypasses never open padlocked cards.
-  const locked = !complete;
+  // Only first-year reps have to pass Learn Your Pitch before the Sales Manual and Videos open.
+  const locked = !complete && !bypass;
   const currentSectionTitle = chapters[currentChapterIndex(chapters, latestByChapter)]?.title ?? 'Intro';
   // Complete means the last chapter's latest video check is at the pass mark.
   const pitchChaptersDone = complete;
@@ -99,6 +102,18 @@ export default function TrainingPage() {
                 icon="videos"
               />
             </div>
+
+            {showManagerTraining && (
+              <section className="mt-8" aria-label="Manager training">
+                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">For managers</h2>
+                <LearnCard
+                  title="Manager training"
+                  description="Manager Manual, Recruiting Resources, interview and 1-on-1 guides"
+                  to="/app/training/manager"
+                  icon="manager"
+                />
+              </section>
+            )}
           </>
         )}
       </div>

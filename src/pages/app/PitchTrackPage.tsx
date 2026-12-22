@@ -3,16 +3,16 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
-import { Switch } from '@/components/ui/switch';
 import { PitchRoadmap } from '@/components/training/PitchRoadmap';
 import { Button } from '@/components/ui/button';
 import { PITCH_CHAPTERS, chapterComplete, currentChapterIndex } from '@/lib/pitchChapters';
 
 /** Learn Your Pitch: the pitch map is the page. */
 export default function PitchTrackPage() {
-  const { steps, chapters, latestByChapter, canViewAll, viewAll, setViewAll, stepsLoading, checksLoading, loadError, refreshChecks } = usePitchTrack();
-  // The map draws at once. Passed, current and locked fill in when the video checks arrive;
-  // until then every section is dimmed and closed, never shown as open.
+  const { steps, chapters, latestByChapter, bypass, stepsLoading, checksLoading, loadError, refreshChecks } = usePitchTrack();
+  // The map draws at once. For a first-year rep, passed, current and locked fill in when the
+  // video checks arrive; until then every section is dimmed and closed, never shown as open.
+  // For everyone else every lesson is open from the start: nothing is locked for them.
   const pending = Boolean(checksLoading);
   const passedCount = PITCH_CHAPTERS.filter((chapter) => chapterComplete(chapter, latestByChapter)).length;
   const allPassed = passedCount === PITCH_CHAPTERS.length;
@@ -25,17 +25,7 @@ export default function PitchTrackPage() {
         <PageBackButton to="/app/training" label="Learn" />
         <PageHeader
           title="Learn Your Pitch"
-          context="Pass each video check to unlock the next section."
-          action={canViewAll ? (
-            // Owner and managers only; the switch opens locked steps for viewing only.
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground">
-                View all
-                <Switch checked={viewAll} onCheckedChange={setViewAll} aria-label="View all" />
-              </label>
-              {viewAll && <p className="text-xs text-muted-foreground">View all is on. Every step is open to view only. Nothing is marked passed.</p>}
-            </div>
-          ) : undefined}
+          context={bypass ? 'Every section is open. Video checks are optional practice.' : 'Pass each video check to unlock the next section.'}
           className="mb-6"
         />
 
@@ -53,7 +43,7 @@ export default function PitchTrackPage() {
               </div>
               {!pending && continueTo && <Button asChild className="min-h-11 bg-[#FF6A00] text-white hover:bg-[#FF6A00]/90"><Link to={continueTo}>Continue</Link></Button>}
             </div>
-            <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} viewAll={viewAll} pending={pending} onGraded={refreshChecks} />
+            <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} allOpen={bypass} pending={pending} onGraded={refreshChecks} />
           </>
         )}
       </div>

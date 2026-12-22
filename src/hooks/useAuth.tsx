@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, createContext, useContext, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
-import { clearAccessStateCache } from '@/hooks/useAccessState';
+import { prefetchEntryChecks, resetEntryChecks } from '@/lib/entryChecks';
 import { toast } from 'sonner';
 
 
@@ -294,6 +294,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // The entry checks do not depend on the profile or on each other, so they start
+  // the moment the session is known instead of one after another behind it.
+  const sessionUserId = user?.id;
+  const lastSignInAt = user?.last_sign_in_at;
+  useEffect(() => {
+    if (sessionUserId) prefetchEntryChecks({ id: sessionUserId, last_sign_in_at: lastSignInAt });
+  }, [sessionUserId, lastSignInAt]);
+
   const signIn = async (email: string, password: string) => {
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -327,7 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     const currentUserId = user?.id;
-    clearAccessStateCache();
+    resetEntryChecks();
     await supabase.auth.signOut();
 
     hasActiveSessionRef.current = false;

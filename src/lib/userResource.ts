@@ -64,6 +64,14 @@ export function createUserResource<T>(load: (userId: string) => Promise<T>, stal
     read(userId: string | null | undefined): ResourceSnapshot<T> {
       return userId && owner === userId ? snapshot : EMPTY;
     },
+    /** Forgets the copy, so the next sign-in reads again even for the same person. */
+    reset() {
+      owner = null;
+      snapshot = EMPTY;
+      fetchedAt = 0;
+      inFlight = null;
+      listeners.forEach((listener) => listener());
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ExternalLink, ChevronRight } from 'lucide-react';
@@ -58,7 +58,9 @@ const interviewCards: {
 export default function FormsPage() {
   const { role, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState<FormSection>('interviews');
+  const [searchParams] = useSearchParams();
+  // A link can open straight on the weekly 1:1 forms: /app/forms?section=weekly-1on1s
+  const [activeSection, setActiveSection] = useState<FormSection>(searchParams.get('section') === 'weekly-1on1s' ? 'weekly-1on1s' : 'interviews');
   const [interviewSubTab, setInterviewSubTab] = useState<InterviewSubTab>('forms');
 
   if (isLoading) {

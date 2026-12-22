@@ -16,7 +16,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
-  const { steps, chapters, latestByChapter, progress, complete, isLoading, viewAll } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, complete, isLoading, bypass } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
   usePageTitle(step?.title);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
@@ -25,7 +25,7 @@ export default function PitchStepPage() {
   // Next stays inside the chapter; after the last part it returns to the map.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
   const previous = chapter && partIndex > 0 ? chapter.steps[partIndex - 1] : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, viewAll) : false;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, bypass) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
   const path = step ? getPitchStepPath(step.step_key) : null;

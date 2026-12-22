@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, Check, GitFork, Lock, Repeat, Video } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { isManagerOrAbove } from '@/lib/roles';
 import type { PitchStep } from '@/hooks/usePitchTrack';
 import { ChapterVideoCheck } from '@/components/training/ChapterVideoCheck';
 import { PitchForkModal } from '@/components/training/PitchForkModal';
@@ -72,22 +73,31 @@ const OBJECTION_NODES: MapNode[] = [
 export type MapSectionState = 'locked' | 'passed' | 'current' | 'open' | 'pending';
 
 /**
- * The state of each section on the map. View all only turns locked into open:
- * it never marks a section passed and never moves the current section.
+ * The state of each section on the map. `allOpen` (everyone who is not a first-year rep)
+ * only turns locked into open: it never marks a section passed and never moves the current section.
  */
 export function pitchSectionStates(
   chapters: Pick<PitchChapter, 'number' | 'requiresVideoCheck'>[],
   latestByChapter: LatestChapterChecks,
-  viewAll: boolean,
+  allOpen: boolean,
 ): Map<number, MapSectionState> {
   const current = pitchTrackComplete(latestByChapter) ? -1 : currentChapterIndex(chapters, latestByChapter);
   return new Map(chapters.map((chapter, index) => {
     const locked = chapterLocked(chapters, index, latestByChapter);
     const state: MapSectionState = locked
-      ? (viewAll ? 'open' : 'locked')
+      ? (allOpen ? 'open' : 'locked')
       : chapterComplete(chapter, latestByChapter) ? 'passed' : index === current ? 'current' : 'open';
     return [chapter.number, state];
   }));
+}
+
+/**
+ * Whether the grader will take a section's video check now. A first-year rep: only when the
+ * section is really unlocked. A leader: any section. A returning rep who is not a leader: the
+ * section order, because the grader refuses a check whose previous section is not passed.
+ */
+export function canRecordVideoCheck(sectionLocked: boolean, allOpen: boolean, role: string | null | undefined): boolean {
+  return !sectionLocked || (allOpen && isManagerOrAbove(role));
 }
 
 const FORK_SEEN_PREFIX = 'trinity_pitch_fork_seen:';
@@ -127,21 +137,22 @@ interface PitchRoadmapProps {
   steps: PitchStep[];
   chapters: PitchChapter<PitchStep>[];
   latestByChapter: LatestChapterChecks;
-  /** Owner and manager switch: every step opens for viewing, nothing is marked passed. */
-  viewAll?: boolean;
-  /** The video checks are still loading: every section shows dimmed and closed until its real state is known. */
+  /** Not a first-year rep: every step and the fork are open, with no padlocks. Nothing is marked passed. */
+  allOpen?: boolean;
+  /** The video checks are still loading: a first-year rep's sections show dimmed and closed until their real state is known. */
   pending?: boolean;
   onGraded: () => void | Promise<void>;
 }
 
 /** Learn Your Pitch as one map, top to bottom. Every step is the existing lesson. */
-export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false, pending = false, onGraded }: PitchRoadmapProps) {
-  const { user } = useAuth();
+export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false, pending = false, onGraded }: PitchRoadmapProps) {
+  const { user, role } = useAuth();
   const userId = user?.id ?? null;
   // The map shows every step from day one, also before the steps have loaded.
   const chapterList = chapters.length > 0 ? chapters : buildPitchChapters<PitchStep>([]);
-  const states = pitchSectionStates(chapterList, latestByChapter, viewAll);
-  const stateOf = (chapter: number): MapSectionState => pending ? 'pending' : states.get(chapter) ?? 'locked';
+  const states = pitchSectionStates(chapterList, latestByChapter, allOpen);
+  // Lessons are open at once when nothing is locked; ticks and the current section fill in with the checks.
+  const stateOf = (chapter: number): MapSectionState => pending ? (allOpen ? 'open' : 'pending') : states.get(chapter) ?? 'locked';
   const closed = (state: MapSectionState) => state === 'locked' || state === 'pending';
   const chapterOf = (chapter: number) => chapterList.find((item) => item.number === chapter);
   const indexOf = (chapter: number) => chapterList.findIndex((item) => item.number === chapter);
@@ -221,8 +232,8 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     );
     return (
       <div data-map-check={section}>
-        {closed(state)
-          ? <div aria-disabled="true" className={className}>{body}</div>
+        {closed(state) || pending
+          ? <div aria-disabled="true" className={cn(className, pending && 'opacity-50')}>{body}</div>
           : <button type="button" className={cn(className, 'hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setCheckOpen(section)}>{body}</button>}
       </div>
     );
@@ -230,12 +241,19 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
 
   const checkProps = (section: number) => {
     const index = indexOf(section);
+    const canRecord = index >= 0 && canRecordVideoCheck(chapterLocked(chapterList, index, latestByChapter), allOpen, role);
     return {
       chapter: section,
       isLastChapter: section === OBJECTIONS,
       nextTitle: chapterList[index + 1]?.title,
-      // The recorder follows the real lock. View all opens lessons for viewing only.
-      ready: !pending && index >= 0 && !chapterLocked(chapterList, index, latestByChapter),
+      // The recorder follows the grader: a first-year rep's real lock, any section for a
+      // leader, and the section order for a returning rep (the grader refuses out of order).
+      ready: !pending && canRecord,
+      // Optional practice for everyone who does not have to pass: no padlock, nothing unlocks.
+      optional: allOpen,
+      waitNote: !allOpen ? undefined : pending
+        ? 'Checking your progress'
+        : `Optional practice. Video checks are recorded in order: pass the ${chapterList[index - 1]?.title ?? 'previous'} video check first.`,
       latest: latestByChapter.get(section),
     };
   };
@@ -285,7 +303,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     );
   };
 
-  const forkUnlocked = !pending && (introPassed || viewAll);
+  const forkUnlocked = allOpen || (!pending && introPassed);
   const forkBody = (
     <>
       <GitFork className="h-4 w-4 shrink-0 rotate-180 text-[#FF8A33]" aria-hidden />
@@ -315,7 +333,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
 
       <Down />
 
-      <div data-map-fork data-state={pending ? 'pending' : forkUnlocked ? 'open' : 'locked'}>
+      <div data-map-fork data-state={forkUnlocked ? 'open' : pending ? 'pending' : 'locked'}>
         {forkUnlocked
           ? <button type="button" className={cn(forkClass, 'hover:border-[#FF6A00]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setForkOpen(true)}>{forkBody}</button>
           : <div aria-disabled="true" className={cn(forkClass, 'opacity-50')}>{forkBody}</div>}

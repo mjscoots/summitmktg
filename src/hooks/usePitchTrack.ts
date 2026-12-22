@@ -1,9 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
-import { usePitchViewAll } from '@/hooks/usePitchViewAll';
 import { useUserResource } from '@/hooks/useUserResource';
-import { isManagerOrAbove } from '@/lib/roles';
+import { isFirstYearRep } from '@/lib/trainingAccess';
 import { pitchProgressResource, pitchStepsResource, type PitchStep, type PitchStepProgress } from '@/lib/pitchData';
 import { buildPitchChapters, chapterLocked, currentChapterIndex, pitchTrackComplete, type LatestChapterChecks } from '@/lib/pitchChapters';
 
@@ -16,7 +15,7 @@ export const stepRequiresPass = (step: PitchStep) => step.is_gated && Boolean(st
 
 /**
  * A part is open when its chapter is unlocked: there is no part-to-part lock.
- * `open` is the leader bypass or the owner/admin "View all" switch.
+ * `open` is true for everyone who is not a first-year rep: nothing is locked for them.
  */
 export function pitchStepUnlocked(
   step: PitchStep,
@@ -32,12 +31,13 @@ export function pitchStepUnlocked(
 
 export function usePitchTrack() {
   const { user, role, profile } = useAuth();
-  const bypass = isManagerOrAbove(role) || profile?.experience === 'veteran';
+  // Only first-year reps have to pass. Everyone else has all of training open.
+  const firstYear = isFirstYearRep(role, profile?.experience);
+  const bypass = !firstYear;
   // All three reads start together and are shared with Learn, the map and every lesson.
   const stepsRead = useUserResource(pitchStepsResource, user?.id);
   const progressRead = useUserResource(pitchProgressResource, user?.id);
   const { latestByChapter, isLoading: checksLoading, loadError: checksError, refresh: refreshChecks } = usePitchChapterChecks();
-  const { canViewAll, viewAll, setViewAll } = usePitchViewAll();
   const steps = stepsRead.data ?? NO_STEPS;
   const progressRows = progressRead.data ?? NO_PROGRESS;
   const { refresh: refreshSteps } = stepsRead;
@@ -67,10 +67,9 @@ export function usePitchTrack() {
     chapters,
     latestByChapter,
     complete,
+    /** Not a first-year rep: every section, lesson, the Sales Manual and Videos are open without passing. */
     bypass,
-    canViewAll,
-    viewAll,
-    setViewAll,
+    firstYear,
     isLoading: stepsRead.isLoading || progressRead.isLoading || checksLoading,
     /** The lesson list is still on its way. The map itself does not need it to draw. */
     stepsLoading: stepsRead.isLoading,

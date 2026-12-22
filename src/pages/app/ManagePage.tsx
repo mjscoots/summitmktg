@@ -7,6 +7,7 @@ import { PageBackButton } from '@/components/shared/PageBackButton';
 import { PitchPracticeHistory } from '@/components/training/PitchPracticeHistory';
 import { useAuth } from '@/hooks/useAuth';
 import { isManagerOrAbove } from '@/lib/roles';
+import { canSeeManagerTraining } from '@/lib/trainingAccess';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ManagerVideo {
@@ -40,7 +41,7 @@ function ManageLink({ to, title, description, icon: Icon }: { to: string; title:
 }
 
 export default function ManagePage() {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const manager = isManagerOrAbove(role);
   const [videos, setVideos] = useState<ManagerVideo[]>([]);
   const [videoCount, setVideoCount] = useState(0);
@@ -71,7 +72,8 @@ export default function ManagePage() {
         <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>
           <div className="space-y-3">
-            <ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />
+            {/* The manual follows the manager training audience, so a returning rep is not sent to a page that turns them away. */}
+            {canSeeManagerTraining(role, profile?.experience) && <ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />}
             <ManageLink to="/app/interview-process" title="Interview process" description="Intro call script, first call, and recruiting call practice" icon={BookOpen} />
             {SHOW_MANAGER_VIDEOS && <ManageLink to="/app/training/manager-videos" title="Manager videos" description={videoCount ? `${videoCount} videos available` : 'No manager videos yet'} icon={Video} />}
             {SHOW_MANAGER_VIDEOS && videoCount === 0 && <p className="text-sm text-muted-foreground">No manager videos yet</p>}

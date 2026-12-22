@@ -1,46 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { agreementFor, agreementKey, clearAgreementCache, reloadAgreement, type AgreementState, type AgreementVersion } from '@/lib/entryChecks';
 
-export interface AgreementVersion {
-  id: string;
-  version: string;
-  title: string;
-  body_md: string;
-}
+export type { AgreementVersion };
 
-interface AgreementState {
-  version: AgreementVersion | null;
-  accepted: boolean;
-}
-
-// In-memory only. A new sign-in gets a different key; token refreshes reuse it.
-const sessionCache = new Map<string, Promise<AgreementState>>();
 const listeners = new Set<() => void>();
-
-async function loadAgreement(userId: string): Promise<AgreementState> {
-  const { data: version, error } = await (supabase as any)
-    .from('rep_agreement_versions')
-    .select('id, version, title, body_md')
-    .eq('active', true)
-    .maybeSingle();
-  if (error) throw error;
-  if (!version) return { version: null, accepted: false };
-
-  const { data: acceptance, error: acceptanceError } = await (supabase as any)
-    .from('rep_agreement_acceptances')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('version_id', version.id)
-    .maybeSingle();
-  if (acceptanceError) throw acceptanceError;
-  return { version: version as AgreementVersion, accepted: Boolean(acceptance) };
-}
 
 export function useAgreementGate() {
   const { user, session, realRole, isLoading: authLoading } = useAuth();
   const userId = user?.id;
-  const key = userId ? `${userId}:${session?.user.last_sign_in_at ?? ''}` : null;
+  const key = userId ? agreementKey(userId, session?.user.last_sign_in_at) : null;
   const bypass = ['owner', 'admin', 'manager', 'president'].includes(realRole);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{
@@ -59,21 +29,16 @@ export function useAgreementGate() {
   useEffect(() => {
     if (authLoading) return;
     if (!key || !userId) {
-      sessionCache.clear();
+      clearAgreementCache();
       setResult({ key, state: { version: null, accepted: false }, loading: false, error: null });
       return;
     }
     let alive = true;
     setResult({ key, state: { version: null, accepted: false }, loading: true, error: null });
-    let pending = sessionCache.get(key);
-    if (!pending) {
-      pending = loadAgreement(userId);
-      sessionCache.set(key, pending);
-    }
-    pending.then(state => {
+    // Usually already running or finished: it starts with the other entry checks at sign-in.
+    agreementFor(key, userId).then(state => {
       if (alive) setResult({ key, state, loading: false, error: null });
     }).catch(() => {
-      sessionCache.delete(key);
       if (alive) setResult({ key, state: { version: null, accepted: false }, loading: false, error: 'Could not load your paperwork. Please try again.' });
     });
     return () => { alive = false; };
@@ -81,10 +46,9 @@ export function useAgreementGate() {
 
   const refresh = useCallback(async () => {
     if (!key || !userId) return;
-    const pending = loadAgreement(userId);
-    sessionCache.set(key, pending);
+    const pending = reloadAgreement(key, userId);
     listeners.forEach(notify => notify());
-    try { await pending; } catch { sessionCache.delete(key); }
+    try { await pending; } catch { /* The failed read is not kept; the gate shows its own error. */ }
   }, [key, userId]);
 
   const current = result.key === key;

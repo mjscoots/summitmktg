@@ -46,6 +46,8 @@ export function ChapterVideoCheck({
   isLastChapter,
   nextTitle,
   ready,
+  optional = false,
+  waitNote,
   latest,
   onGraded,
 }: {
@@ -53,8 +55,12 @@ export function ChapterVideoCheck({
   isLastChapter: boolean;
   /** Name of the section a pass opens, shown in the result. */
   nextTitle?: string;
-  /** The chapter is unlocked, or the person is a leader previewing or an owner/admin with View all on. */
+  /** The grader will take this section's video now. */
   ready: boolean;
+  /** Practice only: the person does not have to pass, so there is no padlock and a pass unlocks nothing. */
+  optional?: boolean;
+  /** Shown in place of the lock line when the recorder is not ready and the check is optional. */
+  waitNote?: string;
   latest?: { score: number };
   onGraded: () => void | Promise<void>;
 }) {
@@ -225,6 +231,18 @@ export function ChapterVideoCheck({
     }
   };
 
+  if (!ready && optional) {
+    return (
+      <li className="flex min-h-[52px] items-center gap-3 px-4 py-2 opacity-60">
+        <span className="flex w-12 shrink-0 text-muted-foreground"><Video className="h-4 w-4" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-muted-foreground">Video check</span>
+          <span className="block text-xs text-muted-foreground">{waitNote ?? 'Optional practice.'}</span>
+        </span>
+      </li>
+    );
+  }
+
   if (!ready) {
     return (
       <li className="flex min-h-[52px] items-center gap-3 px-4 py-2 opacity-60">
@@ -246,7 +264,7 @@ export function ChapterVideoCheck({
         <span className="flex w-12 shrink-0 text-muted-foreground"><Video className="h-4 w-4" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm text-foreground">Video check</span>
-          <span className="block text-xs text-muted-foreground">Record the whole section on video. Pass mark {CHAPTER_PASS_SCORE}.</span>
+          <span className="block text-xs text-muted-foreground">{optional ? 'Optional practice. ' : ''}Record the whole section on video. Pass mark {CHAPTER_PASS_SCORE}.</span>
           {latest && (
             <span className={cn('block text-xs font-medium tabular-nums', latestPassed ? 'text-success' : 'text-warning')}>
               {latestPassed ? `Passed · ${latest.score}` : `Last try ${latest.score} · need ${CHAPTER_PASS_SCORE}`}
@@ -314,7 +332,7 @@ export function ChapterVideoCheck({
               </p>
               <p className="text-sm font-semibold tabular-nums text-foreground">Score: {result.score} / Pass mark {CHAPTER_PASS_SCORE}</p>
             </div>
-            {result.passed && (
+            {result.passed && !optional && (
               <p className="mt-2 text-sm text-foreground">
                 {isLastChapter ? 'Learn Your Pitch complete.' : nextTitle ? `${nextTitle} is unlocked.` : 'The next section is unlocked.'}
               </p>

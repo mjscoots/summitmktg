@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 22 training access, manager part of Learn, faster entry
+- [x] Only first-year reps are locked in Learn Your Pitch, Sales Manual and Videos; View all removed
+- [x] Manager part of Learn behind one audience setting, enforced on its pages and courses
+- [x] Entry checks start together at sign-in and are remembered for the session
+- [x] Report content holes and video check results without changing content or the grader
+- [ ] Owner decision: database rule so manager lessons cannot be read outside the app screens (needs a database change, not made)
+
 ## December 22 Project monitoring
 - [x] Verify invite error handling and industry scope against current code and server definitions
 - [x] Preserve rejected-password details and synchronize workspace changes before publishing local scope
@@ -11,7 +18,7 @@
 - [x] Verify TypeScript and Vite build without app interactions or data writes
 
 ## December 20 surgical Learn and phone fixes
-- [x] Enforce chapter locks and direct-link gates regardless of role or View all
+- [x] Enforce chapter locks and direct-link gates regardless of role or View all (replaced Dec 22: only first-year reps are locked)
 - [x] Make headers opaque and phone canvas/navigation safe areas solid
 - [x] Polish Learn backgrounds, cards and primary buttons
 - [x] Check mocked lock rules, build and protected files without data access

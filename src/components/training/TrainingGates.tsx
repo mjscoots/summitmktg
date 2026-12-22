@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
 import { isManagerOrAbove } from '@/lib/roles';
+import { canSeeManagerTraining } from '@/lib/trainingAccess';
 import { supabase } from '@/integrations/supabase/client';
 
 const MANAGER_CATEGORIES = ['Advanced Training', 'Manager Training', 'Zoom Trainings'];
@@ -72,6 +73,18 @@ export function ManageAccessGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * The manager part of Learn and the courses inside it (Manager Manual, Recruiting Resources).
+ * Outside the audience the page is not shown: the person goes Home, the same as every
+ * other manager-only screen. First-year reps are never in the audience.
+ */
+export function ManagerTrainingGate({ children }: { children: ReactNode }) {
+  const { role, profile, isLoading } = useAuth();
+  if (isLoading) return <GateLoading />;
+  if (!canSeeManagerTraining(role, profile?.experience)) return <Navigate to="/app" replace />;
+  return <>{children}</>;
+}
+
 export function BlueprintGate({ children }: { children: ReactNode }) {
-  return <ManageAccessGate>{children}</ManageAccessGate>;
+  return <ManagerTrainingGate>{children}</ManagerTrainingGate>;
 }

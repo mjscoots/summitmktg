@@ -2,6 +2,7 @@ import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { sectionForTab } from "@/lib/adminSections";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { MANAGER_TRAINING_COURSES } from '@/lib/trainingAccess';
 import { LoadingScreen } from "@/components/brand/LoadingScreen";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { RookieViewProvider } from "@/contexts/RookieViewContext";
@@ -73,7 +74,6 @@ const ManagePage = lazyRoute(() => import("./pages/app/ManagePage"));
 const PitchVideoLibraryGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.PitchVideoLibraryGate })));
 const PitchVideoPlayerGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.PitchVideoPlayerGate })));
 const ManageAccessGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.ManageAccessGate })));
-const BlueprintGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.BlueprintGate })));
 const ProgressPage = lazyRoute(() => import("./pages/app/ProgressPage"));
 const RewardsPage = lazyRoute(() => import("./pages/app/RewardsPage"));
 
@@ -85,6 +85,8 @@ const BootcampPhase2 = lazyRoute(() => import("./pages/app/BootcampPhase2"));
 const BootcampMomentum = lazyRoute(() => import("./pages/app/BootcampMomentum"));
 const BootcampPhase3 = lazyRoute(() => import("./pages/app/BootcampPhase3"));
 const TrainingCoursePage = lazyRoute(() => import("./pages/app/TrainingCoursePage"));
+const ManagerTrainingPage = lazyRoute(() => import("./pages/app/ManagerTrainingPage"));
+const ManagerTrainingGate = lazyRoute(() => import("./components/training/TrainingGates").then((module) => ({ default: module.ManagerTrainingGate })));
 const LessonPage = lazyRoute(() => import("./pages/app/LessonPage"));
 const LeaderboardPage = lazyRoute(() => import("./pages/app/LeaderboardPage"));
 const EventsPage = lazyRoute(() => import("./pages/app/EventsPage"));
@@ -204,7 +206,8 @@ function VideoDeepLinkRedirect() {
 
 function TrainingCourseAccess({ children }: { children: ReactNode }) {
   const { courseSlug } = useParams();
-  return courseSlug === 'manager-manual' ? <BlueprintGate>{children}</BlueprintGate> : <>{children}</>;
+  // Manager Manual and Recruiting Resources belong to the manager part of Learn.
+  return MANAGER_TRAINING_COURSES.includes(courseSlug ?? '') ? <ManagerTrainingGate>{children}</ManagerTrainingGate> : <>{children}</>;
 }
 
 function LazyFallback() {
@@ -450,6 +453,12 @@ function LazyFallback() {
                {/* One video library: /app/training/videos */}
                <Route path="/app/videos" element={<ProtectedRoute skipAppGates><Navigate to="/app/training/videos" replace /></ProtectedRoute>} />
                <Route path="/app/videos/:videoId" element={<ProtectedRoute skipAppGates><VideoDeepLinkRedirect /></ProtectedRoute>} />
+               {/* The manager part of Learn: managers and up only (MANAGER_TRAINING_AUDIENCE). */}
+               <Route path="/app/training/manager" element={
+                 <ProtectedRoute skipAppGates>
+                    <ManagerTrainingGate><ManagerTrainingPage /></ManagerTrainingGate>
+                 </ProtectedRoute>
+               } />
                <Route path="/app/training/:courseSlug" element={
                  <ProtectedRoute skipAppGates>
                     <TrainingCourseAccess><TrainingCoursePage /></TrainingCourseAccess>

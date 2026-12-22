@@ -32,8 +32,8 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole, skipAppGates = false }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, role, profile } = useAuth();
-  const { state: access, loading: accessLoading } = useAccessState(isAuthenticated);
+  const { isAuthenticated, isLoading, role, profile, user } = useAuth();
+  const { state: access, loading: accessLoading } = useAccessState(isAuthenticated ? user?.id : null);
   const location = useLocation();
   const [sessionCheckComplete, setSessionCheckComplete] = useState(false);
   const sessionCheckStarted = useRef(false);
