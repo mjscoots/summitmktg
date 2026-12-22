@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 22 Project monitoring
+- [x] Verify invite error handling and industry scope against current code and server definitions
+- [x] Preserve rejected-password details and synchronize workspace changes before publishing local scope
+- [x] Run five isolated regression tests, browser checks and compilation; resolve only the two selected findings
+
 ## December 20 lead-card intro call script
 - [x] Copy the exact existing intro notes, script and follow-up into a local module
 - [x] Add one shared script sheet and buttons to all four lead-card views

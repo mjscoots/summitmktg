@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { LoadingScreen } from '@/components/brand/LoadingScreen';
 
 export type MembershipStatus =
   | 'interested'
@@ -62,6 +63,20 @@ interface WorkspaceContextValue {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(undefined);
 
+// Publish a workspace only after the server accepts the same scope.
+export async function persistWorkspace(vertical: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('set_active_vertical' as never, { _vertical: vertical } as never);
+    return !error && (data as { success?: boolean } | null)?.success === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function synchronizedWorkspace(serverVertical: string, preferred: string): Promise<string> {
+  return preferred === serverVertical || await persistWorkspace(preferred) ? preferred : serverVertical;
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -93,7 +108,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     const pestMember = rows.some((w) => w.vertical === 'Pest' && isMember(w));
     const chosen = chosenRef.current?.userId === user.id ? chosenRef.current.vertical : null;
-    const next = chosen || (pestMember ? 'Pest' : (res?.active_vertical || 'Pest'));
+    const serverVertical = res?.active_vertical || 'Pest';
+    const preferred = chosen || (pestMember ? 'Pest' : serverVertical);
+    const next = await synchronizedWorkspace(serverVertical, preferred);
     setActiveVertical((prev) => {
       if (prev !== next) setEpoch((n) => n + 1);
       return next;
@@ -102,6 +119,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [user?.id]);
 
   useEffect(() => {
+    if (user?.id) setIsLoading(true);
     refresh();
   }, [refresh]);
 
@@ -109,6 +127,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (vertical: string) => {
       if (vertical === activeVertical) return;
       const name = workspaces.find((w) => w.vertical === vertical)?.name || vertical;
+      if (!await persistWorkspace(vertical)) {
+        toast.error('Could not switch industries. Try again.');
+        return;
+      }
       if (user?.id) chosenRef.current = { userId: user.id, vertical };
       setActiveVertical(vertical);
       // The app restarts in the new workspace: land on Home, top of page, and
@@ -117,8 +139,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       navigate('/app');
       window.scrollTo({ top: 0, behavior: 'auto' });
       toast(`Now in ${name}`);
-      // Persisted on the server so every device the person signs in on follows.
-      await supabase.rpc('set_active_vertical' as never, { _vertical: vertical } as never);
       await refresh();
     },
     [activeVertical, workspaces, navigate, refresh, user?.id]
@@ -143,7 +163,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [workspaces, activeVertical, isLoading, epoch, switchWorkspace, refresh]);
 
 
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider value={value}>{user && isLoading ? <LoadingScreen /> : children}</WorkspaceContext.Provider>;
 }
 
 export function useWorkspace(): WorkspaceContextValue {

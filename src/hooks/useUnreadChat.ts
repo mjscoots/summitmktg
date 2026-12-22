@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
+import { useWorkspace } from '@/contexts/WorkspaceContext';
 
 /**
  * Total unread chat count across every channel the user can see.
@@ -14,6 +15,7 @@ import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
  */
 export function useUnreadChat() {
   const { user } = useAuth();
+  const { epoch } = useWorkspace();
   const { prefs } = useNotificationPreferences(user?.id);
   const [unreadCount, setUnreadCount] = useState(0);
   const isViewingRef = useRef(false);
@@ -23,7 +25,7 @@ export function useUnreadChat() {
     const { data, error } = await (supabase as any).rpc('get_conversations');
     if (error || !data) return;
     setUnreadCount(Number(data.total_unread) || 0);
-  }, [user]);
+  }, [user, epoch]);
 
 
   const markRead = useCallback(async () => {

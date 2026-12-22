@@ -26,6 +26,19 @@ const ROLE_LABELS: Record<string, string> = {
   'vertical lead': 'Vertical lead',
 };
 
+export async function inviteResult(data: unknown, error: { context?: unknown } | null): Promise<{ status?: string; message?: string }> {
+  if (data) return data as { status?: string; message?: string };
+  if (error?.context instanceof Response) {
+    try {
+      const body = await error.context.clone().json();
+      return body && typeof body === 'object' ? body : {};
+    } catch {
+      // A network or non-JSON failure still uses the existing fallback.
+    }
+  }
+  return {};
+}
+
 const InvitePage = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -108,7 +121,7 @@ const InvitePage = () => {
         password,
       },
     });
-    const result = (data || {}) as { status?: string; message?: string };
+    const result = await inviteResult(data, fnError);
     if (fnError && !result.status) {
       setSubmitting(false);
       setError('Something went wrong. Try again in a moment.');

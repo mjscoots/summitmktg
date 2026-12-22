@@ -1,0 +1,44 @@
+import { describe, expect, it, mock } from 'bun:test';
+
+let reply: { data: unknown; error: unknown } = { data: { success: true }, error: null };
+const calls: string[] = [];
+mock.module('@/integrations/supabase/client', () => ({ supabase: { rpc: async (name: string, args: { _vertical: string }) => {
+  calls.push(`${name}:${args._vertical}`);
+  return reply;
+} } }));
+mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
+const { inviteResult } = await import('../InvitePage');
+const { synchronizedWorkspace, persistWorkspace } = await import('@/contexts/WorkspaceContext');
+
+describe('Project monitoring regressions', () => {
+  it('shows the rejected-password reason even when the invite function returns HTTP 500', async () => {
+    const message = 'Password is known to be weak and easy to guess, please choose a different one.';
+    const context = new Response(JSON.stringify({ status: 'error', message }), { status: 500 });
+    expect(await inviteResult(null, { context })).toEqual({ status: 'error', message });
+    expect(context.bodyUsed).toBe(false);
+  });
+  it('retains successful invite responses and safely falls back on non-JSON network errors', async () => {
+    expect(await inviteResult({ status: 'ok' }, null)).toEqual({ status: 'ok' });
+    expect(await inviteResult(null, { context: new Response('Unavailable', { status: 503 }) })).toEqual({});
+    expect(await inviteResult(null, {})).toEqual({});
+    expect(await inviteResult(null, { context: new Response('null', { status: 500 }) })).toEqual({});
+  });
+  it('saves Pest on the server before selecting it when the saved workspace is Fiber', async () => {
+    calls.length = 0;
+    reply = { data: { success: true }, error: null };
+    expect(await synchronizedWorkspace('Fiber', 'Pest')).toBe('Pest');
+    expect(calls).toEqual(['set_active_vertical:Pest']);
+  });
+  it('keeps the server workspace when a switch is denied or fails', async () => {
+    reply = { data: { success: false }, error: null };
+    expect(await synchronizedWorkspace('Life', 'Pest')).toBe('Life');
+    expect(await persistWorkspace('Fiber')).toBe(false);
+    reply = { data: null, error: new Error('Offline') };
+    expect(await synchronizedWorkspace('Fiber', 'Pest')).toBe('Fiber');
+  });
+  it('does not write when server and displayed workspace already agree', async () => {
+    calls.length = 0;
+    expect(await synchronizedWorkspace('Pest', 'Pest')).toBe('Pest');
+    expect(calls).toEqual([]);
+  });
+});
