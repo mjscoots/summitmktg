@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { loadConversations } from '@/lib/conversations';
 
 /**
  * Total unread chat count across every channel the user can see.
@@ -22,7 +23,7 @@ export function useUnreadChat() {
 
   const refresh = useCallback(async () => {
     if (!user) return;
-    const { data, error } = await (supabase as any).rpc('get_conversations');
+    const { data, error } = await loadConversations(user.id);
     if (error || !data) return;
     setUnreadCount(Number(data.total_unread) || 0);
   }, [user, epoch]);

@@ -1,3 +1,4 @@
+import { loadCurrentLeaderboard } from '@/lib/leaderboardRank';
 import { Clock, Zap, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,7 +17,7 @@ export function CommandCenterHeader() {
     if (!user) return;
     const fetchRank = async () => {
       try {
-        const { data } = await (supabase.rpc as any)('get_current_leaderboard');
+        const data = await loadCurrentLeaderboard();
         if (data) {
           const myEntry = data.find((entry: any) => entry.user_id === user.id);
           if (myEntry) setLeaderboardRank(Number(myEntry.rank));

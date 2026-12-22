@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { prefetchEntryChecks, resetEntryChecks } from '@/lib/entryChecks';
 import { toast } from 'sonner';
+import { forgetShared, sharedRequest } from '@/lib/sharedRequest';
 
 
 
@@ -213,10 +214,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const loadUserData = async (userId: string) => {
       try {
-        const [userProfile, userRole] = await Promise.all([
-          fetchProfile(userId),
-          fetchUserRole(userId),
-        ]);
+        // The session is announced more than once on open; those callers share one read.
+        const [userProfile, userRole] = await sharedRequest(
+          `auth-user:${userId}`,
+          () => Promise.all([fetchProfile(userId), fetchUserRole(userId)]),
+          2000,
+        );
         if (mounted) {
           setProfile(userProfile);
           setRole(userRole);
@@ -336,6 +339,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     const currentUserId = user?.id;
     resetEntryChecks();
+    forgetShared();
     await supabase.auth.signOut();
 
     hasActiveSessionRef.current = false;

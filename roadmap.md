@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 22 full audit (draft only, not published)
+- [x] Measured live visitor speed, errors, database health and every signed-in screen's backend requests
+- [x] Parts of one screen share one backend read (account, role, notification settings, bell, chat counts, streak, rank); reminder checks wait until the screen has loaded
+- [ ] Owner: publish, so the live site gets this and the earlier faster-entry work
+- [ ] Owner decision: database tidy-up (6 duplicate indexes, sign-in rule checks re-run per row on 431 rules); no slowdown at today's size, not changed
+
 ## December 22 one Manage item (draft only, not published)
 - [x] Manage dropdown removed; one plain Manage row last in the sidebar, the More page and the phone menu, hidden from first-year reps
 - [x] Leads, Interviews, Weekly 1-on-1 Forms and Forms & 1:1s out of every menu; the Leads page stays at its address

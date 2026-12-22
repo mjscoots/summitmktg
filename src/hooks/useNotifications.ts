@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { sharedRequest } from '@/lib/sharedRequest';
 
 interface UserNotification {
   id: string;
@@ -23,14 +24,15 @@ export function useNotifications() {
 
     // Quiet-hours: rows with a future deliver_after are held back.
     // Rows rolled into a digest are hidden behind their summary row.
-    const { data, error } = await supabase
+    // The bell sits in both the wide and the phone header; the two share one read.
+    const { data, error } = await sharedRequest(`notifications:${user.id}`, async () => await supabase
       .from('user_notifications')
       .select('*')
       .eq('user_id', user.id)
       .eq('digested', false)
       .lte('deliver_after', new Date().toISOString())
       .order('created_at', { ascending: false })
-      .limit(20);
+      .limit(20));
 
     if (!error && data) {
       setNotifications(data);

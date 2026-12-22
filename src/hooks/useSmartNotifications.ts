@@ -12,6 +12,9 @@ import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
  * 5. Daily streak milestones (3, 7, 14, 21, 30 day streaks)
  * 6. Calendar events starting within 15 minutes
  */
+/** How long the reminder checks wait after a screen opens. */
+const SMART_CHECK_DELAY_MS = 4000;
+
 export function useSmartNotifications() {
   const { user, role } = useAuth();
   const { prefs, loaded } = useNotificationPreferences(user?.id);
@@ -20,23 +23,30 @@ export function useSmartNotifications() {
 
   useEffect(() => {
     if (!user?.id || hasCheckedRef.current || !loaded) return;
-    hasCheckedRef.current = true;
 
-    // Run checks based on preferences
-    if (prefs.chat_mentions) checkUnreadChatMessages();
-    if (prefs.leaderboard) checkLeaderboardChanges();
-    if (prefs.calendar_events) checkUpcomingEvents();
-    if (prefs.streak_milestones) checkStreakMilestones();
-    if (prefs.training_quiz) checkTrainingMilestones();
-
-    // Only managers get new-rep-join + streak-break notifications
+    // These checks only create reminders, so they wait until the screen's own data has
+    // loaded instead of competing with it on a slow connection.
     let cleanupSub: (() => void) | undefined;
-    if (isManager) {
-      cleanupSub = subscribeToNewUsers();
-      if (prefs.streak_milestones) checkStreakBreaksForManager();
-    }
+    const start = window.setTimeout(() => {
+      if (hasCheckedRef.current) return;
+      hasCheckedRef.current = true;
+
+      // Run checks based on preferences
+      if (prefs.chat_mentions) checkUnreadChatMessages();
+      if (prefs.leaderboard) checkLeaderboardChanges();
+      if (prefs.calendar_events) checkUpcomingEvents();
+      if (prefs.streak_milestones) checkStreakMilestones();
+      if (prefs.training_quiz) checkTrainingMilestones();
+
+      // Only managers get new-rep-join + streak-break notifications
+      if (isManager) {
+        cleanupSub = subscribeToNewUsers();
+        if (prefs.streak_milestones) checkStreakBreaksForManager();
+      }
+    }, SMART_CHECK_DELAY_MS);
 
     return () => {
+      window.clearTimeout(start);
       cleanupSub?.();
     };
   }, [user?.id, isManager, loaded, prefs]);

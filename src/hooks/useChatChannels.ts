@@ -1,3 +1,4 @@
+import { loadConversations } from '@/lib/conversations';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -49,7 +50,7 @@ export function useChatChannels() {
 
   const refresh = useCallback(async () => {
     if (!user) return;
-    const { data, error } = await (supabase as any).rpc('get_conversations');
+    const { data, error } = await loadConversations(user.id);
     if (error || !data) { setLoading(false); return; }
     const list = ((data.conversations || []) as ChatConversation[]).map((c) => ({ ...c, unread: c.unread || 0 }));
     setChannels(list);

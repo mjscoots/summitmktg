@@ -1,5 +1,21 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { sharedRequest } from '@/lib/sharedRequest';
+
+/** Notification settings are read by several parts of every screen; they share one read per minute. */
+export const NOTIFICATION_PREFS_KEY = 'notification-prefs:';
+
+export function loadNotificationPrefs(userId: string): Promise<any> {
+  return sharedRequest(
+    `${NOTIFICATION_PREFS_KEY}${userId}`,
+    async () => {
+      const { data, error } = await (supabase as any).rpc('my_notification_prefs');
+      if (error) throw error;
+      return data;
+    },
+    60_000,
+  );
+}
 
 export interface NotificationPrefs {
   training_quiz: boolean;
@@ -34,7 +50,7 @@ export function useNotificationPreferences(userId: string | undefined) {
     if (!userId) return;
 
     void (async () => {
-      const { data } = await (supabase as any).rpc('my_notification_prefs');
+      const data = await loadNotificationPrefs(userId).catch(() => null);
       if (data && !data.error) {
         setPrefs({
           training_quiz: data.training_quiz ?? true,

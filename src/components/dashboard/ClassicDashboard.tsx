@@ -1,3 +1,4 @@
+import { loadCurrentLeaderboard } from '@/lib/leaderboardRank';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -145,7 +146,7 @@ export function ClassicDashboard() {
 
     const fetchRank = async () => {
       try {
-        const { data } = await (supabase.rpc as any)('get_current_leaderboard');
+        const data = await loadCurrentLeaderboard();
         if (data) {
           const myEntry = data.find((e: any) => e.user_id === user.id);
           if (myEntry) setLeaderboardRank(Number(myEntry.rank));

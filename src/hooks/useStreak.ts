@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { postBotShoutout } from '@/lib/botShoutout';
 import { toast } from 'sonner';
+import { sharedRequest } from '@/lib/sharedRequest';
 
 interface StreakData {
   currentStreak: number;
@@ -40,12 +41,12 @@ export function useStreak() {
 
     const loadStreak = async () => {
       try {
-        const { data: streakRow } = await supabase
+        // Several parts of one screen show the streak; they share one read.
+        const { data: streakRow } = await sharedRequest(`streak-row:${user.id}`, async () => await supabase
           .from('daily_login_streaks')
           .select('current_streak, longest_streak, total_days_active, last_login_date, previous_streak, streak_restores_remaining')
           .eq('user_id', user.id)
-          .abortSignal(controller.signal)
-          .single();
+          .single());
 
         if (controller.signal.aborted || !streakRow) return;
         setStreakData({

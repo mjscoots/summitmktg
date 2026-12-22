@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { loadConversations } from '@/lib/conversations';
 
 export interface NextAction {
   /** The sentence on the row. */
@@ -25,7 +26,7 @@ export function useNextAction() {
 
     const [profileRes, convRes, cardRes, gateRes, todoRes] = await Promise.all([
       (supabase as any).from('profiles').select('manager_id').eq('user_id', user.id).maybeSingle(),
-      (supabase as any).rpc('get_conversations'),
+      loadConversations(user.id),
       (supabase as any).rpc('get_action_cards'),
       (supabase as any).rpc('recruit_gate_state'),
       (supabase as any)

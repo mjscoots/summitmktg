@@ -1,3 +1,5 @@
+import { forgetShared } from '@/lib/sharedRequest';
+import { NOTIFICATION_PREFS_KEY } from '@/hooks/useNotificationPreferences';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -95,6 +97,8 @@ export function NotificationPreferences() {
         );
 
       if (error) throw error;
+      // Every screen reads the new setting on its next look.
+      forgetShared(NOTIFICATION_PREFS_KEY);
       toast.success(`${newValue ? 'Enabled' : 'Disabled'} ${PREF_LABELS.find(p => p.key === key)?.label} notifications`);
     } catch (err) {
       // Revert on error
