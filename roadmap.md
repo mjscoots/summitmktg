@@ -408,3 +408,7 @@
 - [x] Keep stored chapter numbers 1, 3, 4, 5, 6, 7 and the 75 pass mark
 - [x] View all for owner and managers; mini-map on every lesson
 - [x] Tests for locks, View all, fork content and naming; phone width check at 380px
+
+## Learn Your Pitch speed and tab titles (Dec 22)
+- [x] Share pitch steps, progress and video checks between Learn, the map and lessons; draw the map at once with sections pending until checks arrive
+- [x] Per-page tab titles; the sign-in title only on /login

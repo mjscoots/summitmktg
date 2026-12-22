@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,6 +65,7 @@ export default function LessonPage() {
   
   // Core state
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  usePageTitle(lesson?.title);
   const [moduleInfo, setModuleInfo] = useState<ModuleInfo | null>(null);
   const [siblingLessons, setSiblingLessons] = useState<{ id: string; title: string; display_order: number }[]>([]);
   const [allModules, setAllModules] = useState<{ id: string; title: string; display_order: number }[]>([]);

@@ -11,6 +11,7 @@ import { WorkspaceThemeProvider } from "@/components/workspace/WorkspaceThemePro
 import { useActivityTracking } from "@/hooks/useActivityTracking";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { RouteTitle } from "@/components/RouteTitle";
 import { lazyRoute, isChunkLoadError, recoverFromStaleBuild, clearChunkRetryLatch } from "@/lib/lazyRoute";
 import RootOverlays from "@/components/layout/RootOverlays";
 import { PublicHeader } from "@/components/recruiting/PublicHeader";
@@ -259,6 +260,7 @@ function LazyFallback() {
 
         <BrowserRouter>
           <ScrollToTop />
+          <RouteTitle />
           <ThemeOrangeScope />
            <PublicHeader />
           <Suspense fallback={<LazyFallback />}>

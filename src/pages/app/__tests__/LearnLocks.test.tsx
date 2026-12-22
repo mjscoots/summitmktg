@@ -18,6 +18,7 @@ let checks = new Map<number, { score: number }>();
 let complete = false;
 let bypass = false;
 let viewAll = false;
+let checksLoading = false;
 let role = 'owner';
 let experience = 'rookie';
 let lastOpenArgument: boolean | undefined;
@@ -29,7 +30,7 @@ mock.module('@/hooks/useNextManualChapter', () => ({ useNextManualChapter: () =>
 mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role, profile: { experience } }) }));
 mock.module('@/integrations/supabase/client', () => ({ supabase: { from: () => { throw new Error('Tests must never access data'); } } }));
 mock.module('@/hooks/usePitchTrack', () => ({
-  usePitchTrack: () => ({ steps, chapters: buildPitchChapters(steps), latestByChapter: checks, progress: new Map(), complete, bypass, viewAll, canViewAll: true, setViewAll: () => {}, isLoading: false, hasStarted: false, nextStep: steps[0], refreshChecks: async () => {} }),
+  usePitchTrack: () => ({ steps, chapters: buildPitchChapters(steps), latestByChapter: checks, progress: new Map(), complete, bypass, viewAll, canViewAll: true, setViewAll: () => {}, isLoading: false, stepsLoading: false, checksLoading, hasStarted: false, nextStep: steps[0], refreshChecks: async () => {} }),
   pitchStepUnlocked: (step: typeof steps[number], allSteps: typeof steps, latest: typeof checks, open: boolean) => {
     lastOpenArgument = open;
     const chapters = buildPitchChapters(allSteps);
@@ -70,6 +71,30 @@ describe('Learn locks with mocked data only', () => {
     expect(backyard.indexOf('Yes → Sale')).toBeLessThan(backyard.indexOf('data-map-step="acknowledge"'));
     expect(backyard.indexOf('Returns to Close')).toBeGreaterThan(backyard.indexOf('data-map-step="reclose"'));
     for (const number of [3, 4, 5, 6, 7]) expect(mapSection(html, number)).toContain('Video check');
+  });
+  it('while the video checks are still loading the map is drawn but no section, step, check or fork is open, even with View all on', () => {
+    for (const viewAllValue of [false, true]) {
+      checks = new Map(); viewAll = viewAllValue; bypass = true; checksLoading = true;
+      const page = plain(render(createElement(PitchTrackPage)));
+      const html = page.slice(page.indexOf('aria-label="Pitch map"'));
+      expect([...html.matchAll(/data-map-step="([^"]+)"/g)].map((match) => match[1])).toEqual(MAP_KEYS);
+      for (const number of [1, 3, 4, 5, 6, 7]) {
+        const section = mapSection(html, number);
+        expect(section).toContain('data-state="pending"');
+        expect(section).toContain('opacity-50');
+        expect(section).not.toContain('<a');
+        expect(section).not.toContain('<button');
+        expect(section).not.toContain('data-state="open"');
+        expect(section).not.toContain('data-state="current"');
+        expect(section).not.toContain('data-state="passed"');
+      }
+      expect(mapSection(html, 1)).not.toContain('Video check ready');
+      expect(html).toMatch(/data-map-fork="true" data-state="pending"><div aria-disabled="true"/);
+      expect(html).not.toContain('href="/app/training/pitch/');
+      expect(page).not.toContain('sections passed');
+      expect(page).not.toContain('>Continue<');
+    }
+    checksLoading = false; viewAll = false; bypass = false;
   });
   it('with View all off, owners, managers and veterans have the same locks as rookies', () => {
     checks = new Map(); viewAll = false;

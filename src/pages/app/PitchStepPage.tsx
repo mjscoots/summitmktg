@@ -12,11 +12,13 @@ import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
 import { PitchMiniMap } from '@/components/training/PitchRoadmap';
 import { PITCH_PATH_STYLES, chapterLockedLine, getPitchStepPath } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
   const { steps, chapters, latestByChapter, progress, complete, isLoading, viewAll } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
+  usePageTitle(step?.title);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
   const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
   const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;

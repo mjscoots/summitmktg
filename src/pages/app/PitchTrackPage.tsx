@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
-import { LoadingList } from '@/components/shared/LoadingList';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
 import { Switch } from '@/components/ui/switch';
 import { PitchRoadmap } from '@/components/training/PitchRoadmap';
@@ -11,7 +10,10 @@ import { PITCH_CHAPTERS, chapterComplete, currentChapterIndex } from '@/lib/pitc
 
 /** Learn Your Pitch: the pitch map is the page. */
 export default function PitchTrackPage() {
-  const { steps, chapters, latestByChapter, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
+  const { steps, chapters, latestByChapter, canViewAll, viewAll, setViewAll, stepsLoading, checksLoading, loadError, refreshChecks } = usePitchTrack();
+  // The map draws at once. Passed, current and locked fill in when the video checks arrive;
+  // until then every section is dimmed and closed, never shown as open.
+  const pending = Boolean(checksLoading);
   const passedCount = PITCH_CHAPTERS.filter((chapter) => chapterComplete(chapter, latestByChapter)).length;
   const allPassed = passedCount === PITCH_CHAPTERS.length;
   const currentStep = chapters[currentChapterIndex(chapters, latestByChapter)]?.steps[0];
@@ -37,25 +39,21 @@ export default function PitchTrackPage() {
           className="mb-6"
         />
 
-        {isLoading ? <LoadingList rows={5} /> : (
+        {loadError && <p role="alert" className="mb-4 text-sm text-destructive">Pitch training could not load completely. Refresh to try again.</p>}
+        {!stepsLoading && steps.length === 0 ? (
+          <div className="rounded-[var(--radius)] border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Pitch steps are being prepared.</div>
+        ) : (
           <>
-            {loadError && <p role="alert" className="mb-4 text-sm text-destructive">Pitch training could not load completely. Refresh to try again.</p>}
-            {steps.length === 0 ? (
-              <div className="rounded-[var(--radius)] border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Pitch steps are being prepared.</div>
-            ) : (
-              <>
-                <div className="mb-4 flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-white/[0.06] bg-gradient-to-b from-[#FF6A00]/[0.08] to-transparent p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="mb-2 text-sm font-semibold text-foreground">{passedCount} of 6 sections passed</p>
-                    <div role="progressbar" aria-label="Sections passed" aria-valuemin={0} aria-valuemax={6} aria-valuenow={passedCount} className="h-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-[#FF6A00]" style={{ width: `${passedCount / PITCH_CHAPTERS.length * 100}%` }} />
-                    </div>
-                  </div>
-                  {continueTo && <Button asChild className="min-h-11 bg-[#FF6A00] text-white hover:bg-[#FF6A00]/90"><Link to={continueTo}>Continue</Link></Button>}
+            <div className="mb-4 flex min-h-[76px] min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-white/[0.06] bg-gradient-to-b from-[#FF6A00]/[0.08] to-transparent p-4" aria-busy={pending || undefined}>
+              <div className="min-w-0 flex-1">
+                <p className={pending ? 'mb-2 text-sm font-semibold text-muted-foreground' : 'mb-2 text-sm font-semibold text-foreground'}>{pending ? 'Checking your progress' : `${passedCount} of 6 sections passed`}</p>
+                <div role="progressbar" aria-label="Sections passed" aria-valuemin={0} aria-valuemax={6} aria-valuenow={pending ? undefined : passedCount} className="h-1 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-[#FF6A00]" style={{ width: pending ? 0 : `${passedCount / PITCH_CHAPTERS.length * 100}%` }} />
                 </div>
-                <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} viewAll={viewAll} onGraded={refreshChecks} />
-              </>
-            )}
+              </div>
+              {!pending && continueTo && <Button asChild className="min-h-11 bg-[#FF6A00] text-white hover:bg-[#FF6A00]/90"><Link to={continueTo}>Continue</Link></Button>}
+            </div>
+            <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} viewAll={viewAll} pending={pending} onGraded={refreshChecks} />
           </>
         )}
       </div>

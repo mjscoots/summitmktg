@@ -65,8 +65,11 @@ const OBJECTION_NODES: MapNode[] = [
   { key: 'new-closes', label: 'New closes' },
 ];
 
-/** locked: cannot be opened. passed: latest video check passed. current: the section being worked on. open: viewable. */
-export type MapSectionState = 'locked' | 'passed' | 'current' | 'open';
+/**
+ * locked: cannot be opened. passed: latest video check passed. current: the section being worked on. open: viewable.
+ * pending: the video checks have not arrived yet, so the real lock state is unknown: dimmed and closed, never open.
+ */
+export type MapSectionState = 'locked' | 'passed' | 'current' | 'open' | 'pending';
 
 /**
  * The state of each section on the map. View all only turns locked into open:
@@ -96,6 +99,7 @@ function markForkSeen(userId: string) {
 }
 
 function StateIcon({ state, path }: { state: MapSectionState; path?: PitchPath }) {
+  if (state === 'pending') return <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-white/30 motion-reduce:animate-none" aria-hidden />;
   if (state === 'locked') return <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />;
   if (state === 'passed') return <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Passed" />;
   return <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', path ? PITCH_PATH_STYLES[path].dot : 'bg-[#FF6A00]')} aria-hidden />;
@@ -125,17 +129,20 @@ interface PitchRoadmapProps {
   latestByChapter: LatestChapterChecks;
   /** Owner and manager switch: every step opens for viewing, nothing is marked passed. */
   viewAll?: boolean;
+  /** The video checks are still loading: every section shows dimmed and closed until its real state is known. */
+  pending?: boolean;
   onGraded: () => void | Promise<void>;
 }
 
 /** Learn Your Pitch as one map, top to bottom. Every step is the existing lesson. */
-export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false, onGraded }: PitchRoadmapProps) {
+export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false, pending = false, onGraded }: PitchRoadmapProps) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   // The map shows every step from day one, also before the steps have loaded.
   const chapterList = chapters.length > 0 ? chapters : buildPitchChapters<PitchStep>([]);
   const states = pitchSectionStates(chapterList, latestByChapter, viewAll);
-  const stateOf = (chapter: number): MapSectionState => states.get(chapter) ?? 'locked';
+  const stateOf = (chapter: number): MapSectionState => pending ? 'pending' : states.get(chapter) ?? 'locked';
+  const closed = (state: MapSectionState) => state === 'locked' || state === 'pending';
   const chapterOf = (chapter: number) => chapterList.find((item) => item.number === chapter);
   const indexOf = (chapter: number) => chapterList.findIndex((item) => item.number === chapter);
   const introPassed = chapterComplete({ number: INTRO }, latestByChapter);
@@ -163,7 +170,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     const className = cn(
       'relative flex min-h-[48px] w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors sm:px-3',
       style ? style.node : 'border-white/10 bg-[#15151e]',
-      state === 'locked' && 'opacity-50',
+      closed(state) && 'opacity-50',
       lit && (style ? style.ring : 'ring-2 ring-[#FF6A00]'),
     );
     const body = (
@@ -181,7 +188,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     const glow = lit ? { boxShadow: style ? `0 0 18px ${style.hex}66` : '0 0 18px rgba(255,106,0,0.45)' } : undefined;
     return (
       <div key={item.key} data-map-step={item.key} data-state={state} data-current={lit || undefined}>
-        {state !== 'locked' && available ? (
+        {!closed(state) && available ? (
           <Link to={`/app/training/pitch/${item.key}`} className={cn(className, 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} style={glow}>{body}</Link>
         ) : (
           <div aria-disabled="true" className={className} style={glow}>{body}</div>
@@ -198,7 +205,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     const className = cn(
       'flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-dashed px-2 py-1.5 text-left sm:px-3',
       path ? PITCH_PATH_STYLES[path].node : 'border-white/20 bg-white/[0.03]',
-      state === 'locked' && 'opacity-50',
+      closed(state) && 'opacity-50',
     );
     const body = (
       <>
@@ -214,7 +221,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     );
     return (
       <div data-map-check={section}>
-        {state === 'locked'
+        {closed(state)
           ? <div aria-disabled="true" className={className}>{body}</div>
           : <button type="button" className={cn(className, 'hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setCheckOpen(section)}>{body}</button>}
       </div>
@@ -228,7 +235,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
       isLastChapter: section === OBJECTIONS,
       nextTitle: chapterList[index + 1]?.title,
       // The recorder follows the real lock. View all opens lessons for viewing only.
-      ready: index >= 0 && !chapterLocked(chapterList, index, latestByChapter),
+      ready: !pending && index >= 0 && !chapterLocked(chapterList, index, latestByChapter),
       latest: latestByChapter.get(section),
     };
   };
@@ -278,7 +285,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
     );
   };
 
-  const forkUnlocked = introPassed || viewAll;
+  const forkUnlocked = !pending && (introPassed || viewAll);
   const forkBody = (
     <>
       <GitFork className="h-4 w-4 shrink-0 rotate-180 text-[#FF8A33]" aria-hidden />
@@ -286,13 +293,13 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
         <span className="block text-[13px] font-semibold leading-tight text-white">The fork</span>
         <span className="block text-[11px] leading-snug text-white/60">Not yet, or we have someone</span>
       </span>
-      {!forkUnlocked && <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />}
+      {!forkUnlocked && !pending && <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />}
     </>
   );
   const forkClass = 'flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#FF6A00]/30 bg-[#FF6A00]/[0.06] px-2.5 py-2 text-left sm:px-3';
 
   return (
-    <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#0D0A08] bg-gradient-to-b from-[#FF6A00]/[0.04] to-transparent p-2.5 text-white sm:p-4" aria-label="Pitch map">
+    <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#0D0A08] bg-gradient-to-b from-[#FF6A00]/[0.04] to-transparent p-2.5 text-white sm:p-4" aria-label="Pitch map" aria-busy={pending || undefined}>
       <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/10 bg-[#15151e]/60')}>
         {stepNode({ key: 'intro', label: 'Intro' }, INTRO, { subtitle: `"${PITCH_FORK_QUESTION}"` })}
         <ul className="mt-2 list-none rounded-xl border border-white/10 bg-white/[0.03]">
@@ -308,7 +315,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
 
       <Down />
 
-      <div data-map-fork data-state={forkUnlocked ? 'open' : 'locked'}>
+      <div data-map-fork data-state={pending ? 'pending' : forkUnlocked ? 'open' : 'locked'}>
         {forkUnlocked
           ? <button type="button" className={cn(forkClass, 'hover:border-[#FF6A00]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setForkOpen(true)}>{forkBody}</button>
           : <div aria-disabled="true" className={cn(forkClass, 'opacity-50')}>{forkBody}</div>}

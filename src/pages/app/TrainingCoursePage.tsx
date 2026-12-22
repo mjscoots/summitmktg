@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -59,6 +60,7 @@ export default function TrainingCoursePage() {
   const [otherWorkspace, setOtherWorkspace] = useState<string | null>(null);
   
   const [course, setCourse] = useState<Course | null>(null);
+  usePageTitle(course?.title.replace(' (Management Edition)', ''));
   const [modules, setModules] = useState<Module[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [overallProgress, setOverallProgress] = useState(0);

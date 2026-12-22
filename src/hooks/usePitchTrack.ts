@@ -1,21 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
 import { usePitchViewAll } from '@/hooks/usePitchViewAll';
+import { useUserResource } from '@/hooks/useUserResource';
 import { isManagerOrAbove } from '@/lib/roles';
+import { pitchProgressResource, pitchStepsResource, type PitchStep, type PitchStepProgress } from '@/lib/pitchData';
 import { buildPitchChapters, chapterLocked, currentChapterIndex, pitchTrackComplete, type LatestChapterChecks } from '@/lib/pitchChapters';
-import type { Database } from '@/integrations/supabase/types';
 
-export type PitchStep = Database['public']['Tables']['pitch_steps']['Row'];
+export type { PitchStep, PitchStepProgress };
 
-export interface PitchStepProgress {
-  step_id: string;
-  passed: boolean;
-  best_score: number | null;
-  attempts: number;
-  last_feedback: string | null;
-}
+const NO_STEPS: PitchStep[] = [];
+const NO_PROGRESS: PitchStepProgress[] = [];
 
 export const stepRequiresPass = (step: PitchStep) => step.is_gated && Boolean(step.script_md?.trim());
 
@@ -37,41 +32,20 @@ export function pitchStepUnlocked(
 
 export function usePitchTrack() {
   const { user, role, profile } = useAuth();
-  const [steps, setSteps] = useState<PitchStep[]>([]);
-  const [progressRows, setProgressRows] = useState<PitchStepProgress[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const bypass = isManagerOrAbove(role) || profile?.experience === 'veteran';
+  // All three reads start together and are shared with Learn, the map and every lesson.
+  const stepsRead = useUserResource(pitchStepsResource, user?.id);
+  const progressRead = useUserResource(pitchProgressResource, user?.id);
   const { latestByChapter, isLoading: checksLoading, loadError: checksError, refresh: refreshChecks } = usePitchChapterChecks();
   const { canViewAll, viewAll, setViewAll } = usePitchViewAll();
+  const steps = stepsRead.data ?? NO_STEPS;
+  const progressRows = progressRead.data ?? NO_PROGRESS;
+  const { refresh: refreshSteps } = stepsRead;
+  const { refresh: refreshProgress } = progressRead;
 
   const refresh = useCallback(async () => {
-    if (!user?.id) {
-      setIsLoading(false);
-      return;
-    }
-    setLoadError(false);
-    const [stepsRes, progressRes] = await Promise.all([
-      supabase
-        .from('pitch_steps')
-        .select('*')
-        .eq('is_active', true)
-        .eq('vertical', 'Pest')
-        .order('display_order'),
-      supabase.rpc('my_pitch_progress'),
-    ]);
-
-    if (stepsRes.error || progressRes.error) {
-      setLoadError(true);
-    }
-    setSteps(stepsRes.data ?? []);
-    setProgressRows((progressRes.data ?? []) as PitchStepProgress[]);
-    setIsLoading(false);
-  }, [user?.id]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    await Promise.all([refreshSteps(), refreshProgress()]);
+  }, [refreshSteps, refreshProgress]);
 
   const progress = useMemo(
     () => new Map(progressRows.map((row) => [row.step_id, row])),
@@ -97,8 +71,12 @@ export function usePitchTrack() {
     canViewAll,
     viewAll,
     setViewAll,
-    isLoading: isLoading || checksLoading,
-    loadError: loadError || checksError,
+    isLoading: stepsRead.isLoading || progressRead.isLoading || checksLoading,
+    /** The lesson list is still on its way. The map itself does not need it to draw. */
+    stepsLoading: stepsRead.isLoading,
+    /** The video checks are still on their way: no section's real lock state is known yet. */
+    checksLoading,
+    loadError: stepsRead.error || progressRead.error || checksError,
     hasStarted,
     nextStep,
     refresh,

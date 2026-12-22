@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -47,6 +48,7 @@ export default function VideoPlayerPage() {
   const isMobile = useIsMobile();
   const { bookmarkedIds, toggleBookmark } = useVideoBookmarks();
   const [video, setVideo] = useState<TrainingVideo | null>(null);
+  usePageTitle(video?.title);
   const [allVideos, setAllVideos] = useState<TrainingVideo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isWatched, setIsWatched] = useState(false);
