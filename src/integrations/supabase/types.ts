@@ -7921,6 +7921,14 @@ export type Database = {
         Args: { _lesson_id: string; _user_id: string }
         Returns: number
       }
+      award_one_on_one_points: {
+        Args: { _user_id: string; _week_start: string }
+        Returns: number
+      }
+      award_pitch_approval_points: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: number
+      }
       award_points_v2: {
         Args: {
           _category: string
@@ -8224,6 +8232,7 @@ export type Database = {
           nickname: string
           one_on_one_points: number
           reaction_points: number
+          role: string
           streak_points: number
           team_name: string
           threshold_bonus: number
@@ -8322,6 +8331,7 @@ export type Database = {
           one_on_one_points: number
           rank: number
           reaction_points: number
+          role: string
           streak_points: number
           team_name: string
           threshold_bonus: number
@@ -8355,6 +8365,18 @@ export type Database = {
       }
       get_data_person_lookup: { Args: { _q: string }; Returns: Json }
       get_data_under_led: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_day1_rookie_leaderboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          full_name: string
+          nickname: string
+          rank: number
+          team_name: string
+          total_points: number
+          user_id: string
+        }[]
+      }
       get_downline_from_edges: {
         Args: { _manager_user_id: string }
         Returns: {
@@ -9232,6 +9254,12 @@ export type Database = {
         Args: { _manager_id: string; _user_id: string }
         Returns: Json
       }
+      points_caller_is: { Args: { _user_id: string }; Returns: boolean }
+      points_caller_is_leader: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      points_season_start: { Args: Record<PropertyKey, never>; Returns: string }
       poll_channel_readable: { Args: { _poll_id: string }; Returns: boolean }
       post_weekly_awards: { Args: Record<PropertyKey, never>; Returns: Json }
       post_weekly_digest: { Args: Record<PropertyKey, never>; Returns: Json }
