@@ -55,6 +55,22 @@ Rules:
 - Do not restate the whole conversation. Just the two points.
 - If the transcript is too short to say anything specific, say so plainly and suggest what to try next time.`;
 
+// Voice Call Mode: the reply is read aloud by the rep's browser, so it has to sound like speech.
+// Only added when the request sets voice: true; text chats are untouched.
+const VOICE_RULE = `
+
+VOICE CALL RULE (this reply will be read aloud to the rep over a live call):
+- Reply in 1 to 3 crisp spoken sentences, with a natural phone or doorstep cadence.
+- Plain spoken words only: no markdown, no bullets or numbered lists, no headings, no emojis, no asterisks, no stage directions or sound effects in brackets or asterisks.
+- Say numbers, times and dollar amounts the way a person would say them out loud.
+- Every rule above still applies. This rule only changes how the reply sounds.`;
+
+const VOICE_FEEDBACK_RULE = `
+
+VOICE CALL RULE (this feedback will be read aloud to the rep over a live call):
+- Speak it as two to four plain sentences, like a coach talking on the phone: what worked, then the one thing to fix.
+- Plain spoken words only: no markdown, no bullets or numbered lists, no headings, no emojis, no asterisks.`;
+
 interface Message {
   role: "user" | "assistant";
   content: string;
@@ -499,10 +515,12 @@ serve(async (req) => {
       finish?: boolean;
       thread_id?: string;
       active_vertical?: string;
+      voice?: boolean;
     } | null;
     const messages = body?.messages;
     const mode: "ask" | "practice" = body?.mode === "practice" ? "practice" : "ask";
     const finish = body?.finish === true;
+    const voice = body?.voice === true;
     const threadIdIn = typeof body?.thread_id === "string" && body.thread_id.length > 0 ? body.thread_id : null;
     const verticalIn = ["Pest", "Fiber", "Life"].includes(String(body?.active_vertical))
       ? String(body?.active_vertical)
@@ -610,6 +628,10 @@ serve(async (req) => {
           : "") +
         dataContext;
       gatewayMessages = history;
+    }
+
+    if (voice) {
+      systemContent += mode === "practice" && finish ? VOICE_FEEDBACK_RULE : VOICE_RULE;
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

@@ -41,3 +41,4 @@ The Team page is open to every signed-in member: non-managers read only get_acti
 Recruit text copy buttons name the message and call stage in RECRUIT_TEXT_LABELS; no generated recruit text may contain a bracket placeholder.
 Shared screen reads use sharedRequest; useSmartNotifications starts delayed.
 Points: caller-checked database functions only; days are America/Phoenix.
+Voice calls use only the Web Speech API and ask-summit (voice: true).

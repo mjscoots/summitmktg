@@ -1,4 +1,6 @@
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Phone } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -7,7 +9,10 @@ import { usePitchRookieView } from '@/hooks/usePitchRookieView';
 import { PitchRoadmap } from '@/components/training/PitchRoadmap';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { primeSpeech } from '@/lib/voiceSpeech';
 import { PITCH_CHAPTERS, chapterComplete, currentChapterIndex } from '@/lib/pitchChapters';
+
+const VoiceCallModal = lazy(() => import('@/components/ask/VoiceCallModal'));
 
 /** Learn Your Pitch: the pitch map is the page. */
 export default function PitchTrackPage() {
@@ -16,6 +21,8 @@ export default function PitchTrackPage() {
   // with the same video checks sees it. It changes what is shown here only, never any progress.
   const { canRookieView, rookieView, setRookieView } = usePitchRookieView();
   const allOpen = bypass && !rookieView;
+  // Door Practice by voice: the same AI homeowner as Ask Trinity practice, as a live call.
+  const [voiceCall, setVoiceCall] = useState(false);
   // The map draws at once. For a first-year rep, passed, current and locked fill in when the
   // video checks arrive; until then every section is dimmed and closed, never shown as open.
   // For everyone else every lesson is open from the start: nothing is locked for them.
@@ -44,6 +51,17 @@ export default function PitchTrackPage() {
           className="mb-6"
         />
 
+        <div className="mb-4">
+          <Button
+            variant="outline"
+            onClick={() => { primeSpeech(); setVoiceCall(true); }}
+            className="min-h-11 border-[#FF6A00]/50 text-[#FF6A00] hover:bg-[#FF6A00]/10 hover:text-[#FF6A00]"
+          >
+            <Phone className="h-4 w-4" aria-hidden />
+            Voice Practice Call
+          </Button>
+        </div>
+
         {loadError && <p role="alert" className="mb-4 text-sm text-destructive">Pitch training could not load completely. Refresh to try again.</p>}
         {!stepsLoading && steps.length === 0 ? (
           <div className="rounded-[var(--radius)] border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Pitch steps are being prepared.</div>
@@ -62,6 +80,11 @@ export default function PitchTrackPage() {
           </>
         )}
       </div>
+      {voiceCall && (
+        <Suspense fallback={null}>
+          <VoiceCallModal initialMode="practice" autoStart onClose={() => setVoiceCall(false)} />
+        </Suspense>
+      )}
     </AppLayout>
   );
 }

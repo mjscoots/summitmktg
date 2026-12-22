@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
-import { Sparkles, Send, Loader2, DoorOpen } from 'lucide-react';
+import { Send, Loader2, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { toast } from 'sonner';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { primeSpeech } from '@/lib/voiceSpeech';
+
+const VoiceCallModal = lazy(() => import('@/components/ask/VoiceCallModal'));
 
 const CARD = 'rounded-2xl border border-white/[0.06] bg-card/60 backdrop-blur-sm';
 
@@ -77,6 +80,29 @@ export default function AskSummitPage() {
     setParams(params, { replace: true });
     window.setTimeout(() => void send(practice || question || '', practice ? 'practice' : 'ask'), 0);
   }, [params, setParams]);
+
+  // Voice Call: ?voice=1 opens the call (?voice=practice opens Door Practice).
+  const voiceParam = params.get('voice');
+  const voiceOpen = voiceParam !== null;
+  const voiceTapped = useRef(false);
+  const openVoice = () => {
+    voiceTapped.current = true;
+    primeSpeech();
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('voice', mode === 'practice' ? 'practice' : '1');
+      return next;
+    }, { replace: true });
+  };
+  const closeVoice = () => {
+    voiceTapped.current = false;
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete('voice');
+      return next;
+    }, { replace: true });
+    void loadThreads();
+  };
 
   const openThread = async (id: string) => {
     const { data } = await (supabase as any).rpc('get_thread_messages', { _thread_id: id });
@@ -265,7 +291,7 @@ export default function AskSummitPage() {
           className="mb-5"
         />
 
-        <div className="mb-5">
+        <div className="mb-5 flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-xl border border-white/[0.08] bg-background/40 p-1">
             <button
               onClick={() => switchMode('ask')}
@@ -286,6 +312,10 @@ export default function AskSummitPage() {
               Practice
             </button>
           </div>
+          <Button onClick={openVoice} variant="outline" className="min-h-11 rounded-xl border-[#FF6A00]/50 text-[#FF6A00] hover:bg-[#FF6A00]/10 hover:text-[#FF6A00]">
+            <Phone className="h-4 w-4" aria-hidden />
+            Voice Call
+          </Button>
         </div>
 
         {!isPractice && (
@@ -428,6 +458,15 @@ export default function AskSummitPage() {
           )}
         </div>
       </main>
+      {voiceOpen && (
+        <Suspense fallback={null}>
+          <VoiceCallModal
+            initialMode={voiceParam === 'practice' ? 'practice' : 'ask'}
+            autoStart={voiceTapped.current}
+            onClose={closeVoice}
+          />
+        </Suspense>
+      )}
     </AppLayout>
   );
 }
