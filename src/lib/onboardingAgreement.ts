@@ -15,3 +15,26 @@ export function usesNewRepFlow(
 ): boolean {
   return !isViewingAs && realRole !== 'owner' && realRole !== 'admin' && isNewRep(createdAt);
 }
+
+/** Signing is optional: a skip is remembered on this device for one person and one paperwork version. */
+export function agreementSkipKey(userId: string, versionId: string): string {
+  return `agreement_skipped_${userId}_${versionId}`;
+}
+
+export function hasSkippedAgreement(userId?: string | null, versionId?: string | null): boolean {
+  if (!userId || !versionId) return false;
+  try {
+    return localStorage.getItem(agreementSkipKey(userId, versionId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function skipAgreement(userId?: string | null, versionId?: string | null): void {
+  if (!userId || !versionId) return;
+  try {
+    localStorage.setItem(agreementSkipKey(userId, versionId), '1');
+  } catch {
+    /* Without device storage the skip lasts for this visit only. */
+  }
+}

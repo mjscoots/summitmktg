@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Copy, Loader2, Share2, UserPlus } from 'lucide-react';
+import { UNIFIED_ROLE_LABEL, inviteSettingsFor, type UnifiedRole } from '@/lib/unifiedRole';
 
 type ExperienceLevel = 'rookie' | 'veteran';
 
@@ -67,12 +68,10 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [vertical, setVertical] = useState<string>(activeVertical || 'Pest');
-  // Only the owner and admins can make a manager link. Managers always make rookie links.
-  const [linkRole, setLinkRole] = useState<'rookie' | 'manager'>('rookie');
-  const [madeRole, setMadeRole] = useState<'rookie' | 'manager'>('rookie');
-  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('rookie');
+  // One choice: Rookie, or Manager / Veteran. Managers, admins and the owner can make either.
+  const [linkRole, setLinkRole] = useState<UnifiedRole>('rookie');
+  const [madeRole, setMadeRole] = useState<UnifiedRole>('rookie');
   const [madeFirstName, setMadeFirstName] = useState('');
-  const [madeExperienceLevel, setMadeExperienceLevel] = useState<ExperienceLevel | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [rows, setRows] = useState<InviteRow[]>([]);
   const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
@@ -112,7 +111,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
 
   useEffect(() => {
     if (!open || !user?.id) return;
-    const makeManager = isStaff && linkRole === 'manager';
+    const makeManager = linkRole === 'manager';
     setSelectedManagerId(user.id);
     if (makeManager) {
       setManagerOptions([]);
@@ -214,8 +213,9 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     }
     setSaving(true);
     setLink(null);
-    setMadeExperienceLevel(null);
-    const makeManager = isStaff && linkRole === 'manager';
+    // Manager / Veteran is saved as role manager with veteran experience; Rookie as rep with rookie experience.
+    const settings = inviteSettingsFor(linkRole);
+    const makeManager = settings.role === 'manager';
     const inviteParams: Record<string, string | null> = {
       _first_name: firstName.trim(),
       _last_name: lastName.trim() || null,
@@ -237,25 +237,10 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       return;
     }
 
-    let experienceSaved = false;
-    try {
-      const { data: savedRows, error: saveExperienceError } = await supabase
-        .from('invites')
-        .update({ experience_level: experienceLevel })
-        .eq('token', token)
-        .select('id, experience_level');
-      experienceSaved = !saveExperienceError && (savedRows || []).some(
-        (row) => row.experience_level === experienceLevel,
-      );
-    } catch {
-      experienceSaved = false;
-    }
     setSaving(false);
-    if (!experienceSaved) toast.error('Could not save rookie/veteran on this invite');
 
     setMadeRole(makeManager ? 'manager' : 'rookie');
     setMadeFirstName(firstName.trim());
-    setMadeExperienceLevel(experienceSaved ? experienceLevel : null);
     setLink(`${window.location.origin}/invite/${token}`);
     setLastName('');
     setPhone('');
@@ -301,8 +286,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       if (!next) {
         setLink(null);
         setFirstName('');
-        setExperienceLevel('rookie');
-        setMadeExperienceLevel(null);
+        setLinkRole('rookie');
         setMadeFirstName('');
         setSelectedManagerId(user?.id ?? '');
       }
@@ -318,9 +302,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
           <DialogTitle>Invite by link</DialogTitle>
           <DialogDescription>
             This makes a single use signup link. You send it yourself, we send no text message.
-            {isStaff
-              ? ' A manager link makes a manager once they sign the paperwork. A rookie link makes a rookie under you.'
-              : ' Whoever opens it creates a rookie account under you.'}
+            {' A Manager / Veteran link makes a manager account right away. A Rookie link makes a rookie under you.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -329,9 +311,8 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
             <div className="rounded-xl border border-border bg-muted/30 p-4">
               <p className="text-sm font-medium text-foreground">
                 For {madeFirstName}
-                {madeExperienceLevel ? ` · ${madeExperienceLevel === 'veteran' ? 'Veteran' : 'Rookie'}` : ''}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{madeRole === 'manager' ? 'Manager signup link' : 'Rookie signup link'}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{UNIFIED_ROLE_LABEL[madeRole]} signup link</p>
               <p className="mt-2 break-all text-base font-semibold leading-snug text-foreground">{link}</p>
               <p className="mt-2 text-xs text-muted-foreground">Single use, good for 7 days</p>
             </div>
@@ -349,18 +330,16 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
           </div>
         ) : (
           <div className="space-y-4">
-            {isStaff && (
-              <div>
-                <Label>Link type</Label>
-                <Select value={linkRole} onValueChange={(value) => setLinkRole(value as 'rookie' | 'manager')}>
-                  <SelectTrigger className="min-h-11" aria-label="Link type"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="rookie">Rookie signup link</SelectItem>
-                    <SelectItem value="manager">Manager signup link</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div>
+              <Label>Role</Label>
+              <Select value={linkRole} onValueChange={(value) => setLinkRole(value as UnifiedRole)}>
+                <SelectTrigger className="min-h-11" aria-label="Role"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rookie">{UNIFIED_ROLE_LABEL.rookie}</SelectItem>
+                  <SelectItem value="manager">{UNIFIED_ROLE_LABEL.manager}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="invite-first">First name</Label>
@@ -382,20 +361,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
               </div>
             </div>
 
-            <div>
-              <Label>Is this person a rookie or a veteran?</Label>
-              <Select value={experienceLevel} onValueChange={(value) => setExperienceLevel(value as ExperienceLevel)}>
-                <SelectTrigger className="min-h-11" aria-label="Is this person a rookie or a veteran?">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="rookie">Rookie</SelectItem>
-                  <SelectItem value="veteran">Veteran</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {!(isStaff && linkRole === 'manager') && (
+            {linkRole !== 'manager' && (
               <div>
                 <Label>Reports directly to</Label>
                 <Select
@@ -442,7 +408,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
 
             <Button onClick={create} disabled={saving} className="min-h-11 w-full">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isStaff && linkRole === 'manager' ? 'Create manager signup link' : 'Create signup link'}
+              Create signup link
             </Button>
           </div>
         )}
@@ -472,7 +438,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                     <div className="flex items-center gap-1">
                       {r.experience_level && (
                         <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-foreground">
-                          {r.experience_level === 'veteran' ? 'Veteran' : 'Rookie'}
+                          {UNIFIED_ROLE_LABEL[r.experience_level === 'veteran' ? 'manager' : 'rookie']}
                         </span>
                       )}
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chipTone(r.status)}`}>

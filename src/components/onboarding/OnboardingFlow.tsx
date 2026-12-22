@@ -37,7 +37,9 @@ function WelcomeVideo({ value }: { value?: string }) {
 }
 
 export function OnboardingFlow() {
-  const { user, isLoading: authLoading, isViewingAs, refreshProfile } = useAuth();
+  const { user, isLoading: authLoading, isViewingAs, refreshProfile, realRole } = useAuth();
+  // Only the owner may skip setup; everyone else needs a name, phone and photo.
+  const canSkip = realRole === 'owner';
   const { pathname } = useLocation();
   const [screen, setScreen] = useState<'welcome' | 'setup' | 'tour' | null>(null);
   const [initial, setInitial] = useState<Record<string, any>>({});
@@ -83,7 +85,7 @@ export function OnboardingFlow() {
   const whatsapp = webUrl(settings.onboarding_whatsapp_link);
 
   return (
-    <Dialog open onOpenChange={open => { if (!open) done(); }}>
+    <Dialog open onOpenChange={open => { if (!open && (canSkip || basics)) done(); }}>
       <DialogContent className="w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto rounded-lg bg-card p-5">
         {screen === 'welcome' ? (
           <>
@@ -93,17 +95,17 @@ export function OnboardingFlow() {
             {whatsapp && <Button asChild variant="outline" className="min-h-11"><a href={whatsapp.href} target="_blank" rel="noopener noreferrer">Join the team WhatsApp</a></Button>}
             <div className="flex items-center justify-between gap-3">
               <Button className="min-h-11" onClick={() => setScreen(basics ? 'tour' : 'setup')}>Get started</Button>
-              <Button variant="ghost" className="min-h-11" onClick={done}>Skip</Button>
+              {canSkip && <Button variant="ghost" className="min-h-11" onClick={done}>Skip</Button>}
             </div>
           </>
         ) : (
           <>
             <DialogTitle className="sr-only">Profile setup</DialogTitle>
-            <DialogDescription className="sr-only">Optional profile setup</DialogDescription>
+            <DialogDescription className="sr-only">Profile setup</DialogDescription>
             <div className="[&>div]:min-h-0 [&>div]:px-0 [&>div]:py-0">
-              <GuidedSetup initial={initial} onDone={() => setScreen('tour')} onSkipAll={() => setScreen('tour')} />
+              <GuidedSetup initial={initial} onDone={() => setScreen('tour')} onSkipAll={() => setScreen('tour')} allowSkip={canSkip} />
             </div>
-            <Button variant="ghost" className="min-h-11" onClick={done}>Skip</Button>
+            {canSkip && <Button variant="ghost" className="min-h-11" onClick={done}>Skip</Button>}
           </>
         )}
       </DialogContent>

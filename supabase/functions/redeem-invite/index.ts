@@ -78,8 +78,8 @@ Deno.serve(async (req) => {
 
     const email = String(invite.email);
     const fullName = String(invite.full_name);
-    // Every new account starts as a rookie. A manager link is promoted by the
-    // database when the person signs the paperwork, never here.
+    // The database decides the role from the link: a Manager / Veteran link makes an
+    // approved manager at sign-up, any other link a rookie. Never set a role here.
     // redeem_invite wrote the one-email signup pass; the database refuses any
     // new account without it and spends the link in the same step.
     const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -120,7 +120,6 @@ Deno.serve(async (req) => {
         region: (invite.region as string) || null,
         vertical: (invite.vertical as string) || "Pest",
         status: "active",
-        approved: false,
       })
       .eq("user_id", userId);
 

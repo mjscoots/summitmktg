@@ -62,7 +62,7 @@ export const PHONE_BAR: NavDest[] = [
   { key: 'more', label: 'More', path: '/app/more', icon: MoreHorizontal },
 ];
 
-/** Dec 16: Events and Ask left the phone bar and open the More page instead. Dec 22: Team joins them for non-first-years. */
+/** Dec 16: Events and Ask left the phone bar and open the More page instead. Dec 22: Team joins them for everyone. */
 const MORE_TOP: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'ask', label: 'Ask', path: '/app/ask', icon: Sparkles },
@@ -79,9 +79,9 @@ export function phoneBar(_vertical?: string | null, _role?: string | null, _expe
   return PHONE_BAR;
 }
 
-/** The first rows on the More page: Events and Ask for everyone, Team for people who can open Manage. */
-export function moreTopRows(role?: string | null, experience?: string | null): NavDest[] {
-  return canOpenManage(role, experience) ? [...MORE_TOP, MORE_TEAM] : MORE_TOP;
+/** The first rows on the More page: Events, Ask and Team for everyone (the team list is open to every member). */
+export function moreTopRows(_role?: string | null, _experience?: string | null): NavDest[] {
+  return [...MORE_TOP, MORE_TEAM];
 }
 
 
@@ -324,7 +324,7 @@ export function moreGroups(
         ? ['pipeline', 'leaderboard', 'rewards']
         : ['leaderboard', 'rewards', 'doors'];
 
-  const teamKeys = canOpenManage(role, experience) ? ['team'] : [];
+  const teamKeys = ['team'];
 
   const groups: NavGroup[] = [
     { title: 'Your work', items: [...new Set([...MAIN_KEYS[w], ...workspaceKeys, ...teamKeys])].map((k) => ALL[k]) },
@@ -366,7 +366,7 @@ const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
 
 export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
   const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
-  return canOpenManage(role, experience) ? [...items, ALL.team] : items;
+  return [...items, ALL.team];
 }
 
 /** What the Manage dropdown holds: nothing for a first-year rep, Leads for managers and up only. */

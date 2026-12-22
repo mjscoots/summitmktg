@@ -1,3 +1,4 @@
+import { roleDisplay } from '@/lib/unifiedRole';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { useState, useEffect, useMemo, lazy, Suspense, Component, ReactNode } from 'react';
 import { DepartureIntakeDialog } from '@/components/admin/DepartureIntakeDialog';
@@ -152,7 +153,7 @@ function RoleBadge({ role }: { role: string }) {
 
   return (
     <Badge variant={variant} className="text-[10px] h-5 px-2 uppercase tracking-wide">
-      {normalized === 'owner' ? 'Owner' : normalized === 'admin' ? 'Admin' : normalized === 'manager' ? 'Manager' : 'Rookie'}
+      {roleDisplay(normalized)}
     </Badge>
   );
 }

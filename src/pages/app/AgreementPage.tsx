@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAgreementGate } from '@/hooks/useAgreementGate';
 import { useAuth } from '@/hooks/useAuth';
+import { skipAgreement } from '@/lib/onboardingAgreement';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Markdown } from '@/components/portal/Markdown';
 import { Button } from '@/components/ui/button';
@@ -67,9 +68,23 @@ export default function AgreementPage() {
                   <Label htmlFor="agreement-name">Type your full name</Label>
                   <Input id="agreement-name" autoComplete="name" value={typedName} onChange={event => setTypedName(event.target.value)} required disabled={saving || isViewingAs} />
                 </div>
-                <Button type="submit" className="min-h-11" disabled={!agreed || !typedName.trim() || saving || isViewingAs}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Accept
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" className="min-h-11" disabled={!agreed || !typedName.trim() || saving || isViewingAs}>
+                    {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Accept
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={saving}
+                    onClick={() => {
+                      skipAgreement(user?.id, gate.version?.id);
+                      navigate('/app', { replace: true });
+                    }}
+                  >
+                    Skip for now
+                  </Button>
+                </div>
               </form>
             )}
           </div>

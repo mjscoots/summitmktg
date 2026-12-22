@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAgreementGate } from '@/hooks/useAgreementGate';
-import { usesNewRepFlow } from '@/lib/onboardingAgreement';
+import { hasSkippedAgreement, skipAgreement, usesNewRepFlow } from '@/lib/onboardingAgreement';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { RepInfoStep } from '@/components/onboarding/RepInfoStep';
 import {
@@ -14,13 +14,14 @@ import {
 } from '@/components/onboarding/AgreementGateStep';
 
 /**
- * New reps confirm their info, then sign the active paperwork, before any
- * other gate or the approval wait screen. Everyone else passes straight through.
+ * New reps confirm their info, then sign the active paperwork or skip it for now,
+ * before any other gate or the approval wait screen. Everyone else passes straight through.
  */
 export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
   const { user, realRole, isViewingAs, refreshProfile } = useAuth();
   const gate = useAgreementGate();
   const [step, setStep] = useState<'info' | 'paperwork'>('info');
+  const [skipped, setSkipped] = useState(false);
   const eligible = usesNewRepFlow(user?.created_at, realRole, isViewingAs);
 
   if (!eligible) return <>{children}</>;
@@ -34,7 +35,8 @@ export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
   }
 
   const version = gate.version;
-  const active = !gate.error && Boolean(version) && !gate.accepted;
+  const active = !gate.error && Boolean(version) && !gate.accepted
+    && !skipped && !hasSkippedAgreement(user?.id, version?.id);
   if (!active || !version) return <>{children}</>;
 
   async function sign(typedName: string) {
@@ -45,8 +47,12 @@ export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
     });
     if (error && error.code !== '23505') throw error;
     await gate.refresh();
-    // A manager signup link becomes a manager account at this moment, so reload the role.
     await refreshProfile();
+  }
+
+  function skip() {
+    skipAgreement(user?.id, version.id);
+    setSkipped(true);
   }
 
   return (
@@ -66,6 +72,7 @@ export function FirstAccessEntryGate({ children }: { children: ReactNode }) {
               bodyMd={version.body_md}
               onBack={() => setStep('info')}
               onSign={sign}
+              onSkip={skip}
             />
           )}
         </DialogContent>

@@ -33,6 +33,9 @@ type StepKey =
   | 'source'
   | 'referrals';
 
+/** These three cannot be skipped by anyone but the owner. */
+const REQUIRED_STEPS: StepKey[] = ['photo', 'name', 'phone'];
+
 
 interface Referral {
   name: string;
@@ -48,10 +51,13 @@ export function GuidedSetup({
   initial,
   onDone,
   onSkipAll,
+  allowSkip = false,
 }: {
   initial: Record<string, any>;
   onDone: () => void;
   onSkipAll: () => void;
+  /** Owner only. Everyone else must give a photo, name and phone, with no way around them. */
+  allowSkip?: boolean;
 }) {
   const { user, refreshProfile } = useAuth();
 
@@ -184,6 +190,14 @@ export function GuidedSetup({
           }
           await writeProfile({ full_name: full, nickname: nickname.trim() || null });
         }
+        if (step === 'photo' && !avatarUrl && !allowSkip) {
+          toast.error('Add a profile photo to continue');
+          return;
+        }
+        if (step === 'phone' && !phone.trim() && !allowSkip) {
+          toast.error('Add your phone number');
+          return;
+        }
         if (step === 'phone' && phone.trim()) await writeProfile({ phone: phone.trim() });
         if (step === 'years' && years.trim()) {
           const n = Math.round(Number(years));
@@ -233,12 +247,14 @@ export function GuidedSetup({
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <Wordmark height={24} />
-          <button
-            onClick={onSkipAll}
-            className="min-h-11 text-[13px] text-muted-foreground hover:text-foreground"
-          >
-            Finish later
-          </button>
+          {allowSkip && (
+            <button
+              onClick={onSkipAll}
+              className="min-h-11 text-[13px] text-muted-foreground hover:text-foreground"
+            >
+              Finish later
+            </button>
+          )}
         </div>
 
         <div className="mb-5 flex items-center gap-1.5">
@@ -491,13 +507,15 @@ export function GuidedSetup({
             >
               <ChevronLeft className="h-4 w-4" /> Back
             </button>
-            <button
-              className="min-h-11 text-[13px] text-muted-foreground hover:text-foreground"
-              disabled={saving}
-              onClick={() => void next(true)}
-            >
-              Skip this
-            </button>
+            {(allowSkip || !REQUIRED_STEPS.includes(step)) && (
+              <button
+                className="min-h-11 text-[13px] text-muted-foreground hover:text-foreground"
+                disabled={saving}
+                onClick={() => void next(true)}
+              >
+                Skip this
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -303,7 +303,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
     const { error } = await supabase.from('profiles').update({
       full_name: editForm.full_name, email: editForm.email, phone: editForm.phone || null, direct_manager: editForm.direct_manager || null,
       status: editForm.status as any, team_id: editForm.team_id || null,
-      experience: (isManagerRole ? 'veteran' : editForm.experience) as any || 'rookie',
+      experience: (isManagerRole ? 'veteran' : 'rookie') as any,
       onboarding_status: editForm.onboarding_status || 'pending',
       region: editForm.region || null, office_name: editForm.office_name || null,
     }).eq('user_id', editUser.user_id);
@@ -1010,11 +1010,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               <div><label className="block text-sm font-medium text-foreground mb-1">Assigned Manager</label>
                 <select className="input-field w-full" value={editForm.direct_manager} onChange={e => setEditForm(f => ({ ...f, direct_manager: e.target.value }))}><option value="">None</option>{managers.map(m => <option key={m.user_id} value={m.full_name}>{m.full_name}</option>)}</select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Role</label>
-                <select className="input-field w-full" value={editForm.role} onChange={e => { const r = e.target.value; setEditForm(f => ({ ...f, role: r, experience: r === 'manager' || r === 'admin' || r === 'owner' ? 'veteran' : f.experience })); }}><option value="rookie">Rookie</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>
-              {editForm.role === 'rookie' && (
-                <div><label className="block text-sm font-medium text-foreground mb-1">Experience Level</label>
-                  <select className="input-field w-full" value={editForm.experience} onChange={e => setEditForm(f => ({ ...f, experience: e.target.value }))}><option value="rookie">Rookie</option><option value="veteran">Veteran</option></select></div>
-              )}
+                <select className="input-field w-full" value={editForm.role} onChange={e => { const r = e.target.value; setEditForm(f => ({ ...f, role: r, experience: r === 'manager' || r === 'admin' || r === 'owner' ? 'veteran' : 'rookie' })); }}><option value="rookie">Rookie</option><option value="manager">Manager / Veteran</option><option value="admin">Admin</option></select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Status</label>
                 <select className="input-field w-full" value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}><option value="active">Active</option><option value="nlc">Disabled (NLC)</option></select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Progress Status</label>

@@ -470,10 +470,10 @@ function LazyFallback() {
                  </ProtectedRoute>
                } />
 
-              {/* My Team (Manager only) */}
+              {/* My tree is managers only; the Team list is open to every signed-in member */}
               <Route path="/app/tree" element={<ProtectedRoute requiredRole="manager"><MyTreePage /></ProtectedRoute>} />
               <Route path="/app/team" element={
-                <ProtectedRoute requiredRole="manager" allowVeteran>
+                <ProtectedRoute>
                   <MyTeamPage />
                 </ProtectedRoute>
               } />

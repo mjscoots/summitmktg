@@ -85,6 +85,13 @@
       "when": 1797905848349,
       "tag": "0011_scope_shared_reads_to_active_members",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797917080379,
+      "tag": "0012_unify_roles_team_directory",
+      "breakpoints": true
     }
   ]
 }

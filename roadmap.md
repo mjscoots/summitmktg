@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 22 unified roles, required profile, optional paperwork, team activity (draft only, not published)
+- [x] One Role choice (Manager / Veteran or Rookie) on Team, the admin user edit and invites; role and experience change together in the database
+- [x] Managers can create Manager / Veteran invites; those sign-ups are approved managers at once
+- [x] Name, phone and photo required for every non-owner, with no skip; paperwork has Skip for now everywhere
+- [x] Team open to everyone with last active times; owner-only Contracts tab
+- [ ] Owner: publish the updated invite sign-up step with the draft (it stops resetting approval for Manager / Veteran links)
+
 ## December 22 Rookie view for managers (draft only, not published)
 - [x] Rookie view switch at the top of Learn Your Pitch for managers and up, off by default, kept for the browser session
 - [x] On: map, fork, lessons, direct links and video checks locked as for a first-year rep; off: full access

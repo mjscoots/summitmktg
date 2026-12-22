@@ -4,11 +4,11 @@ import { canOpenManage, desktopMain, manageFor, moreGroups, moreTopRows } from '
 const paths = (items: { path: string }[]) => items.map((item) => item.path);
 
 describe('who gets Team and the Manage dropdown', () => {
-  it('a first-year rep gets neither', () => {
+  it('a first-year rep gets Team but no Manage dropdown', () => {
     expect(canOpenManage('rookie', 'rookie')).toBe(false);
     expect(manageFor('Pest', 'rookie', 'rookie')).toEqual([]);
-    expect(paths(desktopMain('Pest', 'rookie', 'rookie'))).not.toContain('/app/team');
-    expect(paths(moreTopRows('rookie', 'rookie'))).not.toContain('/app/team');
+    expect(paths(desktopMain('Pest', 'rookie', 'rookie'))).toContain('/app/team');
+    expect(paths(moreTopRows('rookie', 'rookie'))).toContain('/app/team');
     expect(moreGroups('Pest', 'rookie', 'rookie').map((group) => group.title)).not.toContain('Manage');
   });
 

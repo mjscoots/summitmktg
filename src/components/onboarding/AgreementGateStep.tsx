@@ -34,10 +34,12 @@ interface AgreementGateStepProps {
   bodyMd: string;
   onSign: (typedName: string) => Promise<void>;
   onBack?: () => void;
+  /** Signing never blocks the app: this lets the rep through without signing. */
+  onSkip?: () => void;
 }
 
-/** Step 2 of the first-access gate: the rep reads the active paperwork and signs it. */
-export function AgreementGateStep({ title, bodyMd, onSign, onBack }: AgreementGateStepProps) {
+/** Step 2 of the first-access gate: the rep reads the active paperwork and signs it, or skips it for now. */
+export function AgreementGateStep({ title, bodyMd, onSign, onBack, onSkip }: AgreementGateStepProps) {
   const [agreed, setAgreed] = useState(false);
   const [typedName, setTypedName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -64,7 +66,7 @@ export function AgreementGateStep({ title, bodyMd, onSign, onBack }: AgreementGa
         <p className="text-xs font-semibold uppercase tracking-wider text-[#FF6A00]">Step 2 of 2</p>
         <DialogTitle className="text-xl text-white">Your paperwork</DialogTitle>
         <DialogDescription className="text-white/60">
-          Read your paperwork below, then sign to continue.
+          Read your paperwork below, then sign. You can also skip this for now.
         </DialogDescription>
       </DialogHeader>
 
@@ -115,6 +117,16 @@ export function AgreementGateStep({ title, bodyMd, onSign, onBack }: AgreementGa
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Sign &amp; continue
         </button>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={saving}
+            className="min-h-[48px] w-full rounded-lg border border-white/15 text-sm font-semibold text-white transition hover:bg-white/5 disabled:opacity-50"
+          >
+            Skip for now
+          </button>
+        )}
         {onBack && (
           <button
             type="button"

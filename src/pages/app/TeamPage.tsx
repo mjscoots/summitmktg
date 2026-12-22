@@ -1,3 +1,4 @@
+import { formatLastActive, isActiveNow } from '@/lib/lastActive';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,7 +65,6 @@ interface TeamMemberLocal {
   team_id?: string | null;
   time_this_week_minutes?: number | null;
   last_active_at?: string | null;
-  is_active_now?: boolean | null;
 }
 
 type DailyTimeRow = import('@/lib/timeSplit').DailyTimeRow;
@@ -145,17 +145,6 @@ export default function TeamPage() {
   };
 
   // Relative time for last active
-  const getLastActive = (lastActive: string | null | undefined, isActiveNow: boolean | null | undefined) => {
-    if (isActiveNow) return 'Active now';
-    if (!lastActive) return 'Never';
-    const diff = Date.now() - new Date(lastActive).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
-  };
 
   // Filtered members for Members view
   const filteredMembers = useMemo(() => {
@@ -209,7 +198,6 @@ export default function TeamPage() {
         team_id: p.team_id,
         time_this_week_minutes: p.time_this_week_minutes,
         last_active_at: p.last_active_at,
-        is_active_now: p.is_active_now,
       }));
 
       setAllMembers(membersWithRoles);
@@ -736,11 +724,11 @@ export default function TeamPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
-                              {member.is_active_now && (
+                              {isActiveNow(member.last_active_at) && (
                                 <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                               )}
-                              <span className={cn("text-xs", member.is_active_now ? "text-primary font-medium" : "text-muted-foreground")}>
-                                {getLastActive(member.last_active_at, member.is_active_now)}
+                              <span className={cn("text-xs", isActiveNow(member.last_active_at) ? "text-primary font-medium" : "text-muted-foreground")}>
+                                {formatLastActive(member.last_active_at)}
                               </span>
                             </div>
                           </td>
