@@ -78,6 +78,13 @@
       "when": 1797752824066,
       "tag": "0010_apply_chat_and_team_select_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797905848349,
+      "tag": "0011_scope_shared_reads_to_active_members",
+      "breakpoints": true
     }
   ]
 }

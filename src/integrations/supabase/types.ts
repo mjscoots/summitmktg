@@ -8871,6 +8871,7 @@ export type Database = {
       ingest_pest_revenue: { Args: { batch: Json }; Returns: Json }
       invite_lookup: { Args: { p_token: string }; Returns: Json }
       invite_preview: { Args: { p_token: string }; Returns: Json }
+      is_active_member: { Args: { _uid: string }; Returns: boolean }
       is_chat_admin: { Args: { _uid: string }; Returns: boolean }
       is_chat_staff: { Args: { _uid: string }; Returns: boolean }
       is_course_complete: {
