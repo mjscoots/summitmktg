@@ -24,6 +24,8 @@ import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AppBackContext } from '@/contexts/AppBackContext';
 import { InstallAppStep } from '@/components/shared/InstallAppStep';
+import { explicitBackRoute } from '@/lib/navActive';
+import { canOpenManage } from '@/lib/appNav';
 
 
 
@@ -35,39 +37,20 @@ interface AppLayoutProps {
   fullHeight?: boolean;
 }
 
-function explicitBackRoute(pathname: string): string {
-  if (/^\/app\/training\/pitch\/[^/]+/.test(pathname)) return '/app/training/pitch';
-  if (pathname === '/app/training/pitch') return '/app/training';
-  if (pathname === '/app/training/manager-videos') return '/app/manage';
-  if (/^\/app\/training\/videos\/[^/]+/.test(pathname)) return '/app/training/videos';
-  if (pathname === '/app/training/videos') return '/app/training';
-  if (/^\/app\/training\/manager-manual\/[^/]+/.test(pathname)) return '/app/training/manager-manual';
-  if (pathname === '/app/training/manager-manual') return '/app/training';
-  if (pathname === '/app/interview-process') return '/app/training';
-  if (/^\/app\/interviews\/(legacy\/)?[123]$/.test(pathname)) return '/app/forms';
-  if (pathname === '/app/one-on-ones/prep') return '/app/forms?section=weekly-1on1s';
-  const lessonMatch = pathname.match(/^\/app\/training\/([^/]+)\/[^/]+/);
-  if (lessonMatch) return `/app/training/${lessonMatch[1]}`;
-  if (/^\/app\/training\/[^/]+/.test(pathname)) return '/app/training';
-  if (pathname === '/app/manage') return '/app';
-  if (/^\/app\/person\/[^/]+/.test(pathname)) return '/app/team';
-  if (['/app/rep-pipeline', '/app/forms', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
-  return '/app';
-}
-
 export function AppLayout({ children, fullHeight }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const showBack = location.pathname !== '/app';
-  // Back returns to the page the person came from; the parent route is only for a cold open with no in-app history.
+  const { role, profile } = useAuth();
+  // Back is always one screen: the screen the person came from, or on a cold open (a link, a refresh) the page one level up.
   const goBack = () => {
     if (window.history.state && typeof window.history.state.idx === 'number' && window.history.state.idx > 0) {
       navigate(-1);
     } else {
-      navigate(explicitBackRoute(location.pathname));
+      // The parent takes this screen's place, so the next Back keeps climbing instead of bouncing back down here.
+      navigate(explicitBackRoute(location.pathname, location.search, { canManage: canOpenManage(role, profile?.experience) }), { replace: true });
     }
   };
-  const { role } = useAuth();
   const isManager = isManagerOrAbove(role);
   useSmartNotifications();
   useAppearanceSync();

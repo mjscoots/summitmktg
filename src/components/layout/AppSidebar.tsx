@@ -21,6 +21,7 @@ import { useNewLeads } from '@/hooks/useNewLeads';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { desktopMain, manageFor, type NavDest } from '@/lib/appNav';
+import { isFormsPath, isLearnPath, isManagePath, isTeamPath, under } from '@/lib/navActive';
 
 
 type NavItem = NavDest;
@@ -61,41 +62,26 @@ export function AppSidebar() {
     navigate('/');
   };
 
-  const FORMS_PATHS = ['/app/forms', '/app/interviews', '/app/manager-meeting', '/app/one-on-ones', '/app/weekly-one-on-ones'];
-
   const isActive = (fullPath: string) => {
     const [path, query] = fullPath.split('?');
-    if (path === '/app') return location.pathname === '/app';
+    const { pathname, search } = location;
+    if (path === '/app') return pathname === '/app';
     // Three menu rows open Forms; the section in the address says which one is lit.
     if (path === '/app/forms') {
-      if (!FORMS_PATHS.some((prefix) => location.pathname.startsWith(prefix))) return false;
+      if (!isFormsPath(pathname, search)) return false;
       const want = query ? new URLSearchParams(query).get('section') : null;
-      if (location.pathname.startsWith('/app/interviews')) return want === 'interviews';
-      if (location.pathname.startsWith('/app/one-on-ones')) return want === 'weekly-1on1s';
-      return want === new URLSearchParams(location.search).get('section');
+      if (under(pathname, '/app/interviews') || under(pathname, '/app/interview-process')) return want === 'interviews';
+      if (under(pathname, '/app/one-on-ones')) return want === 'weekly-1on1s';
+      return want === new URLSearchParams(search).get('section');
     }
     if (path === '/app/links') {
-      return (
-        location.pathname.startsWith('/app/links') ||
-        location.pathname.startsWith('/app/notepad') ||
-        location.pathname.startsWith('/app/calculators') ||
-        location.pathname.startsWith('/app/logistics') ||
-        location.pathname.startsWith('/app/estimate-earnings')
-      );
+      return ['/app/links', '/app/notepad', '/app/calculators', '/app/logistics', '/app/estimate-earnings'].some((base) => under(pathname, base));
     }
-    if (path === '/app/team') {
-      return location.pathname.startsWith('/app/team') || location.pathname.startsWith('/app/members');
-    }
-    if (path === '/app/recruits') {
-      return location.pathname.startsWith('/app/recruits') || location.pathname.startsWith('/app/recruiting');
-    }
-    if (path === '/app/training/videos') {
-      return location.pathname.startsWith('/app/training/videos') || location.pathname.startsWith('/app/videos');
-    }
-    if (path === '/app/training') {
-      return location.pathname.startsWith('/app/training') && !location.pathname.startsWith('/app/training/videos');
-    }
-    return location.pathname.startsWith(path);
+    if (path === '/app/team') return isTeamPath(pathname);
+    if (path === '/app/recruits') return under(pathname, '/app/recruits') || under(pathname, '/app/recruiting');
+    // Learn has no Videos row of its own, so the library, a category and the player all keep Learn lit.
+    if (path === '/app/training') return isLearnPath(pathname, search);
+    return under(pathname, path);
   };
 
   const getBadge = (path: string) => {
@@ -108,7 +94,8 @@ export function AppSidebar() {
 
   const managementNavItems = manageFor(activeVertical, role, profile?.experience);
   const manageChildActive = managementNavItems.some((item) => isActive(item.path));
-  const onManagePage = location.pathname === '/app/manage';
+  // Any page under Manage keeps the Manage parent lit, even one with no row of its own in the dropdown.
+  const onManagePage = isManagePath(location.pathname, location.search);
   const [manageOpen, setManageOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('sidebar:manage-open') === '1';
@@ -241,6 +228,7 @@ export function AppSidebar() {
               aria-expanded={collapsed ? undefined : manageOpen}
               aria-controls={collapsed ? undefined : 'sidebar-manage-menu'}
               aria-label={collapsed ? 'Manage' : undefined}
+              data-active={manageChildActive || onManagePage ? 'true' : undefined}
               onClick={() => {
                 // The narrow icon rail has no room for a dropdown, so it opens the Manage page.
                 if (collapsed) navigate('/app/manage');
@@ -248,7 +236,7 @@ export function AppSidebar() {
               }}
               className={cn(
                 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-manage transition-colors duration-200 hover:bg-manage/10',
-                (manageChildActive || onManagePage) && !manageOpen && 'bg-manage/10',
+                (manageChildActive || onManagePage) && 'bg-manage/10',
                 collapsed && 'justify-center px-2'
               )}
             >

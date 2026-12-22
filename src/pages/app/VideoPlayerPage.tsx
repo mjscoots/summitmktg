@@ -1,6 +1,6 @@
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
@@ -17,6 +17,7 @@ import { useVideoBookmarks } from '@/hooks/useVideoBookmarks';
 import { VideoNotesPanel } from '@/components/training/VideoNotesPanel';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { Database } from '@/integrations/supabase/types';
+import { videoGroupParam } from '@/lib/navActive';
 
 type TrainingVideo = Database['public']['Tables']['training_videos']['Row'];
 
@@ -45,6 +46,11 @@ export default function VideoPlayerPage() {
   const { user } = useAuth();
   const { activeVertical } = useWorkspace();
   const navigate = useNavigate();
+  const location = useLocation();
+  // The category this video was opened from rides along in the address, so Back returns to that same list.
+  const group = videoGroupParam(location.search);
+  const groupQuery = group ? `?group=${group}` : '';
+  const videosRoute = `/app/training/videos${groupQuery}`;
   const isMobile = useIsMobile();
   const { bookmarkedIds, toggleBookmark } = useVideoBookmarks();
   const [video, setVideo] = useState<TrainingVideo | null>(null);
@@ -242,7 +248,7 @@ export default function VideoPlayerPage() {
       <AppLayout>
         <div className="max-w-4xl mx-auto px-4 py-12 text-center text-muted-foreground">
           <p>Video not found.</p>
-          <Button variant="outline" className="mt-4" onClick={() => navigate('/app/training/videos')}>
+          <Button variant="outline" className="mt-4" onClick={() => navigate(videosRoute)}>
             Back to Videos
           </Button>
         </div>
@@ -254,7 +260,7 @@ export default function VideoPlayerPage() {
     <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-6">
         {/* Back Button */}
-        <PageBackButton to="/app/training/videos" label="Videos" />
+        <PageBackButton to={videosRoute} label="Videos" />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Video Area */}
@@ -374,7 +380,7 @@ export default function VideoPlayerPage() {
                           </div>
                         )}
                         <div
-                          onClick={() => navigate(`/app/training/videos/${rv.id}`)}
+                          onClick={() => navigate(`/app/training/videos/${rv.id}${groupQuery}`)}
                           className={cn(
                             "flex gap-3 cursor-pointer group",
                             rvWatched && "opacity-60"

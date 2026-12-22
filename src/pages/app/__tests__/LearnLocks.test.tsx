@@ -435,13 +435,15 @@ describe('Learn locks with mocked data only', () => {
       { roleValue: 'rookie', experienceValue: 'veteran' },
       ...['manager', 'president', 'admin', 'owner'].map((roleValue) => ({ roleValue, experienceValue: 'rookie' })),
     ];
-    const links = ['/app/training/manager-manual', '/app/training/management-basics', '/app/interview-process', '/app/forms?section=weekly-1on1s'];
+    // The Blueprint is the only manager card on Learn; the other manager pages stay in the app but are not listed here.
+    const links = ['/app/training/manager-manual'];
+    const notOnLearn = ['/app/training/management-basics', '/app/interview-process', '/app/forms?section=weekly-1on1s', '/app/training/manager'];
     for (const person of outside) {
       signInAs(person);
       expect(canSeeManagerTraining(role, experience)).toBe(false);
       const page = render(createElement(TrainingPage));
       expect(page).not.toContain('Manager Material');
-      for (const link of links) expect(page).not.toContain(`href="${link.replace('&', '&amp;')}"`);
+      for (const link of [...links, ...notOnLearn]) expect(page).not.toContain(`href="${link}"`);
       expect(render(createElement(ManagerTrainingGate, null, 'MANAGER ONLY CONTENT'))).not.toContain('MANAGER ONLY CONTENT');
     }
     for (const person of inside) {
@@ -450,6 +452,7 @@ describe('Learn locks with mocked data only', () => {
       const page = render(createElement(TrainingPage));
       expect(page).toContain('Manager Material');
       for (const link of links) expect(page).toContain(`href="${link}"`);
+      for (const link of notOnLearn) expect(page).not.toContain(`href="${link}"`);
       expect(render(createElement(ManagerTrainingGate, null, 'MANAGER ONLY CONTENT'))).toContain('MANAGER ONLY CONTENT');
     }
     complete = false;

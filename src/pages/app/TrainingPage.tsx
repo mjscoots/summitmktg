@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ClipboardList, Lock, PhoneCall, Play, Target, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Lock, Play, Target, type LucideIcon } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -45,12 +45,12 @@ function LearnCard({ title, description, to, locked = false, icon }: LearnCardPr
   );
 }
 
-/** Manager Material is blue on purpose (owner, Dec 22 2026), so it never reads as the orange core training. */
+/**
+ * Manager Material is blue on purpose (owner, Dec 22 2026), so it never reads as the orange core training.
+ * The Blueprint is the only manager card on Learn; the other manager pages stay in the app, reached from Manage.
+ */
 const MANAGER_MATERIAL: { title: string; description: string; to: string; icon: LucideIcon }[] = [
   { title: 'The Blueprint', description: 'Manager Training Manual', to: '/app/training/manager-manual', icon: BookOpen },
-  { title: 'Management Basics', description: 'Recruiting Resources', to: '/app/training/management-basics', icon: Users },
-  { title: 'Interview Process', description: 'Intro call script, first call, and recruiting call practice', to: '/app/interview-process', icon: PhoneCall },
-  { title: 'Weekly 1-on-1 Forms', description: 'The rookie and manager weekly check-ins', to: '/app/forms?section=weekly-1on1s', icon: ClipboardList },
 ];
 
 function ManagerMaterialCard({ title, description, to, icon: Icon }: (typeof MANAGER_MATERIAL)[number]) {
@@ -133,7 +133,7 @@ export default function TrainingPage() {
                   <span className="inline-flex rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-400">Manager Material</span>
                   <span className="text-[13px] text-muted-foreground">For leading a team. First-year reps do not see this.</span>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3">
                   {MANAGER_MATERIAL.map((card) => <ManagerMaterialCard key={card.to} {...card} />)}
                 </div>
               </section>

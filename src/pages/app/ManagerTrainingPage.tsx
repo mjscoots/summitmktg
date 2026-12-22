@@ -70,7 +70,7 @@ export default function ManagerTrainingPage() {
         <section className="mt-8" aria-label="Interview and 1-on-1 guides">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Interview and 1-on-1 guides</h2>
           <div className="space-y-3">
-            <GroupLink to="/app/interview-process" title="Interview process" description="Intro call script, first call, and recruiting call practice" icon={MessagesSquare} />
+            <GroupLink to="/app/interview-process?from=learn" title="Interview process" description="Intro call script, first call, and recruiting call practice" icon={MessagesSquare} />
             <GroupLink to="/app/forms" title="Interview forms" description="Interview 1, 2 and 3" icon={ClipboardList} />
             <GroupLink to="/app/forms?section=weekly-1on1s" title="Weekly 1:1 forms" description="Rookie and manager weekly check-ins" icon={ClipboardList} />
             <GroupLink to="/app/one-on-ones/prep" title="1:1 prep" description="Get ready for your Monday 1:1" icon={ClipboardList} />

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { phoneBar } from '@/lib/appNav';
+import { phoneTabKey } from '@/lib/navActive';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
 import { useComposerKeyboard } from '@/lib/composerKeyboard';
@@ -22,10 +23,9 @@ export function MobileBottomNav() {
   const { role, profile } = useAuth();
   const items = phoneBar(activeVertical, role, profile?.experience);
 
-  const isActive = (path: string) =>
-    path === '/app' ? location.pathname === '/app' : location.pathname.startsWith(path);
-
-  const activeIndex = items.findIndex((item) => isActive(item.path));
+  // One tab is always lit: a page that is not Home, Learn, Chat or Leaderboard lives under More.
+  const activeKey = phoneTabKey(location.pathname, location.search);
+  const activeIndex = items.findIndex((item) => item.key === activeKey);
 
   const rowRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);

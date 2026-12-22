@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import type { Database } from '@/integrations/supabase/types';
 import { verticalFilter } from '@/lib/workspaceScope';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
+import { videoGroupParam } from '@/lib/navActive';
 
 type TrainingVideo = Database['public']['Tables']['training_videos']['Row'];
 
@@ -57,7 +58,26 @@ export default function TrainingVideosPage() {
   const [videos, setVideos] = useState<TrainingVideo[]>([]);
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  const location = useLocation();
+  const [, setSearchParams] = useSearchParams();
+  // The open category lives in the address (/app/training/videos?group=patps), so Back steps out of it one screen at a time.
+  const groupParam = videoGroupParam(location.search);
+  const activeGroup = groupParam && (groupParam === 'bookmarks' || CATEGORY_GROUPS.some((group) => group.key === groupParam)) ? groupParam : null;
+  // Opening a category is a new screen, so it adds a step to Back.
+  const openGroup = (key: string) =>
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('group', key);
+      return next;
+    }, { state: { fromVideosOverview: true } });
+  // All Categories is one step back to the overview. After a direct link there is no overview behind this screen, so it takes its place.
+  const closeGroup = () => {
+    const cameFromOverview = (location.state as { fromVideosOverview?: boolean } | null)?.fromVideosOverview === true;
+    if (cameFromOverview && typeof window.history.state?.idx === 'number' && window.history.state.idx > 0) navigate(-1);
+    else navigate('/app/training/videos', { replace: true });
+  };
+  // A video opened from a category carries it, so Back from the player returns to the same list.
+  const videoPath = (id: string) => `/app/training/videos/${id}${activeGroup ? `?group=${activeGroup}` : ''}`;
   const [noteVideoIds, setNoteVideoIds] = useState<Set<string>>(new Set());
   const { bookmarkedIds } = useVideoBookmarks();
   const [bookmarkData, setBookmarkData] = useState<Record<string, string>>({});
@@ -162,7 +182,7 @@ export default function TrainingVideosPage() {
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto px-4 py-6">
-        <PageBackButton to="/app/training" label="Training" />
+        <PageBackButton to={activeGroup ? '/app/training/videos' : '/app/training'} label={activeGroup ? 'Videos' : 'Training'} />
 
         {/* Header */}
         <PageHeader
@@ -187,7 +207,7 @@ export default function TrainingVideosPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={e => { setSearchQuery(e.target.value); if (e.target.value) setActiveGroup(null); }}
+            onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search videos..."
             className="w-full h-11 pl-10 pr-10 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all"
           />
@@ -216,7 +236,7 @@ export default function TrainingVideosPage() {
                     key={video.id}
                     video={video}
                     isWatched={watchedIds.has(video.id)}
-                    onClick={() => navigate(`/app/training/videos/${video.id}`)}
+                    onClick={() => navigate(videoPath(video.id))}
                     highlightTitle={renderHighlightedTitle(video.title)}
                     hasNotes={noteVideoIds.has(video.id)}
                     isBookmarked={bookmarkedIds.has(video.id)}
@@ -225,11 +245,11 @@ export default function TrainingVideosPage() {
               </div>
             )}
           </>
-        ) : activeGroup ? (
+        ) : activeGroup === 'bookmarks' ? null : activeGroup ? (
           /* Category Detail View */
           <>
             <button
-              onClick={() => setActiveGroup(null)}
+              onClick={closeGroup}
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -258,7 +278,7 @@ export default function TrainingVideosPage() {
                     key={video.id}
                     video={video}
                     isWatched={watchedIds.has(video.id)}
-                    onClick={() => navigate(`/app/training/videos/${video.id}`)}
+                    onClick={() => navigate(videoPath(video.id))}
                     hasNotes={noteVideoIds.has(video.id)}
                     isBookmarked={bookmarkedIds.has(video.id)}
                   />
@@ -272,7 +292,7 @@ export default function TrainingVideosPage() {
             {/* Bookmarks quick-access */}
             {videos.filter(v => bookmarkedIds.has(v.id)).length > 0 && (
               <button
-                onClick={() => setActiveGroup('bookmarks')}
+                onClick={() => openGroup('bookmarks')}
                 className="w-full flex items-center gap-3 p-4 mb-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-all group"
               >
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -300,7 +320,7 @@ export default function TrainingVideosPage() {
                 return (
                   <button
                     key={group.key}
-                    onClick={() => setActiveGroup(group.key)}
+                    onClick={() => openGroup(group.key)}
                     className={cn(
                       "text-left p-5 rounded-xl border transition-all group",
                       "bg-card hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5",
@@ -360,7 +380,7 @@ export default function TrainingVideosPage() {
                         key={video.id}
                         video={video}
                         isWatched={watchedIds.has(video.id)}
-                        onClick={() => navigate(`/app/training/videos/${video.id}`)}
+                        onClick={() => navigate(videoPath(video.id))}
                         hasNotes={noteVideoIds.has(video.id)}
                         isBookmarked={bookmarkedIds.has(video.id)}
                       />
@@ -376,7 +396,7 @@ export default function TrainingVideosPage() {
         {activeGroup === 'bookmarks' && !searchQuery.trim() && (
           <>
             <button
-              onClick={() => setActiveGroup(null)}
+              onClick={closeGroup}
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -402,7 +422,7 @@ export default function TrainingVideosPage() {
                     key={video.id}
                     video={video}
                     isWatched={watchedIds.has(video.id)}
-                    onClick={() => navigate(`/app/training/videos/${video.id}`)}
+                    onClick={() => navigate(videoPath(video.id))}
                     hasNotes={noteVideoIds.has(video.id)}
                     isBookmarked={true}
                     bookmarkedAt={bookmarkData[video.id]}
