@@ -36,12 +36,12 @@ export function pitchStepUnlocked(
 }
 
 export function usePitchTrack() {
-  const { user, role } = useAuth();
+  const { user, role, profile } = useAuth();
   const [steps, setSteps] = useState<PitchStep[]>([]);
   const [progressRows, setProgressRows] = useState<PitchStepProgress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const bypass = isManagerOrAbove(role);
+  const bypass = isManagerOrAbove(role) || profile?.experience === 'veteran';
   const { latestByChapter, isLoading: checksLoading, loadError: checksError, refresh: refreshChecks } = usePitchChapterChecks();
   const { canViewAll, viewAll, setViewAll } = usePitchViewAll();
 

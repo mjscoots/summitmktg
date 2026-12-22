@@ -21,7 +21,7 @@ const SHOW_MANAGER_VIDEOS = false;
 const TOOLS = [
   { label: 'Team', to: '/app/team', icon: Users },
   { label: 'New Rep Pipeline', to: '/app/rep-pipeline', icon: ClipboardList },
-  { label: 'Interviews', to: '/app/forms', icon: ClipboardList },
+  { label: 'Forms & 1:1s', to: '/app/forms', icon: ClipboardList },
   { label: 'Leads', to: '/app/leads', icon: PhoneCall },
   { label: 'Pitch videos', to: '/app/pitch-approvals', icon: Video },
 ];

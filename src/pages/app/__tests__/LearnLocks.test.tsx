@@ -18,13 +18,15 @@ let checks = new Map<number, { score: number }>();
 let complete = false;
 let bypass = false;
 let viewAll = false;
+let role = 'owner';
+let experience = 'rookie';
 let lastOpenArgument: boolean | undefined;
 mock.module('@/components/layout/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => children }));
 mock.module('@/components/training/ChapterVideoCheck', () => ({
   ChapterVideoCheck: ({ ready }: { ready: boolean }) => createElement('li', null, 'Chapter video check', ready ? 'Video check ready' : 'Unlock this chapter to start the video check.'),
 }));
 mock.module('@/hooks/useNextManualChapter', () => ({ useNextManualChapter: () => null }));
-mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role: 'owner', profile: { experience: 'rookie' } }) }));
+mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role, profile: { experience } }) }));
 mock.module('@/integrations/supabase/client', () => ({ supabase: { from: () => { throw new Error('Tests must never access data'); } } }));
 mock.module('@/hooks/usePitchTrack', () => ({
   usePitchTrack: () => ({ steps, chapters: buildPitchChapters(steps), latestByChapter: checks, progress: new Map(), complete, bypass, viewAll, canViewAll: true, setViewAll: () => {}, isLoading: false, hasStarted: false, nextStep: steps[0], refreshChecks: async () => {} }),
@@ -69,11 +71,21 @@ describe('Learn locks with mocked data only', () => {
     expect(backyard.indexOf('Returns to Close')).toBeGreaterThan(backyard.indexOf('data-map-step="reclose"'));
     for (const number of [3, 4, 5, 6, 7]) expect(mapSection(html, number)).toContain('Video check');
   });
-  it('with View all off, locked steps stay visible, dimmed and padlocked, and cannot be opened, for either bypass value', () => {
+  it('with View all off, rookies stay locked while manager and veteran bypasses open every step', () => {
     checks = new Map(); viewAll = false;
-    for (const bypassValue of [false, true]) {
-      bypass = bypassValue;
+    const cases = [
+      { roleValue: 'rookie', experienceValue: 'rookie', bypassValue: false },
+      { roleValue: 'manager', experienceValue: 'rookie', bypassValue: true },
+      { roleValue: 'rookie', experienceValue: 'veteran', bypassValue: true },
+    ];
+    for (const { roleValue, experienceValue, bypassValue } of cases) {
+      role = roleValue; experience = experienceValue; bypass = bypassValue;
       const html = plain(render(createElement(PitchTrackPage)));
+      if (bypassValue) {
+        expect([...html.matchAll(/href="\/app\/training\/pitch\/([^"]+)"/g)].map((match) => match[1])).toEqual(MAP_KEYS);
+        expect(html).not.toContain('data-state="locked"');
+        continue;
+      }
       expect(mapSection(html, 1)).toContain('href="/app/training/pitch/intro"');
       expect(mapSection(html, 1)).toContain('data-state="current"');
       expect(html).toMatch(/data-map-fork="true" data-state="locked"><div aria-disabled="true"/);
@@ -90,6 +102,7 @@ describe('Learn locks with mocked data only', () => {
       expect(mapSection(html, 6)).toContain('Justified price drop');
       expect([...html.matchAll(/href="\/app\/training\/pitch\/([^"]+)"/g)].map((match) => match[1])).toEqual(['intro']);
     }
+    role = 'owner'; experience = 'rookie';
   });
   it('passing a video check opens exactly the next section and the fork, and checks the passed one', () => {
     checks = new Map([[1, { score: 75 }]]); viewAll = false; bypass = false;
@@ -149,14 +162,19 @@ describe('Learn locks with mocked data only', () => {
     expect([...strip.matchAll(/data-current="true"/g)]).toHaveLength(1);
     expect([...strip.matchAll(/data-passed="true"/g)]).toHaveLength(1);
   });
-  it('direct locked part links show the script only with View all on or real chapter completion', () => {
+  it('direct locked part links open with a bypass, View all, or real chapter completion', () => {
     checks = new Map(); viewAll = false;
     for (const bypassValue of [false, true]) {
       bypass = bypassValue;
       const html = render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey');
-      expect(lastOpenArgument).toBe(false);
-      expect(html).toContain('Complete Intro to unlock');
-      expect(html).not.toContain('SECRET LOCKED SCRIPT');
+      expect(lastOpenArgument).toBe(bypassValue);
+      if (bypassValue) {
+        expect(html).toContain('SECRET LOCKED SCRIPT');
+        expect(html).not.toContain('Complete Intro to unlock');
+      } else {
+        expect(html).toContain('Complete Intro to unlock');
+        expect(html).not.toContain('SECRET LOCKED SCRIPT');
+      }
     }
     bypass = false; viewAll = true;
     expect(render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey')).toContain('SECRET LOCKED SCRIPT');
@@ -165,7 +183,7 @@ describe('Learn locks with mocked data only', () => {
     expect(render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey')).toContain('SECRET LOCKED SCRIPT');
     expect(lastOpenArgument).toBe(false);
   });
-  it('training cards and both video gates ignore role and overview bypasses until completion', () => {
+  it('training cards stay locked while manager and veteran bypasses open both video gates', () => {
     bypass = true; viewAll = true; complete = false;
     checks = new Map([[1, { score: 80 }]]);
     const html = render(createElement(TrainingPage));
@@ -173,6 +191,13 @@ describe('Learn locks with mocked data only', () => {
     expect(html).not.toMatch(/Chapter \d of \d/);
     expect(html).not.toContain('href="/app/training/summer-sales-manual"');
     expect(html).not.toContain('href="/app/training/videos"');
+    for (const [roleValue, experienceValue] of [['manager', 'rookie'], ['rookie', 'veteran']]) {
+      role = roleValue; experience = experienceValue;
+      for (const Gate of [PitchVideoLibraryGate, PitchVideoPlayerGate]) {
+        expect(render(createElement(Gate, null, 'PRIVATE VIDEO CONTENT'))).toContain('PRIVATE VIDEO CONTENT');
+      }
+    }
+    role = 'rookie'; experience = 'rookie'; bypass = false; viewAll = false;
     for (const Gate of [PitchVideoLibraryGate, PitchVideoPlayerGate]) {
       expect(render(createElement(Gate, null, 'PRIVATE VIDEO CONTENT'))).toContain('Videos locked');
       expect(render(createElement(Gate, null, 'PRIVATE VIDEO CONTENT'))).not.toContain('PRIVATE VIDEO CONTENT');

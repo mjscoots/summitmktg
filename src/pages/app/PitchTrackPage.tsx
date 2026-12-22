@@ -8,7 +8,7 @@ import { PitchRoadmap } from '@/components/training/PitchRoadmap';
 
 /** Learn Your Pitch: the pitch map is the page. */
 export default function PitchTrackPage() {
-  const { steps, chapters, latestByChapter, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
+  const { steps, chapters, latestByChapter, bypass, canViewAll, viewAll, setViewAll, isLoading, loadError, refreshChecks } = usePitchTrack();
 
   return (
     <AppLayout>
@@ -36,7 +36,7 @@ export default function PitchTrackPage() {
             {steps.length === 0 ? (
               <div className="rounded-[var(--radius)] border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Pitch steps are being prepared.</div>
             ) : (
-              <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} viewAll={viewAll} onGraded={refreshChecks} />
+              <PitchRoadmap steps={steps} chapters={chapters} latestByChapter={latestByChapter} viewAll={bypass || viewAll} onGraded={refreshChecks} />
             )}
           </>
         )}

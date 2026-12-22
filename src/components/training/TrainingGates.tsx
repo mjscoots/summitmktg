@@ -28,22 +28,22 @@ function LockedVideos() {
 }
 
 export function PitchVideoLibraryGate({ children }: { children: ReactNode }) {
-  const { complete, isLoading } = usePitchTrack();
+  const { complete, bypass, isLoading } = usePitchTrack();
   if (isLoading) return <GateLoading />;
-  if (!complete) return <LockedVideos />;
+  if (!complete && !bypass) return <LockedVideos />;
   return <>{children}</>;
 }
 
 export function PitchVideoPlayerGate({ children }: { children: ReactNode }) {
   const { videoId } = useParams();
   const { profile } = useAuth();
-  const { complete, isLoading } = usePitchTrack();
+  const { complete, bypass, isLoading } = usePitchTrack();
   const [managerVideo, setManagerVideo] = useState(false);
-  const [categoryLoading, setCategoryLoading] = useState(profile?.experience === 'veteran' && !complete);
+  const [categoryLoading, setCategoryLoading] = useState(profile?.experience === 'veteran' && !complete && !bypass);
   const isVeteran = profile?.experience === 'veteran';
 
   useEffect(() => {
-    if (!isVeteran || complete || !videoId) {
+    if (bypass || !isVeteran || complete || !videoId) {
       setCategoryLoading(false);
       return;
     }
@@ -57,10 +57,10 @@ export function PitchVideoPlayerGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [videoId, isVeteran, complete]);
+  }, [videoId, isVeteran, complete, bypass]);
 
   if (isLoading || categoryLoading) return <GateLoading />;
-  if (!complete && !(isVeteran && managerVideo)) return <LockedVideos />;
+  if (!complete && !bypass && !(isVeteran && managerVideo)) return <LockedVideos />;
   return <>{children}</>;
 }
 
