@@ -8048,6 +8048,7 @@ export type Database = {
         Args: {
           _first_name: string
           _last_name?: string
+          _manager_id?: string
           _phone?: string
           _team_id?: string
           _vertical?: string
@@ -8882,6 +8883,10 @@ export type Database = {
       is_fiber_editor: { Args: { _uid: string }; Returns: boolean }
       is_first_week_eligible: { Args: { _target: string }; Returns: boolean }
       is_gated_recruit: { Args: { _uid: string }; Returns: boolean }
+      is_in_manager_scope: {
+        Args: { _actor: string; _target: string }
+        Returns: boolean
+      }
       is_in_my_downline: { Args: { _child: string }; Returns: boolean }
       is_in_my_system: {
         Args: { _target: string; _uid: string }
@@ -9235,6 +9240,10 @@ export type Database = {
         }[]
       }
       promote_blitz_waitlist: { Args: { p_event_id: string }; Returns: number }
+      reassign_downline_rep: {
+        Args: { _new_manager_id: string; _rep_user_id: string }
+        Returns: Json
+      }
       recalc_vertical_enrollment: {
         Args: { _user: string; _vertical: string }
         Returns: undefined
@@ -9396,6 +9405,13 @@ export type Database = {
         Returns: Json
       }
       set_day_one_items: { Args: { _video_ids: string[] }; Returns: undefined }
+      set_downline_rep_role: {
+        Args: {
+          _new_role: Database["public"]["Enums"]["app_role"]
+          _rep_user_id: string
+        }
+        Returns: Json
+      }
       set_manager_seat: {
         Args: { _grant: boolean; _user_id: string }
         Returns: undefined
@@ -9526,6 +9542,15 @@ export type Database = {
       }
       touch_last_login: { Args: Record<PropertyKey, never>; Returns: undefined }
       undo_import_batch: { Args: { _batch_id: string }; Returns: Json }
+      update_downline_rep_info: {
+        Args: {
+          _experience?: Database["public"]["Enums"]["experience_level"]
+          _full_name?: string
+          _phone?: string
+          _rep_user_id: string
+        }
+        Returns: Json
+      }
       update_my_lead: {
         Args: { _lead_id: string; _notes: string; _status: string }
         Returns: Json
