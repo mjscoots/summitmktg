@@ -379,7 +379,7 @@ export default function TrainingCoursePage() {
     <AppLayout>
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         {/* Back Button */}
-        <PageBackButton to={courseSlug === 'manager-manual' ? '/app/manage' : '/app/training'} label={courseSlug === 'manager-manual' ? 'Manage' : 'Learn'} />
+        <PageBackButton to="/app/training" label="Learn" />
 
         {/* Course Header */}
         <div className="mb-8">

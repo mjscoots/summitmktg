@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Lock, Play, Target, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, ClipboardList, Lock, PhoneCall, Play, Target, Users, type LucideIcon } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { usePitchTrack } from '@/hooks/usePitchTrack';
 import { useAuth } from '@/hooks/useAuth';
 import { canSeeManagerTraining } from '@/lib/trainingAccess';
+import { useRookieView } from '@/contexts/RookieViewContext';
 import { currentChapterIndex } from '@/lib/pitchChapters';
 import { useNextManualChapter } from '@/hooks/useNextManualChapter';
 import { cn } from '@/lib/utils';
@@ -19,11 +20,11 @@ interface LearnCardProps {
   locked?: boolean;
   /** Locked cards cannot be previewed. */
   preview?: boolean;
-  icon: 'pitch' | 'manual' | 'videos' | 'manager';
+  icon: 'pitch' | 'manual' | 'videos';
 }
 
 function LearnCard({ title, description, to, locked = false, icon }: LearnCardProps) {
-  const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : icon === 'manager' ? Users : Play;
+  const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : Play;
   const content = (
     <>
       <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)]', locked ? 'bg-secondary text-muted-foreground' : 'bg-primary/15 text-primary')}>
@@ -44,10 +45,33 @@ function LearnCard({ title, description, to, locked = false, icon }: LearnCardPr
   );
 }
 
+/** Manager Material is blue on purpose (owner, Dec 22 2026), so it never reads as the orange core training. */
+const MANAGER_MATERIAL: { title: string; description: string; to: string; icon: LucideIcon }[] = [
+  { title: 'The Blueprint', description: 'Manager Training Manual', to: '/app/training/manager-manual', icon: BookOpen },
+  { title: 'Management Basics', description: 'Recruiting Resources', to: '/app/training/management-basics', icon: Users },
+  { title: 'Interview Process', description: 'Intro call script, first call, and recruiting call practice', to: '/app/interview-process', icon: PhoneCall },
+  { title: 'Weekly 1-on-1 Forms', description: 'The rookie and manager weekly check-ins', to: '/app/forms?section=weekly-1on1s', icon: ClipboardList },
+];
+
+function ManagerMaterialCard({ title, description, to, icon: Icon }: (typeof MANAGER_MATERIAL)[number]) {
+  return (
+    <Link to={to} className="flex min-h-[88px] items-center gap-4 rounded-[var(--radius)] border border-blue-500/40 bg-blue-950/25 p-4 transition-colors hover:bg-blue-950/50">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-blue-500/20 text-blue-400"><Icon className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-foreground">{title}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{description}</span>
+      </span>
+      <ArrowRight className="h-5 w-5 shrink-0 text-blue-400" />
+    </Link>
+  );
+}
+
 export default function TrainingPage() {
   const { complete, bypass, isLoading, chapters, latestByChapter, hasStarted, nextStep } = usePitchTrack();
   const { role, profile } = useAuth();
-  const showManagerTraining = canSeeManagerTraining(role, profile?.experience);
+  const { isRookieView } = useRookieView();
+  // Never for a first-year rep, and hidden while someone is looking at the app as a rookie.
+  const showManagerTraining = canSeeManagerTraining(role, profile?.experience) && !isRookieView;
   const nextManualChapter = useNextManualChapter();
   // Only first-year reps have to pass Learn Your Pitch before the Sales Manual and Videos open.
   const locked = !complete && !bypass;
@@ -104,14 +128,14 @@ export default function TrainingPage() {
             </div>
 
             {showManagerTraining && (
-              <section className="mt-8" aria-label="Manager training">
-                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">For managers</h2>
-                <LearnCard
-                  title="Manager training"
-                  description="Manager Manual, Recruiting Resources, interview and 1-on-1 guides"
-                  to="/app/training/manager"
-                  icon="manager"
-                />
+              <section className="mt-10 rounded-[var(--radius)] border border-blue-500/40 bg-blue-950/25 p-4" aria-label="Manager Material">
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-400">Manager Material</span>
+                  <span className="text-[13px] text-muted-foreground">For leading a team. First-year reps do not see this.</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {MANAGER_MATERIAL.map((card) => <ManagerMaterialCard key={card.to} {...card} />)}
+                </div>
               </section>
             )}
           </>

@@ -14,12 +14,12 @@ import { moreGroups, desktopMain } from '@/lib/appNav';
  */
 export function WorkspaceSheet() {
   const navigate = useNavigate();
-  const { role, signOut } = useAuth();
+  const { role, profile, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const { activeVertical } = useWorkspace();
   const bar = desktopMain(activeVertical);
   const dailyKeys = new Set(bar.map((item) => item.key));
-  const extraGroups = moreGroups(activeVertical, role).map((group) => ({ ...group, items: group.items.filter((item) => !dailyKeys.has(item.key)) })).filter((group) => group.items.length > 0);
+  const extraGroups = moreGroups(activeVertical, role, profile?.experience).map((group) => ({ ...group, items: group.items.filter((item) => !dailyKeys.has(item.key)) })).filter((group) => group.items.length > 0);
   const groups = [{ title: 'Daily', items: bar }, ...extraGroups];
 
   const go = (path: string) => {

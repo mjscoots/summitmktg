@@ -46,7 +46,8 @@ export const initialManagerPrepFormData: ManagerPrepFormData = {
 };
 
 interface ManagerPrepFormProps {
-  rep: PrepRep;
+  /** No rep: the form reads in full and nothing can be saved. */
+  rep: PrepRep | null;
   formData: ManagerPrepFormData;
   setFormData: React.Dispatch<React.SetStateAction<ManagerPrepFormData>>;
   onSubmit: () => void;
@@ -78,18 +79,20 @@ export function ManagerPrepForm({
   return (
     <div className="p-4 space-y-5">
       {/* Auto-filled header */}
-      <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1">
-        <div className="flex justify-between text-xs">
-          <span className="text-muted-foreground">Manager:</span>
-          <span className="font-medium text-foreground">{rep.full_name}</span>
-        </div>
-        {rep.team_name && (
+      {rep ? (
+        <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1">
           <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Team:</span>
-            <span className="font-medium text-foreground">{rep.team_name}</span>
+            <span className="text-muted-foreground">Manager:</span>
+            <span className="font-medium text-foreground">{rep.full_name}</span>
           </div>
-        )}
-      </div>
+          {rep.team_name && (
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Team:</span>
+              <span className="font-medium text-foreground">{rep.team_name}</span>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {/* Form fields */}
       <div className="space-y-4">
@@ -232,12 +235,12 @@ export function ManagerPrepForm({
       </div>
 
       {/* Submit */}
-      <Button onClick={onSubmit} disabled={submitting} className="w-full" size="lg">
+      <Button onClick={onSubmit} disabled={submitting || !rep} className="w-full" size="lg">
         {submitting ? (
           <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...</>
         ) : (
           <>
-            Submit{nextRepName ? ` & Next: ${nextRepName.split(' ')[0]}` : ''}
+            {!rep ? 'Pick a rep above to save' : 'Submit'}{rep && nextRepName ? ` & Next: ${nextRepName.split(' ')[0]}` : ''}
             {nextRepName && <ArrowRight className="w-4 h-4 ml-2" />}
           </>
         )}

@@ -427,27 +427,35 @@ describe('Learn locks with mocked data only', () => {
       }
     }
   });
-  it('the manager part of Learn is for managers and up only: no card and no page for a rookie or a returning rep', () => {
-    expect(MANAGER_TRAINING_AUDIENCE).toBe('managers');
+  it('Manager Material on Learn is for everyone but first-year reps: no cards and no page for a rookie', () => {
+    expect(MANAGER_TRAINING_AUDIENCE).toBe('non-first-years');
     complete = true;
-    const outside = [ROOKIE, NON_FIRST_YEARS[0], { roleValue: 'recruiter', experienceValue: 'rookie' }, { roleValue: 'spectator', experienceValue: 'veteran' }];
-    const inside = ['manager', 'president', 'admin', 'owner'].map((roleValue) => ({ roleValue, experienceValue: 'rookie' }));
+    const outside = [ROOKIE, { roleValue: 'recruiter', experienceValue: 'rookie' }, { roleValue: 'spectator', experienceValue: 'rookie' }];
+    const inside = [
+      { roleValue: 'rookie', experienceValue: 'veteran' },
+      ...['manager', 'president', 'admin', 'owner'].map((roleValue) => ({ roleValue, experienceValue: 'rookie' })),
+    ];
+    const links = ['/app/training/manager-manual', '/app/training/management-basics', '/app/interview-process', '/app/forms?section=weekly-1on1s'];
     for (const person of outside) {
       signInAs(person);
       expect(canSeeManagerTraining(role, experience)).toBe(false);
-      expect(render(createElement(TrainingPage))).not.toContain('/app/training/manager');
-      expect(render(createElement(TrainingPage))).not.toContain('Manager training');
+      const page = render(createElement(TrainingPage));
+      expect(page).not.toContain('Manager Material');
+      for (const link of links) expect(page).not.toContain(`href="${link.replace('&', '&amp;')}"`);
       expect(render(createElement(ManagerTrainingGate, null, 'MANAGER ONLY CONTENT'))).not.toContain('MANAGER ONLY CONTENT');
     }
     for (const person of inside) {
       signInAs(person);
       expect(canSeeManagerTraining(role, experience)).toBe(true);
-      expect(render(createElement(TrainingPage))).toContain('href="/app/training/manager"');
+      const page = render(createElement(TrainingPage));
+      expect(page).toContain('Manager Material');
+      for (const link of links) expect(page).toContain(`href="${link}"`);
       expect(render(createElement(ManagerTrainingGate, null, 'MANAGER ONLY CONTENT'))).toContain('MANAGER ONLY CONTENT');
     }
     complete = false;
-    // Widening the one setting lets returning reps in and still never a first-year rep.
-    expect(canSeeManagerTraining('rookie', 'veteran', 'non-first-years')).toBe(true);
+    // Narrowing the one setting shuts returning reps out again and never lets a first-year rep in.
+    expect(canSeeManagerTraining('rookie', 'veteran', 'managers')).toBe(false);
+    expect(canSeeManagerTraining('manager', 'rookie', 'managers')).toBe(true);
     expect(canSeeManagerTraining('rookie', 'rookie', 'non-first-years')).toBe(false);
     expect(canSeeManagerTraining('recruiter', 'rookie', 'non-first-years')).toBe(false);
   });

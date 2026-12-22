@@ -171,13 +171,13 @@ export function RecruitingPractice() {
   </div>;
 }
 export default function InterviewProcessPage() {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const practiceTab = params.get('tab') === 'practice' || (!params.has('tab') && location.hash === '#practice');
   const managerBack = isManagerOrAbove(role);
-  // Existing forms allow manager, admin and owner only, not the broader leader tier.
-  const canOpenForms = role === 'manager' || role === 'admin' || role === 'owner';
+  // Forms are open to everyone who is not a first-year rep.
+  const canOpenForms = isManagerOrAbove(role) || profile?.experience === 'veteran';
   return <AppLayout>
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <PageBackButton to={managerBack ? '/app/forms' : '/app/recruits'} label={managerBack ? 'Forms' : 'Recruits'} />

@@ -17,8 +17,11 @@ export function PageBackButton({ label = 'Back', to, className }: PageBackButton
   const shellOwnsBack = useContext(AppBackContext);
   if (shellOwnsBack) return null;
 
+  // Back means the page the person came from; the parent route is only for a cold open.
   const handleClick = () => {
-    navigate(to || '/app');
+    const idx = window.history.state?.idx;
+    if (typeof idx === 'number' && idx > 0) navigate(-1);
+    else navigate(to || '/app');
   };
 
   return (

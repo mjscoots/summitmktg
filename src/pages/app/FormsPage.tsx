@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isManagerOrAbove } from '@/lib/roles';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -8,11 +9,11 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { InterviewResponsesTable } from '@/components/interviews/InterviewResponsesTable';
 import WeeklyOneOnOnesContent from './WeeklyOneOnOnesContent';
-import ManagerMeetingHubContent from '@/components/forms/ManagerMeetingHubContent';
 import { RecruitTextButton } from '@/components/interviews/RecruitTextButton';
 import { RECRUIT_VIDEOS, type RecruitTextStep } from '@/lib/recruitTexts';
 
-type FormSection = 'interviews' | 'weekly-1on1s' | 'manager-meeting';
+// Dec 22 2026: the Manager Meeting tab is gone from Forms. ManagerMeetingPage and its route stay in the app, unlinked.
+type FormSection = 'interviews' | 'weekly-1on1s';
 type InterviewSubTab = 'forms' | 'responses';
 
 const badgeGradients = ['bg-primary/20', 'bg-primary/15', 'bg-primary/10'];
@@ -56,11 +57,17 @@ const interviewCards: {
 ];
 
 export default function FormsPage() {
-  const { role, isLoading } = useAuth();
+  const { role, profile, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  // A link can open straight on the weekly 1:1 forms: /app/forms?section=weekly-1on1s
-  const [activeSection, setActiveSection] = useState<FormSection>(searchParams.get('section') === 'weekly-1on1s' ? 'weekly-1on1s' : 'interviews');
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The open tab lives in the address, so menu links and Back land on the right one: /app/forms?section=weekly-1on1s
+  const activeSection: FormSection = searchParams.get('section') === 'weekly-1on1s' ? 'weekly-1on1s' : 'interviews';
+  const setActiveSection = (section: FormSection) =>
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('section', section);
+      return next;
+    }, { replace: true });
   const [interviewSubTab, setInterviewSubTab] = useState<InterviewSubTab>('forms');
 
   if (isLoading) {
@@ -71,7 +78,8 @@ export default function FormsPage() {
     );
   }
 
-  if (role !== 'manager' && role !== 'admin' && role !== 'owner') {
+  // Everyone who is not a first-year rep: managers and up, and returning reps.
+  if (!isManagerOrAbove(role) && profile?.experience !== 'veteran') {
     navigate('/app', { replace: true });
     return null;
   }
@@ -103,9 +111,8 @@ export default function FormsPage() {
           <div className="absolute inset-x-0 bottom-0 h-px bg-border/50" />
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
-              { key: 'interviews' as FormSection, label: 'Interview Forms' },
-              { key: 'weekly-1on1s' as FormSection, label: 'Weekly 1:1 Forms' },
-              { key: 'manager-meeting' as FormSection, label: 'Manager Meeting' },
+              { key: 'interviews' as FormSection, label: 'Interviews' },
+              { key: 'weekly-1on1s' as FormSection, label: 'Weekly 1-on-1s' },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -312,11 +319,8 @@ export default function FormsPage() {
               <InterviewResponsesTable />
             )}
           </>
-        ) : activeSection === 'weekly-1on1s' ? (
-          <WeeklyOneOnOnesContent />
         ) : (
-
-          <ManagerMeetingHubContent />
+          <WeeklyOneOnOnesContent />
         )}
       </main>
     </AppLayout>

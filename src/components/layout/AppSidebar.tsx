@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Wordmark } from '@/components/brand/Wordmark';
-import { LogOut, User } from 'lucide-react';
+import { ChevronDown, LogOut, User, Wrench } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -60,8 +61,19 @@ export function AppSidebar() {
     navigate('/');
   };
 
-  const isActive = (path: string) => {
+  const FORMS_PATHS = ['/app/forms', '/app/interviews', '/app/manager-meeting', '/app/one-on-ones', '/app/weekly-one-on-ones'];
+
+  const isActive = (fullPath: string) => {
+    const [path, query] = fullPath.split('?');
     if (path === '/app') return location.pathname === '/app';
+    // Three menu rows open Forms; the section in the address says which one is lit.
+    if (path === '/app/forms') {
+      if (!FORMS_PATHS.some((prefix) => location.pathname.startsWith(prefix))) return false;
+      const want = query ? new URLSearchParams(query).get('section') : null;
+      if (location.pathname.startsWith('/app/interviews')) return want === 'interviews';
+      if (location.pathname.startsWith('/app/one-on-ones')) return want === 'weekly-1on1s';
+      return want === new URLSearchParams(location.search).get('section');
+    }
     if (path === '/app/links') {
       return (
         location.pathname.startsWith('/app/links') ||
@@ -73,15 +85,6 @@ export function AppSidebar() {
     }
     if (path === '/app/team') {
       return location.pathname.startsWith('/app/team') || location.pathname.startsWith('/app/members');
-    }
-    if (path === '/app/forms') {
-      return (
-        location.pathname.startsWith('/app/forms') ||
-        location.pathname.startsWith('/app/interviews') ||
-        location.pathname.startsWith('/app/manager-meeting') ||
-        location.pathname.startsWith('/app/one-on-ones') ||
-        location.pathname.startsWith('/app/weekly-one-on-ones')
-      );
     }
     if (path === '/app/recruits') {
       return location.pathname.startsWith('/app/recruits') || location.pathname.startsWith('/app/recruiting');
@@ -103,7 +106,30 @@ export function AppSidebar() {
 
   const visibleMainNavItems: NavItem[] = desktopMain(activeVertical, role, profile?.experience);
 
-  const managementNavItems = manageFor(activeVertical, role);
+  const managementNavItems = manageFor(activeVertical, role, profile?.experience);
+  const manageChildActive = managementNavItems.some((item) => isActive(item.path));
+  const onManagePage = location.pathname === '/app/manage';
+  const [manageOpen, setManageOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sidebar:manage-open') === '1';
+    } catch {
+      return false;
+    }
+  });
+  // Landing on a page inside Manage opens the dropdown so the lit row is visible.
+  useEffect(() => {
+    if (manageChildActive) setManageOpen(true);
+  }, [manageChildActive]);
+  const toggleManage = () =>
+    setManageOpen((previous) => {
+      const next = !previous;
+      try {
+        localStorage.setItem('sidebar:manage-open', next ? '1' : '0');
+      } catch {
+        // A private window with no storage still toggles for this visit.
+      }
+      return next;
+    });
 
 
 
@@ -148,6 +174,11 @@ export function AppSidebar() {
           active ? "font-semibold" : "font-medium"
         )}>
           {item.label}
+        </span>
+      )}
+      {!collapsed && item.comingSoon && (
+        <span className="relative z-10 ml-auto shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
+          Soon
         </span>
       )}
       {badge > 0 && (
@@ -200,23 +231,43 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Manage (Manager tier and up) */}
+        {/* Manage: a dropdown for everyone who is not a first-year rep */}
         {managementNavItems.length > 0 && (
           <SidebarGroup className="mt-3">
             <Separator className="mb-2" style={{ background: 'hsl(var(--border))' }} />
-            {!collapsed && (
-              <p className="eyebrow px-3 pb-1.5">Manage</p>
-            )}
+            <button
+              type="button"
+              data-tour="manage"
+              aria-expanded={collapsed ? undefined : manageOpen}
+              aria-controls={collapsed ? undefined : 'sidebar-manage-menu'}
+              aria-label={collapsed ? 'Manage' : undefined}
+              onClick={() => {
+                // The narrow icon rail has no room for a dropdown, so it opens the Manage page.
+                if (collapsed) navigate('/app/manage');
+                else toggleManage();
+              }}
+              className={cn(
+                'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-manage transition-colors duration-200 hover:bg-manage/10',
+                (manageChildActive || onManagePage) && !manageOpen && 'bg-manage/10',
+                collapsed && 'justify-center px-2'
+              )}
+            >
+              <Wrench className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.75} />
+              {!collapsed && <span className="flex-1 truncate text-left text-[13px] font-semibold">Manage</span>}
+              {!collapsed && <ChevronDown className={cn('h-4 w-4 flex-shrink-0 transition-transform duration-200', manageOpen && 'rotate-180')} />}
+            </button>
 
-            <SidebarGroupContent>
-              <SidebarMenu className="space-y-0.5">
-                {managementNavItems.map((item) => (
-                  <SidebarMenuItem key={item.path}>
-                    <NavButton item={item} active={isActive(item.path)} badge={getBadge(item.path)} />
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
+            {!collapsed && manageOpen && (
+              <SidebarGroupContent id="sidebar-manage-menu" className="mt-0.5 pl-1">
+                <SidebarMenu className="space-y-0.5">
+                  {managementNavItems.map((item) => (
+                    <SidebarMenuItem key={item.key}>
+                      <NavButton item={item} active={isActive(item.path)} badge={item.comingSoon ? 0 : getBadge(item.path)} />
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            )}
           </SidebarGroup>
         )}
 

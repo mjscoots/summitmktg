@@ -302,6 +302,12 @@ export default function LeadsPage() {
         <main className="mx-auto max-w-5xl px-4 py-6">
           <PageBackButton to="/app" label="Home" />
 
+          <div role="status" className="mb-5 rounded-[var(--radius)] border border-primary/40 bg-primary/10 p-4">
+            <span className="inline-flex rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">Coming soon</span>
+            <p className="mt-2 text-base font-semibold text-foreground">Leads: coming soon</p>
+            <p className="mt-1 text-sm text-muted-foreground">We don't have active leads loaded yet. Anything below is from earlier work and is not a live list.</p>
+          </div>
+
           <PageHeader
             title="Leads"
             context={`People who are out and not coming back. ${visible.length}${

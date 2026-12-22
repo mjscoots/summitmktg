@@ -29,9 +29,11 @@ interface ProtectedRouteProps {
   requiredRole?: 'rookie' | 'manager' | 'admin' | 'owner';
   /** Skip AwaitingIndustryGate/BootcampGate (used by /portal). Default false. */
   skipAppGates?: boolean;
+  /** With requiredRole="manager": returning reps (veterans) get in as well. First-year reps never. */
+  allowVeteran?: boolean;
 }
 
-export function ProtectedRoute({ children, requiredRole, skipAppGates = false }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requiredRole, skipAppGates = false, allowVeteran = false }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, role, profile, user } = useAuth();
   const { state: access, loading: accessLoading } = useAccessState(isAuthenticated ? user?.id : null);
   const location = useLocation();
@@ -128,7 +130,7 @@ export function ProtectedRoute({ children, requiredRole, skipAppGates = false }:
   const isManager = role === 'manager' || isPresident || isAdmin;
 
   // Check required role (managers can access rookie content, but not vice versa)
-  if (requiredRole === 'manager' && !isManager) {
+  if (requiredRole === 'manager' && !isManager && !(allowVeteran && profile?.experience === 'veteran')) {
     return <Navigate to="/app" replace />;
   }
 

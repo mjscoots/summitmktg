@@ -12,7 +12,9 @@ import { WeekContextCard } from '@/components/one-on-one-prep/WeekContextCard';
 import { RepFactsCard } from '@/components/one-on-one-prep/RepFactsCard';
 import { PrepRosterView } from '@/components/one-on-one-prep/PrepRosterView';
 import { usePrepRoster, PrepRosterPerson, nextYearLabel } from '@/hooks/usePrepRoster';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { PageHeader } from '@/components/layout/PageHeader';
 import type { PrepRep } from '@/hooks/useOneOnOnePrep';
@@ -41,8 +43,18 @@ const initialFormData: PrepFormData = {
 
 export default function OneOnOnePrepPage() {
   const { user, profile } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const mode = (searchParams.get('mode') === 'manager' ? 'manager' : 'rookie') as 'rookie' | 'manager';
+  const setMode = (next: 'rookie' | 'manager') => {
+    // The two forms log different people, so a picked rep does not carry across.
+    setPerson(null);
+    setSearchParams((previous) => {
+      const params = new URLSearchParams(previous);
+      params.set('mode', next);
+      return params;
+    }, { replace: true });
+  };
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const { groups, total, loggedIds, owedCount, loading, search, setSearch, markLogged, refresh } = usePrepRoster(mode);
 
@@ -51,10 +63,10 @@ export default function OneOnOnePrepPage() {
   const [mgrFormData, setMgrFormData] = useState<ManagerPrepFormData>(initialManagerPrepFormData);
   const [submitting, setSubmitting] = useState(false);
 
+  // Picking a rep only says who the save is for; whatever is already typed stays.
   const openPerson = (p: PrepRosterPerson) => {
     setPerson(p);
-    setFormData(initialFormData);
-    setMgrFormData(initialManagerPrepFormData);
+    setPickerOpen(false);
   };
 
   const formRep = person
@@ -104,6 +116,7 @@ export default function OneOnOnePrepPage() {
 
       markLogged(person.user_id);
       toast.success(`1:1 saved for ${person.full_name}`);
+      setFormData(initialFormData);
       setPerson(null);
       void refresh();
     } catch (err) {
@@ -164,6 +177,7 @@ export default function OneOnOnePrepPage() {
 
       markLogged(person.user_id);
       toast.success(`Manager 1:1 saved for ${person.full_name}`);
+      setMgrFormData(initialManagerPrepFormData);
       setPerson(null);
       void refresh();
     } catch (err) {
@@ -174,76 +188,127 @@ export default function OneOnOnePrepPage() {
     }
   };
 
+  const pickLabel = mode === 'manager' ? 'manager' : 'rep';
+
   return (
     <AppLayout>
-      <div className="mx-auto max-w-4xl px-4 py-6 pb-28">
-        <PageBackButton to="/app/forms" label="Forms" />
+      <div className="mx-auto max-w-3xl px-4 py-6 pb-28">
+        <PageBackButton to="/app/forms?section=weekly-1on1s" label="Forms" />
         <PageHeader
-          title="Prep this week's one on one"
-          context={total > 0 ? `${owedCount} of ${total} not logged this week` : undefined}
-          className="mb-6 mt-2"
+          title={mode === 'manager' ? 'Manager 1-on-1' : 'Rookie Manager 1-on-1'}
+          context="Read every question right away. Pick someone only if you want to save it."
+          className="mb-5 mt-2"
         />
-        <PrepRosterView
-          groups={groups}
-          loggedIds={loggedIds}
-          loading={loading}
-          search={search}
-          setSearch={setSearch}
-          onSelect={openPerson}
-        />
+
+        {/* Which form */}
+        <div role="tablist" aria-label="Which 1-on-1" className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1">
+          {([
+            { key: 'rookie', label: 'Rookie Manager 1-on-1' },
+            { key: 'manager', label: 'Manager 1-on-1' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.key}
+              role="tab"
+              aria-selected={mode === tab.key}
+              onClick={() => { if (mode !== tab.key) setMode(tab.key); }}
+              className={cn(
+                'min-h-11 rounded-lg px-2 text-[13px] font-semibold transition-colors',
+                mode === tab.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Optional: who this is saved for */}
+        <Collapsible open={pickerOpen} onOpenChange={setPickerOpen} className="mb-5 rounded-xl border border-border bg-card">
+          <div className="flex min-h-[52px] items-center gap-2 px-4">
+            <CollapsibleTrigger className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground">Log for a {pickLabel} (optional)</span>
+                <span className="block truncate text-[12px] text-muted-foreground">
+                  {person
+                    ? `Saving for ${person.full_name}`
+                    : total > 0
+                      ? `${owedCount} of ${total} not logged this week`
+                      : 'Nobody picked. The form below is still yours to read.'}
+                </span>
+              </span>
+              <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', pickerOpen && 'rotate-180')} />
+            </CollapsibleTrigger>
+            {person && (
+              <button
+                type="button"
+                onClick={() => setPerson(null)}
+                aria-label={`Clear ${person.full_name}`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <CollapsibleContent>
+            <div className="border-t border-border p-4">
+              <PrepRosterView
+                groups={groups}
+                loggedIds={loggedIds}
+                loading={loading}
+                search={search}
+                setSearch={setSearch}
+                onSelect={openPerson}
+              />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {person && (
+          <div className="mb-5">
+            <p className="mb-3 text-[12px] text-muted-foreground">
+              {person.is_vet ? 'Vet' : 'Rookie'} · {nextYearLabel(person.rep_year)} for 2027
+              {person.team_name ? ` · ${person.team_name}` : ''}
+            </p>
+            <RepFactsCard userId={person.user_id} mode={mode} />
+            <div className="h-3" />
+            <WeekContextCard userId={person.user_id} />
+          </div>
+        )}
+
+        {/* The full form, readable with nobody picked */}
+        <div className="rounded-xl border border-border bg-card">
+          {mode === 'manager' ? (
+            <ManagerPrepForm
+              rep={formRep}
+              formData={mgrFormData}
+              setFormData={setMgrFormData}
+              onSubmit={handleSubmitManager}
+              submitting={submitting}
+            />
+          ) : (
+            <PrepForm
+              rep={formRep}
+              formData={formData}
+              setFormData={setFormData}
+              onSubmit={handleSubmitRookie}
+              submitting={submitting}
+            />
+          )}
+        </div>
+
+        {person && (
+          <div className="mt-6 px-1">
+            <h3 className="mb-1 text-sm font-semibold text-foreground">Action items</h3>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Saved instantly. {person.full_name.split(' ')[0]} sees these on their Home page.
+            </p>
+            <ActionItemsField
+              source="one-on-one"
+              assignees={[{ user_id: person.user_id, full_name: person.full_name }]}
+              defaultAssignee={person.user_id}
+            />
+          </div>
+        )}
       </div>
-
-      <Sheet open={!!person} onOpenChange={(open) => { if (!open) setPerson(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
-          {person && formRep ? (
-            <>
-              <SheetHeader className="mb-4 text-left">
-                <SheetTitle className="text-base">{person.full_name}</SheetTitle>
-                <p className="text-[12px] text-muted-foreground">
-                  {person.is_vet ? 'Vet' : 'Rookie'} · {nextYearLabel(person.rep_year)} for 2027
-                  {person.team_name ? ` · ${person.team_name}` : ''}
-                </p>
-              </SheetHeader>
-
-              <RepFactsCard userId={person.user_id} mode={mode} />
-              <div className="h-3" />
-              <WeekContextCard userId={person.user_id} />
-
-              <div className="mt-4">
-                {mode === 'manager' ? (
-                  <ManagerPrepForm
-                    rep={formRep}
-                    formData={mgrFormData}
-                    setFormData={setMgrFormData}
-                    onSubmit={handleSubmitManager}
-                    submitting={submitting}
-                  />
-                ) : (
-                  <PrepForm
-                    rep={formRep}
-                    formData={formData}
-                    setFormData={setFormData}
-                    onSubmit={handleSubmitRookie}
-                    submitting={submitting}
-                  />
-                )}
-              </div>
-
-              <div className="px-1 pb-10">
-                <h3 className="mb-1 text-sm font-semibold text-foreground">Action items</h3>
-                <p className="mb-3 text-xs text-muted-foreground">
-                  Saved instantly. {person.full_name.split(' ')[0]} sees these on their Home page.
-                </p>
-                <ActionItemsField
-                  source="one-on-one"
-                  assignees={[{ user_id: person.user_id, full_name: person.full_name }]}
-                  defaultAssignee={person.user_id}
-                />
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
     </AppLayout>
   );
 }

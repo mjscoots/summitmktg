@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ClipboardList, PhoneCall, Users, Video } from 'lucide-react';
+import { ArrowRight, BookOpen, ClipboardList, PhoneCall, Video } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { PitchPracticeHistory } from '@/components/training/PitchPracticeHistory';
 import { useAuth } from '@/hooks/useAuth';
 import { isManagerOrAbove } from '@/lib/roles';
-import { canSeeManagerTraining } from '@/lib/trainingAccess';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ManagerVideo {
@@ -19,12 +18,13 @@ interface ManagerVideo {
 /** Dec 16: manager videos are rookie training and live in the main Videos library. Kept, not rendered. */
 const SHOW_MANAGER_VIDEOS = false;
 
+/** Dec 22 2026: training material lives only on Learn. The old Learn block is kept, not rendered. */
+const SHOW_MANAGE_LEARN = false;
+
+/** Team is its own menu item; New Rep Pipeline and Pitch videos are out of the menus (their pages stay). */
 const TOOLS = [
-  { label: 'Team', to: '/app/team', icon: Users },
-  { label: 'New Rep Pipeline', to: '/app/rep-pipeline', icon: ClipboardList },
-  { label: 'Forms & 1:1s', to: '/app/forms', icon: ClipboardList },
-  { label: 'Leads', to: '/app/leads', icon: PhoneCall },
-  { label: 'Pitch videos', to: '/app/pitch-approvals', icon: Video },
+  { label: 'Forms & 1:1s', to: '/app/forms', icon: ClipboardList, description: 'Interviews and weekly 1-on-1s', managerOnly: false },
+  { label: 'Leads', to: '/app/leads', icon: PhoneCall, description: 'Coming soon', managerOnly: true },
 ];
 
 function ManageLink({ to, title, description, icon: Icon }: { to: string; title: string; description: string; icon: typeof BookOpen }) {
@@ -41,7 +41,7 @@ function ManageLink({ to, title, description, icon: Icon }: { to: string; title:
 }
 
 export default function ManagePage() {
-  const { role, profile } = useAuth();
+  const { role } = useAuth();
   const manager = isManagerOrAbove(role);
   const [videos, setVideos] = useState<ManagerVideo[]>([]);
   const [videoCount, setVideoCount] = useState(0);
@@ -67,13 +67,12 @@ export default function ManagePage() {
     <AppLayout>
       <div className="mx-auto max-w-4xl px-4 py-6">
         <PageBackButton to="/app" label="Home" />
-        <PageHeader title="Manage" context={manager ? 'Learning and tools for your team.' : 'Your manager learning.'} className="mb-7" />
+        <PageHeader title="Manage" context="Tools for your team. Training material is on Learn." className="mb-7" />
 
-        <section>
+        {SHOW_MANAGE_LEARN && <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>
           <div className="space-y-3">
-            {/* The manual follows the manager training audience, so a returning rep is not sent to a page that turns them away. */}
-            {canSeeManagerTraining(role, profile?.experience) && <ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />}
+            {<ManageLink to="/app/training/manager-manual" title="The Blueprint" description="Open the chapter list" icon={BookOpen} />}
             <ManageLink to="/app/interview-process" title="Interview process" description="Intro call script, first call, and recruiting call practice" icon={BookOpen} />
             {SHOW_MANAGER_VIDEOS && <ManageLink to="/app/training/manager-videos" title="Manager videos" description={videoCount ? `${videoCount} videos available` : 'No manager videos yet'} icon={Video} />}
             {SHOW_MANAGER_VIDEOS && videoCount === 0 && <p className="text-sm text-muted-foreground">No manager videos yet</p>}
@@ -89,16 +88,17 @@ export default function ManagePage() {
               </div>
             )}
           </div>
+        </section>}
+
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Tools</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {TOOLS.filter((tool) => manager || !tool.managerOnly).map((tool) => <ManageLink key={tool.to} to={tool.to} title={tool.label} description={tool.description} icon={tool.icon} />)}
+          </div>
         </section>
 
         {manager && (
           <>
-            <section className="mt-8">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Tools</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {TOOLS.map((tool) => <ManageLink key={tool.to} to={tool.to} title={tool.label} description={`Open ${tool.label}`} icon={tool.icon} />)}
-              </div>
-            </section>
 
             <section className="mt-8">
               <h2 className="mb-1 text-lg font-semibold text-foreground">Pitch practice</h2>

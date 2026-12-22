@@ -42,13 +42,16 @@ function explicitBackRoute(pathname: string): string {
   if (/^\/app\/training\/videos\/[^/]+/.test(pathname)) return '/app/training/videos';
   if (pathname === '/app/training/videos') return '/app/training';
   if (/^\/app\/training\/manager-manual\/[^/]+/.test(pathname)) return '/app/training/manager-manual';
-  if (pathname === '/app/training/manager-manual') return '/app/manage';
+  if (pathname === '/app/training/manager-manual') return '/app/training';
+  if (pathname === '/app/interview-process') return '/app/training';
+  if (/^\/app\/interviews\/(legacy\/)?[123]$/.test(pathname)) return '/app/forms';
+  if (pathname === '/app/one-on-ones/prep') return '/app/forms?section=weekly-1on1s';
   const lessonMatch = pathname.match(/^\/app\/training\/([^/]+)\/[^/]+/);
   if (lessonMatch) return `/app/training/${lessonMatch[1]}`;
   if (/^\/app\/training\/[^/]+/.test(pathname)) return '/app/training';
   if (pathname === '/app/manage') return '/app';
   if (/^\/app\/person\/[^/]+/.test(pathname)) return '/app/team';
-  if (['/app/team', '/app/rep-pipeline', '/app/forms', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
+  if (['/app/rep-pipeline', '/app/forms', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
   return '/app';
 }
 
@@ -56,7 +59,14 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const showBack = location.pathname !== '/app';
-  const goBack = () => navigate(explicitBackRoute(location.pathname));
+  // Back returns to the page the person came from; the parent route is only for a cold open with no in-app history.
+  const goBack = () => {
+    if (window.history.state && typeof window.history.state.idx === 'number' && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(explicitBackRoute(location.pathname));
+    }
+  };
   const { role } = useAuth();
   const isManager = isManagerOrAbove(role);
   useSmartNotifications();

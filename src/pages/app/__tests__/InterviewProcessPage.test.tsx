@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 let role = 'rookie';
-mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role }) }));
+let experience = 'rookie';
+mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role, profile: { experience } }) }));
 mock.module('@/components/layout/AppLayout', () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => children }));
 const { default: InterviewProcessPage, initialPractice, practiceReducer, PRACTICES } = await import('../InterviewProcessPage');
 
@@ -36,12 +37,16 @@ describe('scripted recruiting practice rules', () => {
     expect(practiceReducer(dirty, { type: 'pick', call: 'intro' })).toEqual(initialPractice);
     expect(practiceReducer(dirty, { type: 'pick', call: 'first' })).toEqual({ ...initialPractice, call: 'first' });
   });
-  it('shows existing interview form links only to manager, admin and owner', () => {
+  it('shows the interview form links to everyone but first-year reps', () => {
     for (const nextRole of ['rookie', 'recruiter', 'president', 'manager', 'admin', 'owner']) {
-      role = nextRole;
-      const html = renderGuide();
-      const allowed = ['manager', 'admin', 'owner'].includes(role);
-      for (const number of [1, 2, 3]) expect(html.includes(`href="/app/interviews/${number}"`)).toBe(allowed);
+      for (const nextExperience of ['rookie', 'veteran']) {
+        role = nextRole;
+        experience = nextExperience;
+        const html = renderGuide();
+        const allowed = ['president', 'manager', 'admin', 'owner'].includes(role) || experience === 'veteran';
+        for (const number of [1, 2, 3]) expect(html.includes(`href="/app/interviews/${number}"`)).toBe(allowed);
+      }
     }
+    experience = 'rookie';
   });
 });

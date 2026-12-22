@@ -453,7 +453,7 @@ function LazyFallback() {
                {/* One video library: /app/training/videos */}
                <Route path="/app/videos" element={<ProtectedRoute skipAppGates><Navigate to="/app/training/videos" replace /></ProtectedRoute>} />
                <Route path="/app/videos/:videoId" element={<ProtectedRoute skipAppGates><VideoDeepLinkRedirect /></ProtectedRoute>} />
-               {/* The manager part of Learn: managers and up only (MANAGER_TRAINING_AUDIENCE). */}
+               {/* The manager part of Learn: everyone but first-year reps (MANAGER_TRAINING_AUDIENCE). */}
                <Route path="/app/training/manager" element={
                  <ProtectedRoute skipAppGates>
                     <ManagerTrainingGate><ManagerTrainingPage /></ManagerTrainingGate>
@@ -473,7 +473,7 @@ function LazyFallback() {
               {/* My Team (Manager only) */}
               <Route path="/app/tree" element={<ProtectedRoute requiredRole="manager"><MyTreePage /></ProtectedRoute>} />
               <Route path="/app/team" element={
-                <ProtectedRoute requiredRole="manager">
+                <ProtectedRoute requiredRole="manager" allowVeteran>
                   <MyTeamPage />
                 </ProtectedRoute>
               } />
@@ -646,7 +646,7 @@ function LazyFallback() {
 
              {/* Forms (unified - Manager Only) */}
              <Route path="/app/forms" element={
-               <ProtectedRoute requiredRole="manager">
+               <ProtectedRoute requiredRole="manager" allowVeteran>
                  <FormsPage />
                </ProtectedRoute>
              } />
@@ -660,17 +660,17 @@ function LazyFallback() {
              {/* Interview sub-routes */}
              <Route path="/app/interviews" element={<Navigate to="/app/forms" replace />} />
              <Route path="/app/interviews/1" element={
-               <ProtectedRoute requiredRole="manager">
+               <ProtectedRoute requiredRole="manager" allowVeteran>
                  <Interview1Page />
                </ProtectedRoute>
              } />
              <Route path="/app/interviews/2" element={
-               <ProtectedRoute requiredRole="manager">
+               <ProtectedRoute requiredRole="manager" allowVeteran>
                  <Interview2Page />
                </ProtectedRoute>
              } />
               <Route path="/app/interviews/3" element={
-                <ProtectedRoute requiredRole="manager">
+                <ProtectedRoute requiredRole="manager" allowVeteran>
                   <Interview3Page />
                 </ProtectedRoute>
                } />
@@ -718,7 +718,7 @@ function LazyFallback() {
 
                 {/* 1:1 Prep */}
                 <Route path="/app/one-on-ones/prep" element={
-                  <ProtectedRoute requiredRole="manager">
+                  <ProtectedRoute requiredRole="manager" allowVeteran>
                     <OneOnOnePrepPage />
                   </ProtectedRoute>
                 } />

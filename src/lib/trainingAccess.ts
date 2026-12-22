@@ -12,11 +12,11 @@ export function isFirstYearRep(role: string | null | undefined, experience: stri
 
 /**
  * Who sees the manager part of Learn (Manager Manual, Recruiting Resources, interview
- * and 1-on-1 guides). Change this one value to 'non-first-years' to open it to returning
- * reps as well. First-year reps never see it under either setting.
+ * and 1-on-1 guides). Owner rule, Dec 22 2026: everyone who is not a first-year rep.
+ * 'managers' narrows it back to managers and up. First-year reps never see it under either setting.
  */
 export type ManagerTrainingAudience = 'managers' | 'non-first-years';
-export const MANAGER_TRAINING_AUDIENCE: ManagerTrainingAudience = 'managers';
+export const MANAGER_TRAINING_AUDIENCE: ManagerTrainingAudience = 'non-first-years';
 
 export function canSeeManagerTraining(
   role: string | null | undefined,

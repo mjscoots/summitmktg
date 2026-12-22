@@ -424,3 +424,11 @@
 ## Learn Your Pitch speed and tab titles (Dec 22)
 - [x] Share pitch steps, progress and video checks between Learn, the map and lessons; draw the map at once with sections pending until checks arrive
 - [x] Per-page tab titles; the sign-in title only on /login
+
+## Menus, Learn and 1-on-1s (Dec 22)
+- [x] New video card on Home; tall phone videos keep their shape in the player
+- [x] Manager Material in blue on Learn for everyone but first-year reps; training removed from Manage
+- [x] Team as its own menu item, Manage as a dropdown, New Rep Pipeline and Pitch videos out of the menus, Leads marked coming soon
+- [x] Forms shows Interviews and Weekly 1-on-1s only; 1-on-1 form reads in full with no rep picked
+- [x] Back returns to the previous page; All Reps view on Team
+- [ ] Owner decision: let returning reps (veterans) see rosters and save or read Forms data, which needs a change to the data access rules

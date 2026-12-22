@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useRookieView } from '@/contexts/RookieViewContext';
+import { NewVideoBanner } from '@/components/dashboard/NewVideoBanner';
 import { useMyPoints } from '@/hooks/useMyPoints';
 import { AnnouncementBox } from '@/components/dashboard/AnnouncementBox';
 import { StreakCelebration } from '@/components/training/StreakCelebration';
@@ -204,6 +205,8 @@ export function ClassicDashboard() {
       {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] lg:pb-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
+
+        <NewVideoBanner />
 
         {/* Welcome card: the same for a rookie and a leader. */}
         <div className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]">

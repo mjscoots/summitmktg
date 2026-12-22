@@ -550,7 +550,7 @@ export default function LessonPage() {
 
         {/* Breadcrumbs */}
         <Breadcrumbs items={[
-          { label: courseSlug === 'manager-manual' ? 'Manage' : 'Learn', to: courseSlug === 'manager-manual' ? '/app/manage' : '/app/training' },
+          { label: 'Learn', to: '/app/training' },
           { label: moduleInfo?.title || 'Course', to: `/app/training/${courseSlug}` },
           { label: lesson.title },
         ]} />

@@ -38,6 +38,7 @@ import { TeamMember, getDisplayName, getEffectiveManager } from '@/lib/hierarchy
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { FiberTeam } from '@/components/team/FiberTeam';
+import { AllRepsList } from '@/components/team/AllRepsList';
 import { ThisWeekStrip } from '@/components/team/ThisWeekStrip';
 import { RollToFiberDialog } from '@/components/team/RollToFiberDialog';
 import { GoingColdCard } from '@/components/team/GoingColdCard';
@@ -97,8 +98,17 @@ interface TeamRow {
 export default function MyTeamPage() {
   const { role, profile, user, isLoading: authLoading } = useAuth();
   const { activeVertical } = useWorkspace();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  // By Team is the roster below; All Reps is one flat list of every rep. Kept in the address so Back returns to it.
+  const allReps = searchParams.get('view') === 'all';
+  const setAllReps = (value: boolean) =>
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) next.set('view', 'all');
+      else next.delete('view');
+      return next;
+    }, { replace: true });
 
 
   const [loading, setLoading] = useState(true);
@@ -753,8 +763,30 @@ export default function MyTeamPage() {
           />
 
 
+          {/* By Team or every rep */}
+          <div role="tablist" aria-label="Team view" className="mt-4 grid max-w-md grid-cols-2 gap-1 rounded-xl border border-white/[0.06] bg-card/40 p-1">
+            {([
+              { all: false, label: 'By Team' },
+              { all: true, label: 'All Reps (Every Rep)' },
+            ]).map((option) => (
+              <button
+                key={option.label}
+                role="tab"
+                aria-selected={allReps === option.all}
+                onClick={() => setAllReps(option.all)}
+                className={cn(
+                  'min-h-11 rounded-lg px-3 text-xs font-semibold transition-all',
+                  allReps === option.all ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
           {/* View toggle */}
-          <div className="mt-4 inline-flex items-center gap-0.5 p-1 rounded-xl bg-card/40 border border-white/[0.06]">
+          <div className={cn('mt-4 inline-flex', allReps && 'hidden')}>
+          <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-card/40 border border-white/[0.06]">
             {(isManagerRole
               ? (['teams', 'members', 'mentees'] as const)
               : (['teams', 'members'] as const)
@@ -773,7 +805,11 @@ export default function MyTeamPage() {
               </button>
             ))}
           </div>
+          </div>
         </header>
+
+        {allReps && <AllRepsList />}
+        <div className={cn(allReps && 'hidden')}>
 
         {isManagerRole && showSeasonLine && rollover.seasonEnd && (
           <p className="mb-4 text-[13px] text-muted-foreground">
@@ -1166,6 +1202,7 @@ export default function MyTeamPage() {
         )}
 
         {!loading && viewMode === 'mentees' && isManagerRole && <MyMenteesPanel />}
+        </div>
 
 
         {/* Member detail sheet */}

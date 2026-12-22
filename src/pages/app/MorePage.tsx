@@ -26,7 +26,7 @@ export default function MorePage() {
   const topRows = moreTopRows(role, profile?.experience);
   // Places already on the phone bar or in the first rows are not listed twice.
   const shownElsewhere = new Set([...phoneBar(), ...topRows].map((item) => item.path));
-  const groups = moreGroups(activeVertical, role)
+  const groups = moreGroups(activeVertical, role, profile?.experience)
     .map((group) => ({ ...group, items: group.items.filter((item) => !shownElsewhere.has(item.path)) }))
     .filter((group) => group.items.length > 0);
 
@@ -131,7 +131,10 @@ export default function MorePage() {
                         <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
                       </span>
                       <span className="min-w-0 flex-1" data-nav-label={item.key}>
-                        <span className="block text-[15px] text-foreground">{item.label}</span>
+                        <span className="flex items-center gap-2 text-[15px] text-foreground">
+                          {item.label}
+                          {item.comingSoon && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Coming soon</span>}
+                        </span>
                         {item.purpose && (
                           <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
                             {item.purpose}

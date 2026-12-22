@@ -101,6 +101,8 @@ export function VideoPlayer({ src, title, onEnded, onProgress, onTimeUpdate, sta
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Phone-shot videos are taller than wide; the frame follows the video so nothing is cropped or shrunk to a sliver.
+  const [portrait, setPortrait] = useState(false);
 
   // Check if it's an external URL (YouTube/Vimeo)
   const isYouTube = src.includes('youtube.com') || src.includes('youtu.be');
@@ -239,6 +241,7 @@ export function VideoPlayer({ src, title, onEnded, onProgress, onTimeUpdate, sta
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
+      setPortrait(videoRef.current.videoHeight > videoRef.current.videoWidth);
       // Resume from saved position for HTML5 videos
       if (startAt && startAt > 5) {
         videoRef.current.currentTime = startAt;
@@ -313,7 +316,11 @@ export function VideoPlayer({ src, title, onEnded, onProgress, onTimeUpdate, sta
 
   return (
     <div 
-      className={cn("relative aspect-video w-full rounded-lg overflow-hidden bg-black group", className)}
+      className={cn(
+        "relative w-full rounded-lg overflow-hidden bg-black group",
+        portrait ? "mx-auto aspect-[9/16] max-h-[80vh] max-w-full w-auto" : "aspect-video",
+        className
+      )}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
