@@ -180,7 +180,7 @@ export default function InterviewProcessPage() {
   const canOpenForms = isManagerOrAbove(role) || profile?.experience === 'veteran';
   return <AppLayout>
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <PageBackButton to={managerBack ? '/app/forms' : '/app/recruits'} label={managerBack ? 'Forms' : 'Recruits'} />
+      <PageBackButton to={managerBack ? '/app/manage?section=interviews' : '/app/recruits'} label={managerBack ? 'Manage' : 'Recruits'} />
       <PageHeader title="Interview process" context="Intro call, first call, and practice for recruiting calls." className="mb-6" />
       <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Interview process">
         {[{ key: 'process', label: 'The process' }, { key: 'practice', label: 'Practice a recruiting call' }].map(tab => {

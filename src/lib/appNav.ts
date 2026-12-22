@@ -6,7 +6,6 @@ import {
   CalendarClock,
   Trophy,
   Users,
-  PhoneCall,
   FileText,
   Video,
   Shield,
@@ -37,8 +36,6 @@ export interface NavDest {
   purpose?: string;
   /** Minimum tier that can see this destination. */
   minTier?: Tier;
-  /** Shown with a quiet "Coming soon" badge. */
-  comingSoon?: boolean;
 }
 
 
@@ -90,7 +87,6 @@ export function moreTopRows(_role?: string | null, _experience?: string | null):
 export const DESTINATIONS: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
-  { key: 'leads', label: 'Leads', path: '/app/leads', icon: PhoneCall, minTier: 'manager' },
   { key: 'team', label: 'Team', path: '/app/team', icon: Users, minTier: 'manager' },
   { key: 'profile', label: 'Profile', path: '/app/profile', icon: User },
 ];
@@ -106,8 +102,6 @@ export const DESKTOP_MAIN: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
 ];
-
-export const MANAGE_KEYS = ['leads'];
 
 /** Every destination a workspace can offer, keyed for the filters below. */
 const ALL: Record<string, NavDest> = {
@@ -167,29 +161,6 @@ const ALL: Record<string, NavDest> = {
     minTier: 'manager',
   },
   week: { key: 'week', label: 'My week', path: '/app/week', icon: CalendarClock, minTier: 'manager' },
-  leads: {
-    key: 'leads',
-    label: 'Leads',
-    path: '/app/leads',
-    icon: PhoneCall,
-    minTier: 'manager',
-    comingSoon: true,
-    purpose: 'Call the people who asked about a job.',
-  },
-  forms: {
-    key: 'forms',
-    label: 'Forms & 1:1s',
-    path: '/app/forms',
-    icon: FileText,
-    purpose: 'Interviews and weekly one on ones.',
-  },
-  weekly1on1s: {
-    key: 'weekly1on1s',
-    label: 'Weekly 1-on-1 Forms',
-    path: '/app/forms?section=weekly-1on1s',
-    icon: ClipboardList,
-    purpose: 'The rookie and manager weekly check-ins.',
-  },
   approvals: {
     key: 'approvals',
     label: 'Pitch videos',
@@ -265,13 +236,6 @@ const ALL: Record<string, NavDest> = {
   command: { key: 'command', label: 'Command center', path: '/command', icon: Shield, minTier: 'admin' },
 
   videos: { key: 'videos', label: 'Videos', path: '/app/training/videos', icon: Video, purpose: 'Watch the training videos by topic.' },
-  interviews: {
-    key: 'interviews',
-    label: 'Interviews',
-    path: '/app/forms?section=interviews',
-    icon: FileText,
-    purpose: 'Interview 1, 2 and 3 forms.',
-  },
   // Dec 16: hidden, these videos live in the main Videos library.
   // managerVideos: {
   //   key: 'managerVideos',
@@ -295,13 +259,13 @@ export interface NavGroup {
 }
 
 /**
- * The More screen: three groups, no more. Your work is what this workspace
- * gives this person, Manage is what a manager runs, Account is themselves.
+ * The More screen groups: Your work is what this workspace gives this person,
+ * Account is themselves. Manage is one plain row after them (manageRow), never a group.
  * Anything opened less than once a week lives inside one of those screens
  * instead of taking a row of its own:
  *   Season and To do -> Home
  *   Today -> Home, the Today card
- *   One on one prep, Manager meeting -> Forms tabs
+ *   Interviews, weekly 1-on-1s, one on one prep -> Manage
  *   Roster sweep, War room -> Team
  *   Rep logistics, Estimate earnings -> Resources
  *   Manager videos, Scripts, Video library, Ask Trinity -> Training
@@ -311,7 +275,7 @@ export interface NavGroup {
 export function moreGroups(
   vertical: string | null | undefined,
   role: string | null | undefined,
-  experience?: string | null
+  _experience?: string | null
 ): NavGroup[] {
   const tier = tierOf(role);
   const w = ws(vertical);
@@ -328,7 +292,6 @@ export function moreGroups(
 
   const groups: NavGroup[] = [
     { title: 'Your work', items: [...new Set([...MAIN_KEYS[w], ...workspaceKeys, ...teamKeys])].map((k) => ALL[k]) },
-    { title: 'Manage', items: manageFor(vertical, role, experience) },
     { title: 'Account', items: ['profile', 'settings'].map((k) => ALL[k]) },
   ];
 
@@ -355,34 +318,24 @@ const MAIN_KEYS: Record<Workspace, string[]> = {
 };
 
 /**
- * The Manage dropdown per workspace (Dec 22 2026). Team is its own item beside it.
- * New Rep Pipeline and Pitch videos are out of every menu; their pages stay in the app.
+ * Manage is one plain row that opens the Manage page (Dec 22 2026): no dropdown, no rows under it.
+ * Interviews and weekly 1-on-1s are toggles on that page. Leads, New Rep Pipeline and Pitch videos
+ * are in no menu; their pages stay in the app. First-year reps never get the row.
  */
-const WS_MANAGE_KEYS: Record<Workspace, string[]> = {
-  pest: ['interviews', 'weekly1on1s', 'forms', 'leads'],
-  fiber: ['interviews', 'weekly1on1s', 'forms', 'leads'],
-  life: ['interviews', 'weekly1on1s', 'forms'],
-};
-
-export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
-  const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
-  return [...items, ALL.team];
+export function manageRow(role: string | null | undefined, experience?: string | null): NavDest | null {
+  return canOpenManage(role, experience) ? ALL.manage : null;
 }
 
-/** What the Manage dropdown holds: nothing for a first-year rep, Leads for managers and up only. */
-export function manageFor(
-  vertical: string | null | undefined,
-  role: string | null | undefined,
-  experience?: string | null
-): NavDest[] {
-  if (!canOpenManage(role, experience)) return [];
-  const tier = tierOf(role);
-  return WS_MANAGE_KEYS[ws(vertical)].map((k) => ALL[k]).filter((d) => allowed(d, tier));
+/** The sidebar list: the workspace's main places, Team for everyone, then Manage last for those who may open it. */
+export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
+  const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
+  const manage = manageRow(role, experience);
+  return manage ? [...items, ALL.team, manage] : [...items, ALL.team];
 }
 
 /**
  * Every destination for a workspace and role, in one order:
- * the main group, then Manage, then Admin and Profile.
+ * the main group (Manage last), then Profile.
  */
 export function destinations(
   vertical: string | null | undefined,
@@ -391,12 +344,7 @@ export function destinations(
 ): NavDest[] {
   const tier = tierOf(role);
   const tail = [ALL.profile].filter((d) => allowed(d, tier));
-  return [...desktopMain(vertical, role, experience), ...manageFor(vertical, role, experience), ...tail];
-}
-
-export function manageDestinations(role: string | null | undefined): NavDest[] {
-  const tier = tierOf(role);
-  return DESTINATIONS.filter((d) => MANAGE_KEYS.includes(d.key) && allowed(d, tier));
+  return [...desktopMain(vertical, role, experience), ...tail];
 }
 
 /**
@@ -405,17 +353,19 @@ export function manageDestinations(role: string | null | undefined): NavDest[] {
  */
 export function drawerDestinations(
   role: string | null | undefined,
-  vertical?: string | null
+  vertical?: string | null,
+  experience?: string | null
 ): NavDest[] {
-  return destinations(vertical, role);
+  return destinations(vertical, role, experience);
 }
 
 /** The "Go to" list in the phone sheet, in the owner's order. */
 export function sheetDestinations(
   role: string | null | undefined,
-  vertical?: string | null
+  vertical?: string | null,
+  experience?: string | null
 ): NavDest[] {
-  return destinations(vertical, role);
+  return destinations(vertical, role, experience);
 }
 
 

@@ -33,12 +33,12 @@ export function isTeamPath(pathname: string): boolean {
 
 const FORMS_AREA = ['/app/forms', '/app/interviews', '/app/manager-meeting', '/app/one-on-ones', '/app/weekly-one-on-ones'];
 
-/** Forms and everything opened from it, including the interview guide when it was not opened from Learn. */
+/** The interview and 1-on-1 forms opened from Manage, including the interview guide when it was not opened from Learn. */
 export function isFormsPath(pathname: string, search = ''): boolean {
   return anyUnder(pathname, FORMS_AREA) || (under(pathname, '/app/interview-process') && !guideFromLearn(pathname, search));
 }
 
-/** Everything that lives under Manage, whether or not it has a row of its own in the dropdown. */
+/** Everything that lives under the one Manage row: the page, its forms, the guide (not from Learn), leads, rep pipeline, pitch videos. */
 export function isManagePath(pathname: string, search = ''): boolean {
   return isFormsPath(pathname, search) || anyUnder(pathname, ['/app/manage', '/app/leads', '/app/rep-pipeline', '/app/pitch-approvals']);
 }
@@ -70,11 +70,11 @@ export function explicitBackRoute(pathname: string, search = '', options: { canM
   if (pathname === '/app/training/manager-manual') return '/app/training';
   if (pathname === '/app/interview-process') {
     if (guideFromLearn(pathname, search)) return '/app/training/manager';
-    return options.canManage === false ? '/app' : '/app/forms?section=interviews';
+    return options.canManage === false ? '/app' : '/app/manage?section=interviews';
   }
-  if (/^\/app\/interviews\/(legacy\/)?[123]$/.test(pathname)) return '/app/forms';
-  if (pathname === '/app/one-on-ones/prep') return '/app/forms?section=weekly-1on1s';
-  if (pathname === '/app/manager-meeting') return '/app/forms';
+  if (/^\/app\/interviews\/(legacy\/)?[123]$/.test(pathname)) return '/app/manage';
+  if (pathname === '/app/one-on-ones/prep') return '/app/manage?section=weekly-1on1s';
+  if (pathname === '/app/manager-meeting') return '/app/manage';
   const lessonMatch = pathname.match(/^\/app\/training\/([^/]+)\/[^/]+/);
   if (lessonMatch) return `/app/training/${lessonMatch[1]}`;
   if (/^\/app\/training\/[^/]+/.test(pathname)) return '/app/training';
@@ -82,7 +82,7 @@ export function explicitBackRoute(pathname: string, search = '', options: { canM
   if (pathname === '/app/manage') return '/app';
   if (/^\/app\/person\/[^/]+/.test(pathname)) return '/app/team';
   if (['/app/tree', '/app/war-room', '/app/roster/sweep'].includes(pathname)) return '/app/team';
-  if (['/app/rep-pipeline', '/app/forms', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
+  if (['/app/rep-pipeline', '/app/leads', '/app/pitch-approvals'].includes(pathname)) return '/app/manage';
   if (['/app/chat-look', '/app/appearance', '/app/notifications', '/app/account'].includes(pathname)) return '/app/settings';
   if (['/app/logistics', '/app/estimate-earnings'].includes(pathname)) return '/app/links';
   return '/app';

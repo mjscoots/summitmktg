@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 22 one Manage item (draft only, not published)
+- [x] Manage dropdown removed; one plain Manage row last in the sidebar, the More page and the phone menu, hidden from first-year reps
+- [x] Leads, Interviews, Weekly 1-on-1 Forms and Forms & 1:1s out of every menu; the Leads page stays at its address
+- [x] Manage page is the Interviews and Weekly 1-on-1s toggles plus Pitch practice history; old Forms addresses redirect and keep their toggle
+- [x] Back targets and tests updated
+
 ## December 22 unified roles, required profile, optional paperwork, team activity (draft only, not published)
 - [x] One Role choice (Manager / Veteran or Rookie) on Team, the admin user edit and invites; role and experience change together in the database
 - [x] Managers can create Manager / Veteran invites; those sign-ups are approved managers at once

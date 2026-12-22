@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { moreGroups, desktopMain } from '@/lib/appNav';
+import { moreGroups, desktopMain, manageRow } from '@/lib/appNav';
 
 /**
  * The top-left control on phones: a small icon button that slides in the
@@ -17,7 +17,9 @@ export function WorkspaceSheet() {
   const { role, profile, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const { activeVertical } = useWorkspace();
-  const bar = desktopMain(activeVertical);
+  // Manage is one plain row at the very end of the list, never a group.
+  const manage = manageRow(role, profile?.experience);
+  const bar = desktopMain(activeVertical).filter((item) => item.key !== 'manage');
   const dailyKeys = new Set(bar.map((item) => item.key));
   const extraGroups = moreGroups(activeVertical, role, profile?.experience).map((group) => ({ ...group, items: group.items.filter((item) => !dailyKeys.has(item.key)) })).filter((group) => group.items.length > 0);
   const groups = [{ title: 'Daily', items: bar }, ...extraGroups];
@@ -66,6 +68,16 @@ export function WorkspaceSheet() {
               </ul>
             </div>
           ))}
+
+          {manage && (
+            <button
+              onClick={() => go(manage.path)}
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-[var(--radius)] px-3 text-left text-[14px] text-foreground transition-colors hover:bg-secondary"
+            >
+              <manage.icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+              {manage.label}
+            </button>
+          )}
 
           <button
             onClick={async () => {

@@ -1,48 +1,73 @@
 import { describe, expect, it } from 'bun:test';
-import { canOpenManage, desktopMain, manageFor, moreGroups, moreTopRows } from '@/lib/appNav';
+import { canOpenManage, desktopMain, destinations, manageRow, moreGroups, moreTopRows } from '@/lib/appNav';
 
 const paths = (items: { path: string }[]) => items.map((item) => item.path);
+const labels = (items: { label: string }[]) => items.map((item) => item.label);
 
-describe('who gets Team and the Manage dropdown', () => {
-  it('a first-year rep gets Team but no Manage dropdown', () => {
+const everyMenu = (vertical: string, role: string, experience: string) => [
+  ...desktopMain(vertical, role, experience),
+  ...moreTopRows(role, experience),
+  ...moreGroups(vertical, role, experience).flatMap((group) => group.items),
+  ...destinations(vertical, role, experience),
+];
+
+describe('who gets Team and the one Manage row', () => {
+  it('a first-year rep gets Team but no Manage row', () => {
     expect(canOpenManage('rookie', 'rookie')).toBe(false);
-    expect(manageFor('Pest', 'rookie', 'rookie')).toEqual([]);
+    expect(manageRow('rookie', 'rookie')).toBeNull();
     expect(paths(desktopMain('Pest', 'rookie', 'rookie'))).toContain('/app/team');
+    expect(paths(desktopMain('Pest', 'rookie', 'rookie'))).not.toContain('/app/manage');
     expect(paths(moreTopRows('rookie', 'rookie'))).toContain('/app/team');
-    expect(moreGroups('Pest', 'rookie', 'rookie').map((group) => group.title)).not.toContain('Manage');
+    expect(paths(everyMenu('Pest', 'rookie', 'rookie'))).not.toContain('/app/manage');
   });
 
-  it('a returning rep gets Team and the forms, but not Leads', () => {
-    expect(canOpenManage('rookie', 'veteran')).toBe(true);
-    expect(paths(desktopMain('Pest', 'rookie', 'veteran'))).toContain('/app/team');
-    expect(paths(manageFor('Pest', 'rookie', 'veteran'))).toEqual([
-      '/app/forms?section=interviews',
-      '/app/forms?section=weekly-1on1s',
-      '/app/forms',
-    ]);
-  });
-
-  it('managers and up get Team as its own item and the four Manage rows, Leads marked coming soon', () => {
-    for (const role of ['manager', 'president', 'admin', 'owner']) {
-      expect(paths(desktopMain('Pest', role, 'rookie'))).toContain('/app/team');
-      expect(paths(desktopMain('Pest', role, 'rookie'))).not.toContain('/app/manage');
-      const manage = manageFor('Pest', role, 'rookie');
-      expect(manage.map((item) => item.label)).toEqual(['Interviews', 'Weekly 1-on-1 Forms', 'Forms & 1:1s', 'Leads']);
-      expect(paths(manage)).not.toContain('/app/team');
-      expect(manage.find((item) => item.path === '/app/leads')?.comingSoon).toBe(true);
+  it('everyone else gets one plain Manage row that opens the Manage page', () => {
+    const people: [string, string][] = [['rookie', 'veteran'], ['manager', 'veteran'], ['president', 'veteran'], ['admin', 'veteran'], ['owner', 'veteran'], ['manager', 'rookie']];
+    for (const [role, experience] of people) {
+      expect(canOpenManage(role, experience)).toBe(true);
+      expect(manageRow(role, experience)).toMatchObject({ label: 'Manage', path: '/app/manage' });
     }
   });
 
-  it('New Rep Pipeline and Pitch videos are in no menu', () => {
+  it('Manage is the last item in the sidebar list, straight after Team, in every workspace', () => {
     for (const vertical of ['Pest', 'Fiber', 'Life']) {
-      const everything = [
-        ...desktopMain(vertical, 'owner', 'veteran'),
-        ...manageFor(vertical, 'owner', 'veteran'),
-        ...moreTopRows('owner', 'veteran'),
-        ...moreGroups(vertical, 'owner', 'veteran').flatMap((group) => group.items),
-      ];
+      for (const role of ['manager', 'president', 'admin', 'owner']) {
+        const main = desktopMain(vertical, role, 'veteran');
+        expect(labels(main).slice(-2)).toEqual(['Team', 'Manage']);
+        expect(paths(main).filter((path) => path === '/app/manage')).toHaveLength(1);
+      }
+      expect(labels(desktopMain(vertical, 'rookie', 'rookie')).slice(-1)).toEqual(['Team']);
+    }
+  });
+
+  it('the More page has no Manage group for anyone', () => {
+    for (const [role, experience] of [['rookie', 'rookie'], ['rookie', 'veteran'], ['manager', 'veteran'], ['owner', 'veteran']]) {
+      expect(moreGroups('Pest', role, experience).map((group) => group.title)).not.toContain('Manage');
+    }
+  });
+
+  it('Team stays its own item for everyone', () => {
+    for (const [role, experience] of [['rookie', 'rookie'], ['rookie', 'veteran'], ['manager', 'veteran'], ['owner', 'veteran']]) {
+      expect(paths(desktopMain('Pest', role, experience))).toContain('/app/team');
+      expect(paths(moreTopRows(role, experience))).toContain('/app/team');
+    }
+  });
+
+  it('Leads, Interviews, the 1-on-1 forms, New Rep Pipeline and Pitch videos are in no menu', () => {
+    for (const vertical of ['Pest', 'Fiber', 'Life']) {
+      const everything = everyMenu(vertical, 'owner', 'veteran');
+      for (const path of paths(everything)) {
+        expect(path.startsWith('/app/leads')).toBe(false);
+        expect(path.startsWith('/app/forms')).toBe(false);
+        expect(path.startsWith('/app/interviews')).toBe(false);
+        expect(path.startsWith('/app/weekly-one-on-ones')).toBe(false);
+      }
       expect(paths(everything)).not.toContain('/app/rep-pipeline');
       expect(paths(everything)).not.toContain('/app/pitch-approvals');
+      for (const label of ['Leads', 'Interviews', 'Weekly 1-on-1 Forms', 'Forms & 1:1s']) {
+        expect(labels(everything)).not.toContain(label);
+      }
+      expect(everything.some((item) => 'comingSoon' in item)).toBe(false);
     }
   });
 });

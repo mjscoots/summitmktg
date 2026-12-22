@@ -437,7 +437,7 @@ describe('Learn locks with mocked data only', () => {
     ];
     // The Blueprint is the only manager card on Learn; the other manager pages stay in the app but are not listed here.
     const links = ['/app/training/manager-manual'];
-    const notOnLearn = ['/app/training/management-basics', '/app/interview-process', '/app/forms?section=weekly-1on1s', '/app/training/manager'];
+    const notOnLearn = ['/app/training/management-basics', '/app/interview-process', '/app/manage?section=weekly-1on1s', '/app/training/manager'];
     for (const person of outside) {
       signInAs(person);
       expect(canSeeManagerTraining(role, experience)).toBe(false);

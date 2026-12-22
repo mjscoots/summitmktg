@@ -108,7 +108,6 @@ const Interview1PageLegacy = lazyRoute(() => import("./pages/app/legacy/Intervie
 const Interview2PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview2PageLegacy"));
 const Interview3PageLegacy = lazyRoute(() => import("./pages/app/legacy/Interview3PageLegacy"));
 
-const FormsPage = lazyRoute(() => import("./pages/app/FormsPage"));
 const InterviewProcessPage = lazyRoute(() => import("./pages/app/InterviewProcessPage"));
 const RecruitCoursePage = lazyRoute(() => import("./pages/app/RecruitCoursePage"));
 const TrainingVideosPage = lazyRoute(() => import("./pages/app/TrainingVideosPage"));
@@ -195,6 +194,12 @@ function HomeScreenStart() {
 }
 
 /** Old open sign-up links: accounts are invite-only, so these show sign-in with a notice. */
+/** Old Forms, Interviews and Weekly 1-on-1 addresses open Manage and keep the toggle named in the address. */
+function ManageRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/app/manage', search }} replace />;
+}
+
 function SignupRedirect() {
   return <Navigate to="/login?mode=signup" replace />;
 }
@@ -298,7 +303,7 @@ function LazyFallback() {
               <Route path="/portal/training/*" element={<Navigate to="/app/training" replace />} />
               <Route path="/portal/training" element={<Navigate to="/app/training" replace />} />
               <Route path="/portal/one-on-ones/*" element={<Navigate to="/app/weekly-one-on-ones" replace />} />
-              <Route path="/portal/forms" element={<Navigate to="/app/forms" replace />} />
+              <Route path="/portal/forms" element={<Navigate to="/app/manage" replace />} />
               <Route path="/portal/claim-leads" element={<Navigate to="/app/recruits" replace />} />
               <Route path="/portal/resources" element={<Navigate to="/app/links" replace />} />
               <Route path="/portal/calendar" element={<Navigate to="/app/calendar" replace />} />
@@ -644,12 +649,8 @@ function LazyFallback() {
                <Route path="/app/calendar" element={<Navigate to="/app/events" replace />} />
 
 
-             {/* Forms (unified - Manager Only) */}
-             <Route path="/app/forms" element={
-               <ProtectedRoute requiredRole="manager" allowVeteran>
-                 <FormsPage />
-               </ProtectedRoute>
-             } />
+             {/* Forms now live on the Manage page */}
+             <Route path="/app/forms" element={<ManageRedirect />} />
 
              <Route path="/app/interview-process" element={
                <ProtectedRoute>
@@ -658,7 +659,7 @@ function LazyFallback() {
              } />
 
              {/* Interview sub-routes */}
-             <Route path="/app/interviews" element={<Navigate to="/app/forms" replace />} />
+             <Route path="/app/interviews" element={<ManageRedirect />} />
              <Route path="/app/interviews/1" element={
                <ProtectedRoute requiredRole="manager" allowVeteran>
                  <Interview1Page />
@@ -707,7 +708,7 @@ function LazyFallback() {
 
 
                {/* Weekly 1:1's - redirect to forms */}
-               <Route path="/app/weekly-one-on-ones" element={<Navigate to="/app/forms" replace />} />
+               <Route path="/app/weekly-one-on-ones" element={<ManageRedirect />} />
 
                 {/* Today (Manager+) */}
                 <Route path="/app/day" element={
@@ -748,7 +749,7 @@ function LazyFallback() {
                {/* Redirect old Hub/Operations to Calendar */}
                <Route path="/app/operations" element={<Navigate to="/app/events" replace />} />
 
-              {/* Manager and veteran learning hub */}
+              {/* Manage: interviews and weekly 1-on-1s for everyone who is not a first-year rep */}
               <Route path="/app/manage" element={
                 <ProtectedRoute>
                   <ManageAccessGate><ManagePage /></ManageAccessGate>

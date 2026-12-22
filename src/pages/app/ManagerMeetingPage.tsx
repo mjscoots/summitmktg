@@ -241,7 +241,7 @@ export default function ManagerMeetingPage() {
   return (
     <AppLayout>
       <main className="relative max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-32">
-        <PageBackButton to="/app/forms" label="Forms" />
+        <PageBackButton to="/app/manage" label="Manage" />
 
         {/* Hero */}
         <PageHeader

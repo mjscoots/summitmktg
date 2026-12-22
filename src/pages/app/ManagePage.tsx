@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ClipboardList, PhoneCall, Video } from 'lucide-react';
+import { ArrowRight, BookOpen, ClipboardList, ExternalLink, PhoneCall, Video } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
+import { ManageForms } from '@/components/manage/ManageForms';
 import { PitchPracticeHistory } from '@/components/training/PitchPracticeHistory';
 import { useAuth } from '@/hooks/useAuth';
 import { isManagerOrAbove } from '@/lib/roles';
@@ -21,7 +22,9 @@ const SHOW_MANAGER_VIDEOS = false;
 /** Dec 22 2026: training material lives only on Learn. The old Learn block is kept, not rendered. */
 const SHOW_MANAGE_LEARN = false;
 
-/** Team is its own menu item; New Rep Pipeline and Pitch videos are out of the menus (their pages stay). */
+/** Dec 22 2026: the tool cards are gone; Interviews and Weekly 1-on-1s are toggles on this page. Kept, not rendered. */
+const SHOW_MANAGE_TOOLS = false;
+
 const TOOLS = [
   { label: 'Forms & 1:1s', to: '/app/forms', icon: ClipboardList, description: 'Interviews and weekly 1-on-1s', managerOnly: false },
   { label: 'Leads', to: '/app/leads', icon: PhoneCall, description: 'Coming soon', managerOnly: true },
@@ -65,9 +68,26 @@ export default function ManagePage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-4xl px-4 py-6">
+      <main className="relative mx-auto min-h-full max-w-5xl bg-[#0D0A08] px-4 py-8 sm:px-6">
         <PageBackButton to="/app" label="Home" />
-        <PageHeader title="Manage" context="Tools for your team. Training material is on Learn." className="mb-7" />
+        <PageHeader
+          title="Manage"
+          context="Interview forms and weekly check-ins."
+          action={
+            <a
+              href="https://www.gethawx.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden min-h-11 items-center gap-2 rounded border border-border px-4 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex"
+            >
+              <span>Hawx portal</span>
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          }
+          className="mb-8"
+        />
+
+        <ManageForms />
 
         {SHOW_MANAGE_LEARN && <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>
@@ -90,24 +110,24 @@ export default function ManagePage() {
           </div>
         </section>}
 
-        <section>
+        {SHOW_MANAGE_TOOLS && <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Tools</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {TOOLS.filter((tool) => manager || !tool.managerOnly).map((tool) => <ManageLink key={tool.to} to={tool.to} title={tool.label} description={tool.description} icon={tool.icon} />)}
           </div>
-        </section>
+        </section>}
 
         {manager && (
           <>
 
-            <section className="mt-8">
+            <section className="mt-10">
               <h2 className="mb-1 text-lg font-semibold text-foreground">Pitch practice</h2>
               <p className="mb-4 text-sm text-muted-foreground">Read-only attempts from your downline.</p>
               <PitchPracticeHistory />
             </section>
           </>
         )}
-      </div>
+      </main>
     </AppLayout>
   );
 }

@@ -7,7 +7,7 @@ export default function Interview3Page() {
   return (
     <AppLayout>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 print:max-w-none print:p-0">
-        <PageBackButton to="/app/interviews" label="Forms" className="print:hidden" />
+        <PageBackButton to="/app/manage" label="Manage" className="print:hidden" />
         <InterviewChecklist source={source} />
       </div>
     </AppLayout>

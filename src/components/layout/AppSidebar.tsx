@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Wordmark } from '@/components/brand/Wordmark';
-import { ChevronDown, LogOut, User, Wrench } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -15,13 +14,11 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { Separator } from '@/components/ui/separator';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
-import { useNewLeads } from '@/hooks/useNewLeads';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
-import { desktopMain, manageFor, type NavDest } from '@/lib/appNav';
-import { isFormsPath, isLearnPath, isManagePath, isTeamPath, under } from '@/lib/navActive';
+import { desktopMain, type NavDest } from '@/lib/appNav';
+import { isLearnPath, isManagePath, isTeamPath, under } from '@/lib/navActive';
 
 
 type NavItem = NavDest;
@@ -35,7 +32,6 @@ export function AppSidebar() {
   const { state, setOpenMobile, isMobile } = useSidebar();
   const collapsed = state === 'collapsed';
   const { unreadCount: unreadChat, markRead: markChatRead } = useUnreadChat();
-  const { newCount: newLeads } = useNewLeads();
   const { activeVertical } = useWorkspace();
   const { workspaces } = useWorkspace();
   const presidedName = workspaces.find((w) => w.is_president)?.short_name || null;
@@ -63,17 +59,11 @@ export function AppSidebar() {
   };
 
   const isActive = (fullPath: string) => {
-    const [path, query] = fullPath.split('?');
+    const [path] = fullPath.split('?');
     const { pathname, search } = location;
     if (path === '/app') return pathname === '/app';
-    // Three menu rows open Forms; the section in the address says which one is lit.
-    if (path === '/app/forms') {
-      if (!isFormsPath(pathname, search)) return false;
-      const want = query ? new URLSearchParams(query).get('section') : null;
-      if (under(pathname, '/app/interviews') || under(pathname, '/app/interview-process')) return want === 'interviews';
-      if (under(pathname, '/app/one-on-ones')) return want === 'weekly-1on1s';
-      return want === new URLSearchParams(search).get('section');
-    }
+    // Manage is one row: it stays lit on the page, its forms, the guide (not from Learn), leads, rep pipeline and pitch videos.
+    if (path === '/app/manage') return isManagePath(pathname, search);
     if (path === '/app/links') {
       return ['/app/links', '/app/notepad', '/app/calculators', '/app/logistics', '/app/estimate-earnings'].some((base) => under(pathname, base));
     }
@@ -86,37 +76,11 @@ export function AppSidebar() {
 
   const getBadge = (path: string) => {
     if (path === '/app/chat') return unreadChat;
-    if (path === '/app/leads') return newLeads;
     return 0;
   };
 
+  // One flat list: the main places, Team, then Manage last for everyone who is not a first-year rep.
   const visibleMainNavItems: NavItem[] = desktopMain(activeVertical, role, profile?.experience);
-
-  const managementNavItems = manageFor(activeVertical, role, profile?.experience);
-  const manageChildActive = managementNavItems.some((item) => isActive(item.path));
-  // Any page under Manage keeps the Manage parent lit, even one with no row of its own in the dropdown.
-  const onManagePage = isManagePath(location.pathname, location.search);
-  const [manageOpen, setManageOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('sidebar:manage-open') === '1';
-    } catch {
-      return false;
-    }
-  });
-  // Landing on a page inside Manage opens the dropdown so the lit row is visible.
-  useEffect(() => {
-    if (manageChildActive) setManageOpen(true);
-  }, [manageChildActive]);
-  const toggleManage = () =>
-    setManageOpen((previous) => {
-      const next = !previous;
-      try {
-        localStorage.setItem('sidebar:manage-open', next ? '1' : '0');
-      } catch {
-        // A private window with no storage still toggles for this visit.
-      }
-      return next;
-    });
 
 
 
@@ -124,6 +88,8 @@ export function AppSidebar() {
   const NavButton = ({ item, active, badge }: { item: NavItem; active: boolean; badge: number }) => (
     <button
       data-tour={item.label.toLowerCase()}
+      data-active={active ? 'true' : undefined}
+      aria-current={active ? 'page' : undefined}
       onClick={() => {
         if (item.path === '/app/chat') markChatRead();
         navigate(item.path);
@@ -132,19 +98,19 @@ export function AppSidebar() {
       className={cn(
         "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors duration-200 relative group",
         active
-          ? item.key === 'manage' ? "bg-manage text-manage-foreground" : "text-foreground"
-          : item.key === 'manage' ? "text-manage hover:bg-manage/10" : "text-[hsl(var(--text-muted))] hover:text-foreground hover:bg-sidebar-accent",
+          ? "text-foreground"
+          : "text-[hsl(var(--text-muted))] hover:text-foreground hover:bg-sidebar-accent",
         collapsed && "justify-center px-2"
       )}
     >
       {/* Active indicator - the workspace accent as a left rule */}
       {active && (
         <div
-          className={cn("absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full", item.key === 'manage' && 'bg-manage')}
-          style={{ background: item.key === 'manage' ? undefined : 'hsl(var(--workspace-accent))' }}
+          className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full"
+          style={{ background: 'hsl(var(--workspace-accent))' }}
         />
       )}
-      {active && item.key !== 'manage' && (
+      {active && (
         <div
           className="absolute inset-0 pointer-events-none"
           style={{ background: 'hsl(var(--workspace-accent) / 0.1)', borderRadius: 12 }}
@@ -161,11 +127,6 @@ export function AppSidebar() {
           active ? "font-semibold" : "font-medium"
         )}>
           {item.label}
-        </span>
-      )}
-      {!collapsed && item.comingSoon && (
-        <span className="relative z-10 ml-auto shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
-          Soon
         </span>
       )}
       {badge > 0 && (
@@ -217,47 +178,6 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {/* Manage: a dropdown for everyone who is not a first-year rep */}
-        {managementNavItems.length > 0 && (
-          <SidebarGroup className="mt-3">
-            <Separator className="mb-2" style={{ background: 'hsl(var(--border))' }} />
-            <button
-              type="button"
-              data-tour="manage"
-              aria-expanded={collapsed ? undefined : manageOpen}
-              aria-controls={collapsed ? undefined : 'sidebar-manage-menu'}
-              aria-label={collapsed ? 'Manage' : undefined}
-              data-active={manageChildActive || onManagePage ? 'true' : undefined}
-              onClick={() => {
-                // The narrow icon rail has no room for a dropdown, so it opens the Manage page.
-                if (collapsed) navigate('/app/manage');
-                else toggleManage();
-              }}
-              className={cn(
-                'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-manage transition-colors duration-200 hover:bg-manage/10',
-                (manageChildActive || onManagePage) && 'bg-manage/10',
-                collapsed && 'justify-center px-2'
-              )}
-            >
-              <Wrench className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.75} />
-              {!collapsed && <span className="flex-1 truncate text-left text-[13px] font-semibold">Manage</span>}
-              {!collapsed && <ChevronDown className={cn('h-4 w-4 flex-shrink-0 transition-transform duration-200', manageOpen && 'rotate-180')} />}
-            </button>
-
-            {!collapsed && manageOpen && (
-              <SidebarGroupContent id="sidebar-manage-menu" className="mt-0.5 pl-1">
-                <SidebarMenu className="space-y-0.5">
-                  {managementNavItems.map((item) => (
-                    <SidebarMenuItem key={item.key}>
-                      <NavButton item={item} active={isActive(item.path)} badge={item.comingSoon ? 0 : getBadge(item.path)} />
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            )}
-          </SidebarGroup>
-        )}
 
         {/* Spacer */}
         <div className="flex-1" />

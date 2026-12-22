@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { moreGroups, moreTopRows, phoneBar } from '@/lib/appNav';
+import { manageRow, moreGroups, moreTopRows, phoneBar, type NavDest } from '@/lib/appNav';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { InstallAppHint } from '@/components/shared/InstallAppHint';
 import { ViewAsSwitcher } from '@/components/layout/ViewAsSwitcher';
@@ -17,13 +17,33 @@ const storeKey = (title: string) => `more:open:${title.toLowerCase().replace(/\s
 /**
  * More: everything the phone bar does not carry, grouped by the job it belongs
  * to. Each group collapses, the first one opens by default, and the open state
- * is remembered per group.
+ * is remembered per group. Manage is one plain row after the groups, never a group.
  */
+function PlainRow({ item, onOpen }: { item: NavDest; onOpen: (path: string) => void }) {
+  return (
+    <button
+      onClick={() => onOpen(item.path)}
+      data-nav-row={item.key}
+      className="press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 py-3 text-left transition-colors hover:bg-secondary"
+    >
+      <span
+        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
+        style={{ background: 'hsl(var(--secondary))', color: 'hsl(var(--primary))' }}
+      >
+        <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1 text-[15px] text-foreground">{item.label}</span>
+      <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
 export default function MorePage() {
   const navigate = useNavigate();
   const { role, profile, signOut } = useAuth();
   const { activeVertical } = useWorkspace();
   const topRows = moreTopRows(role, profile?.experience);
+  const manage = manageRow(role, profile?.experience);
   // Places already on the phone bar or in the first rows are not listed twice.
   const shownElsewhere = new Set([...phoneBar(), ...topRows].map((item) => item.path));
   const groups = moreGroups(activeVertical, role, profile?.experience)
@@ -68,23 +88,7 @@ export default function MorePage() {
         </div>
 
         <div className="space-y-2">
-          {topRows.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.path)}
-              data-nav-row={item.key}
-              className="press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 py-3 text-left transition-colors hover:bg-secondary"
-            >
-              <span
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
-                style={{ background: 'hsl(var(--secondary))', color: 'hsl(var(--primary))' }}
-              >
-                <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
-              </span>
-              <span className="min-w-0 flex-1 text-[15px] text-foreground">{item.label}</span>
-              <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-            </button>
-          ))}
+          {topRows.map((item) => <PlainRow key={item.key} item={item} onOpen={navigate} />)}
         </div>
 
         <div className="motion-stagger space-y-8">
@@ -133,7 +137,6 @@ export default function MorePage() {
                       <span className="min-w-0 flex-1" data-nav-label={item.key}>
                         <span className="flex items-center gap-2 text-[15px] text-foreground">
                           {item.label}
-                          {item.comingSoon && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Coming soon</span>}
                         </span>
                         {item.purpose && (
                           <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
@@ -151,6 +154,7 @@ export default function MorePage() {
         })}
         </div>
 
+        {manage && <PlainRow item={manage} onOpen={navigate} />}
 
         <ViewAsSwitcher />
 

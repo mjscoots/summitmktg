@@ -41,12 +41,24 @@ describe('a child page keeps its parent tab lit', () => {
     expect(isTeamPath('/app/training')).toBe(false);
   });
 
-  it('Manage stays lit on forms, interviews, 1-on-1 prep and leads', () => {
-    for (const path of ['/app/manage', '/app/forms', '/app/interviews/1', '/app/interviews/3', '/app/one-on-ones/prep', '/app/leads']) {
+  it('Manage stays lit on the page, its toggles, interview forms, 1-on-1 prep, leads, rep pipeline and pitch approvals', () => {
+    for (const path of [
+      '/app/manage',
+      '/app/interviews/1',
+      '/app/interviews/2',
+      '/app/interviews/3',
+      '/app/one-on-ones/prep',
+      '/app/manager-meeting',
+      '/app/leads',
+      '/app/rep-pipeline',
+      '/app/pitch-approvals',
+    ]) {
       expect(isManagePath(path)).toBe(true);
       expect(phoneTabKey(path)).toBe('more');
     }
+    expect(isManagePath('/app/manage', '?section=weekly-1on1s')).toBe(true);
     expect(isManagePath('/app/team')).toBe(false);
+    expect(isManagePath('/app/training')).toBe(false);
   });
 
   it('the phone bar always has one tab lit, and More takes every page without a tab of its own', () => {
@@ -75,15 +87,18 @@ describe('Back on a cold open goes up exactly one level', () => {
     expect(explicitBackRoute('/app/training/summer-sales-manual/lesson-1')).toBe('/app/training/summer-sales-manual');
     expect(explicitBackRoute('/app/training/manager-manual')).toBe('/app/training');
     expect(explicitBackRoute('/app/training/manager')).toBe('/app/training');
-    expect(explicitBackRoute('/app/interviews/2')).toBe('/app/forms');
-    expect(explicitBackRoute('/app/one-on-ones/prep')).toBe('/app/forms?section=weekly-1on1s');
-    expect(explicitBackRoute('/app/forms')).toBe('/app/manage');
+    for (const n of [1, 2, 3]) expect(explicitBackRoute(`/app/interviews/${n}`)).toBe('/app/manage');
+    expect(explicitBackRoute('/app/one-on-ones/prep')).toBe('/app/manage?section=weekly-1on1s');
+    expect(explicitBackRoute('/app/manager-meeting')).toBe('/app/manage');
+    expect(explicitBackRoute('/app/manage')).toBe('/app');
+    expect(explicitBackRoute('/app/manage', '?section=weekly-1on1s')).toBe('/app');
+    expect(explicitBackRoute('/app/leads')).toBe('/app/manage');
     expect(explicitBackRoute('/app/person/u1')).toBe('/app/team');
     expect(explicitBackRoute('/app/war-room')).toBe('/app/team');
     expect(explicitBackRoute('/app/tree')).toBe('/app/team');
     expect(explicitBackRoute('/app/account')).toBe('/app/settings');
     expect(explicitBackRoute('/app/interview-process', '?from=learn')).toBe('/app/training/manager');
-    expect(explicitBackRoute('/app/interview-process', '', { canManage: true })).toBe('/app/forms?section=interviews');
+    expect(explicitBackRoute('/app/interview-process', '', { canManage: true })).toBe('/app/manage?section=interviews');
     expect(explicitBackRoute('/app/interview-process', '', { canManage: false })).toBe('/app');
   });
 });

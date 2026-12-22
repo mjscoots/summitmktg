@@ -193,7 +193,7 @@ export default function OneOnOnePrepPage() {
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl px-4 py-6 pb-28">
-        <PageBackButton to="/app/forms?section=weekly-1on1s" label="Forms" />
+        <PageBackButton to="/app/manage?section=weekly-1on1s" label="Manage" />
         <PageHeader
           title={mode === 'manager' ? 'Manager 1-on-1' : 'Rookie Manager 1-on-1'}
           context="Read every question right away. Pick someone only if you want to save it."

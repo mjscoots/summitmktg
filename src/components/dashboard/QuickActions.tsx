@@ -12,7 +12,7 @@ interface QuickAction {
 
 const MANAGER_ACTIONS: QuickAction[] = [
   { icon: <Swords className="w-4 h-4" />, label: 'My Team', path: '/app/war-room', color: 'orange' },
-  { icon: <FileText className="w-4 h-4" />, label: 'Forms', path: '/app/forms', color: 'blue' },
+  { icon: <FileText className="w-4 h-4" />, label: 'Forms', path: '/app/manage', color: 'blue' },
   { icon: <Users className="w-4 h-4" />, label: 'Funnel Tracker', path: '/app/recruits', color: 'cyan' },
   { icon: <BookOpen className="w-4 h-4" />, label: 'Resources', path: '/app/links', color: 'amber' },
 ];

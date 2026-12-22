@@ -1,18 +1,14 @@
 import { useState } from 'react';
-import { isManagerOrAbove } from '@/lib/roles';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { ExternalLink, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { PageBackButton } from '@/components/shared/PageBackButton';
 import { InterviewResponsesTable } from '@/components/interviews/InterviewResponsesTable';
-import WeeklyOneOnOnesContent from './WeeklyOneOnOnesContent';
+import WeeklyOneOnOnesContent from '@/pages/app/WeeklyOneOnOnesContent';
 import { RecruitTextButton } from '@/components/interviews/RecruitTextButton';
 import { RECRUIT_VIDEOS, type RecruitTextStep } from '@/lib/recruitTexts';
 
-// Dec 22 2026: the Manager Meeting tab is gone from Forms. ManagerMeetingPage and its route stay in the app, unlinked.
+// Dec 22 2026: the Manager Meeting tab is gone. ManagerMeetingPage and its route stay in the app, unlinked.
+// The old Forms page is now the body of the Manage page: the two toggles and everything under them, unchanged.
 type FormSection = 'interviews' | 'weekly-1on1s';
 type InterviewSubTab = 'forms' | 'responses';
 
@@ -56,11 +52,10 @@ const interviewCards: {
   },
 ];
 
-export default function FormsPage() {
-  const { role, profile, isLoading } = useAuth();
+export function ManageForms() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  // The open tab lives in the address, so menu links and Back land on the right one: /app/forms?section=weekly-1on1s
+  // The open toggle lives in the address, so links and Back land on the right one: /app/manage?section=weekly-1on1s
   const activeSection: FormSection = searchParams.get('section') === 'weekly-1on1s' ? 'weekly-1on1s' : 'interviews';
   const setActiveSection = (section: FormSection) =>
     setSearchParams((previous) => {
@@ -70,44 +65,10 @@ export default function FormsPage() {
     }, { replace: true });
   const [interviewSubTab, setInterviewSubTab] = useState<InterviewSubTab>('forms');
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0D0A08] flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-
-  // Everyone who is not a first-year rep: managers and up, and returning reps.
-  if (!isManagerOrAbove(role) && profile?.experience !== 'veteran') {
-    navigate('/app', { replace: true });
-    return null;
-  }
-
   return (
-    <AppLayout>
-      <main className="relative min-h-full bg-[#0D0A08] max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <PageBackButton to="/app" label="Home" />
-
-        <PageHeader
-          title="Forms"
-          context="Interview forms and weekly check-ins."
-          action={
-            <a
-              href="https://www.gethawx.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden min-h-11 items-center gap-2 rounded border border-border px-4 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex"
-            >
-              <span>Hawx portal</span>
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          }
-          className="mb-8"
-        />
-
+    <>
         {/* ── Section Toggle Tabs ── */}
-        <div className="relative mb-8 sm:mb-10">
+        <div className="relative mb-8 sm:mb-10" role="tablist" aria-label="Manage">
           <div className="absolute inset-x-0 bottom-0 h-px bg-border/50" />
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
@@ -116,6 +77,8 @@ export default function FormsPage() {
             ].map((tab) => (
               <button
                 key={tab.key}
+                role="tab"
+                aria-selected={activeSection === tab.key}
                 onClick={() => setActiveSection(tab.key)}
                 className={cn(
                   'relative min-h-11 shrink-0 whitespace-nowrap rounded-t-xl px-4 text-[13px] font-semibold transition-all duration-180 sm:px-5 sm:text-sm',
@@ -322,7 +285,6 @@ export default function FormsPage() {
         ) : (
           <WeeklyOneOnOnesContent />
         )}
-      </main>
-    </AppLayout>
+    </>
   );
 }
