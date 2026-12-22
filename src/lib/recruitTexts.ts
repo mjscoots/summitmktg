@@ -22,14 +22,13 @@ export const RECRUIT_VIDEOS: {
 export const PARENTS_PAGE = 'https://summitmktgsales.com/parents';
 /** Mathew's Calendly. ONLY for a fresh rookie's call 3 (decision call). Never for call 1 or 2. */
 export const MATHEW_DECISION_CALL = 'https://calendly.com/mathewjoyce/interviews';
-export const OWN_LINK_PLACEHOLDER = '[your booking link]';
 
 export type RecruitTextStep = 'before1' | 'after1' | 'after2' | 'call3Fresh' | 'call3Other';
 
 export const RECRUIT_TEXT_LABELS: Record<RecruitTextStep, string> = {
-  before1: 'Copy recruit text',
-  after1: 'Copy recruit text',
-  after2: 'Copy recruit text',
+  before1: 'Copy intro text (before call 1)',
+  after1: 'Copy after call 1 text',
+  after2: 'Copy parents text',
   call3Fresh: 'Copy call 3 text (fresh rookie)',
   call3Other: 'Copy call 3 text (everyone else)',
 };
@@ -49,6 +48,6 @@ export function recruitText(step: RecruitTextStep, firstName = '', fromName = ''
     case 'call3Fresh':
       return `${hi}, last step is a quick decision call with Mathew. Grab a time here: ${MATHEW_DECISION_CALL}`;
     case 'call3Other':
-      return `${hi}, grab a time for our last call here: ${OWN_LINK_PLACEHOLDER}`;
+      return `${hi}, last step is our last call. What time works for you today or tomorrow?`;
   }
 }
