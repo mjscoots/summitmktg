@@ -71,21 +71,18 @@ describe('Learn locks with mocked data only', () => {
     expect(backyard.indexOf('Returns to Close')).toBeGreaterThan(backyard.indexOf('data-map-step="reclose"'));
     for (const number of [3, 4, 5, 6, 7]) expect(mapSection(html, number)).toContain('Video check');
   });
-  it('with View all off, rookies stay locked while manager and veteran bypasses open every step', () => {
+  it('with View all off, owners, managers and veterans have the same locks as rookies', () => {
     checks = new Map(); viewAll = false;
     const cases = [
       { roleValue: 'rookie', experienceValue: 'rookie', bypassValue: false },
+      { roleValue: 'owner', experienceValue: 'rookie', bypassValue: true },
       { roleValue: 'manager', experienceValue: 'rookie', bypassValue: true },
       { roleValue: 'rookie', experienceValue: 'veteran', bypassValue: true },
     ];
     for (const { roleValue, experienceValue, bypassValue } of cases) {
       role = roleValue; experience = experienceValue; bypass = bypassValue;
-      const html = plain(render(createElement(PitchTrackPage)));
-      if (bypassValue) {
-        expect([...html.matchAll(/href="\/app\/training\/pitch\/([^"]+)"/g)].map((match) => match[1])).toEqual(MAP_KEYS);
-        expect(html).not.toContain('data-state="locked"');
-        continue;
-      }
+      const page = plain(render(createElement(PitchTrackPage)));
+      const html = page.slice(page.indexOf('aria-label="Pitch map"'));
       expect(mapSection(html, 1)).toContain('href="/app/training/pitch/intro"');
       expect(mapSection(html, 1)).toContain('data-state="current"');
       expect(html).toMatch(/data-map-fork="true" data-state="locked"><div aria-disabled="true"/);
@@ -101,6 +98,7 @@ describe('Learn locks with mocked data only', () => {
       expect(mapSection(html, 3)).toContain('Thesis statement');
       expect(mapSection(html, 6)).toContain('Justified price drop');
       expect([...html.matchAll(/href="\/app\/training\/pitch\/([^"]+)"/g)].map((match) => match[1])).toEqual(['intro']);
+      expect(mapSection(html, 3)).toContain('Complete Intro to unlock');
     }
     role = 'owner'; experience = 'rookie';
   });
@@ -162,19 +160,14 @@ describe('Learn locks with mocked data only', () => {
     expect([...strip.matchAll(/data-current="true"/g)]).toHaveLength(1);
     expect([...strip.matchAll(/data-passed="true"/g)]).toHaveLength(1);
   });
-  it('direct locked part links open with a bypass, View all, or real chapter completion', () => {
+  it('direct locked part links reject a bypass unless View all is on or the chapter is really unlocked', () => {
     checks = new Map(); viewAll = false;
     for (const bypassValue of [false, true]) {
       bypass = bypassValue;
       const html = render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey');
-      expect(lastOpenArgument).toBe(bypassValue);
-      if (bypassValue) {
-        expect(html).toContain('SECRET LOCKED SCRIPT');
-        expect(html).not.toContain('Complete Intro to unlock');
-      } else {
-        expect(html).toContain('Complete Intro to unlock');
-        expect(html).not.toContain('SECRET LOCKED SCRIPT');
-      }
+      expect(lastOpenArgument).toBe(false);
+      expect(html).toContain('Complete Intro to unlock');
+      expect(html).not.toContain('SECRET LOCKED SCRIPT');
     }
     bypass = false; viewAll = true;
     expect(render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey')).toContain('SECRET LOCKED SCRIPT');
@@ -182,6 +175,32 @@ describe('Learn locks with mocked data only', () => {
     checks = new Map([[1, { score: 75 }]]); viewAll = false;
     expect(render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey')).toContain('SECRET LOCKED SCRIPT');
     expect(lastOpenArgument).toBe(false);
+  });
+  it('progress and Continue follow real video checks, not View all or part progress', () => {
+    checks = new Map(); viewAll = true; bypass = true;
+    let html = plain(render(createElement(PitchTrackPage)));
+    expect(html).toContain('0 of 6 sections passed');
+    expect(html).toMatch(/href="\/app\/training\/pitch\/intro">Continue/);
+    checks = new Map([[1, { score: 75 }], [3, { score: 74 }]]);
+    html = plain(render(createElement(PitchTrackPage)));
+    expect(html).toContain('1 of 6 sections passed');
+    expect(html).toContain('aria-valuenow="1"');
+    expect(html).toMatch(/href="\/app\/training\/pitch\/fresh-thesis">Continue/);
+    checks = new Map(PITCH_CHAPTERS.map((chapter) => [chapter.number, { score: 75 }]));
+    html = plain(render(createElement(PitchTrackPage)));
+    expect(html).toContain('6 of 6 sections passed');
+    expect(html).toMatch(/href="\/app\/training\/summer-sales-manual">Continue/);
+  });
+  it('lesson navigation shows section position and keeps Back and Next within the section', () => {
+    checks = new Map([[1, { score: 75 }]]); viewAll = false; bypass = false;
+    let html = plain(render(createElement(PitchStepPage), '/pitch/fresh-discovery', '/pitch/:stepKey'));
+    expect(html).toContain('Part 2 of 3 · DIY / Fresh');
+    expect(html).toMatch(/href="\/app\/training\/pitch\/fresh-thesis">[\s\S]*?Back<\/a>/);
+    expect(html).toMatch(/href="\/app\/training\/pitch\/fresh-service">Next/);
+    html = plain(render(createElement(PitchStepPage), '/pitch/fresh-service', '/pitch/:stepKey'));
+    expect(html).toContain('Part 3 of 3 · DIY / Fresh');
+    expect(html).toMatch(/href="\/app\/training\/pitch">Back to map · video check/);
+    expect(html).not.toContain('href="/app/training/pitch/switch-thesis"');
   });
   it('training cards stay locked while manager and veteran bypasses open both video gates', () => {
     bypass = true; viewAll = true; complete = false;

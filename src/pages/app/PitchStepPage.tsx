@@ -15,14 +15,15 @@ import { cn } from '@/lib/utils';
 
 export default function PitchStepPage() {
   const { stepKey } = useParams();
-  const { steps, chapters, latestByChapter, progress, complete, bypass, isLoading, viewAll } = usePitchTrack();
+  const { steps, chapters, latestByChapter, progress, complete, isLoading, viewAll } = usePitchTrack();
   const step = steps.find((candidate) => candidate.step_key === stepKey);
   const chapterIndex = step ? chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id)) : -1;
   const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
   const partIndex = step && chapter ? chapter.steps.findIndex((candidate) => candidate.id === step.id) : -1;
   // Next stays inside the chapter; after the last part it returns to the map.
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
-  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, (bypass || viewAll)) : false;
+  const previous = chapter && partIndex > 0 ? chapter.steps[partIndex - 1] : null;
+  const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, viewAll) : false;
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
   const path = step ? getPitchStepPath(step.step_key) : null;
@@ -66,7 +67,7 @@ export default function PitchStepPage() {
       <div className="min-h-full bg-[#0D0A08] mx-auto max-w-3xl px-4 py-6">
         {topBar}
         {pathStyle && <span className={cn('mb-2 inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', pathStyle.pill)}>{pathStyle.label}</span>}
-        <PageHeader title={step.title} className="mb-6" />
+        <PageHeader title={step.title} context={chapter ? `Part ${partIndex + 1} of ${chapter.steps.length} · ${chapter.title}` : undefined} className="mb-6" />
 
         {step.script_md?.trim() ? (
           <div className={cn('rounded-[var(--radius)] border border-border bg-card shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 sm:p-6', pathStyle ? pathStyle.cardBorder : '[&.bg-card]:!border-[rgba(255,106,0,0.18)]')}>
@@ -87,12 +88,12 @@ export default function PitchStepPage() {
           <p className="mt-5 flex items-center gap-2 text-sm font-medium text-success"><CheckCircle2 className="h-4 w-4" />Step passed</p>
         )}
 
-        <div className="mt-8 flex items-center justify-between gap-3">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <Button asChild variant="outline" className="min-h-11">
-            <Link to="/app/training/pitch"><ArrowLeft />Map</Link>
+            <Link to={previous ? `/app/training/pitch/${previous.step_key}` : '/app/training/pitch'}><ArrowLeft />{previous ? 'Back' : 'Map'}</Link>
           </Button>
           <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95">
-            <Link to={next ? `/app/training/pitch/${next.step_key}` : '/app/training/pitch'}>Next<ArrowRight /></Link>
+            <Link to={next ? `/app/training/pitch/${next.step_key}` : '/app/training/pitch'}>{next ? 'Next' : 'Back to map · video check'}<ArrowRight /></Link>
           </Button>
         </div>
 

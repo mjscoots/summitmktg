@@ -13,6 +13,7 @@ import {
   buildPitchChapters,
   chapterComplete,
   chapterLocked,
+  chapterLockedLine,
   currentChapterIndex,
   pitchTrackComplete,
   type LatestChapterChecks,
@@ -234,15 +235,22 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
 
   const sectionClass = (section: number, base: string) => {
     const state = stateOf(section);
-    return cn('min-w-0 rounded-2xl border p-2 sm:p-3', base, state === 'current' && 'ring-1 ring-[#FF6A00]/70 shadow-[0_0_22px_rgba(255,106,0,0.18)]');
+    return cn('min-w-0 rounded-2xl border p-2 sm:p-3', base, state === 'current' && 'ring-2 ring-[#FF6A00]/80 shadow-[0_0_24px_rgba(255,106,0,0.24)]');
   };
 
+  const lockReason = (section: number) => stateOf(section) === 'locked' ? (
+    <p className="px-0.5 pb-2 text-[11px] leading-snug text-white/60">{chapterLockedLine(chapterList, indexOf(section), latestByChapter)}</p>
+  ) : null;
+
   const sectionTitle = (section: number, label: string, tone = 'text-[#FF8A33]') => (
+    <>
     <p className={cn('flex min-w-0 items-center gap-1.5 px-0.5 pb-2 text-[11px] font-bold uppercase tracking-wide', tone)}>
       <span className="min-w-0 flex-1 break-words">{label}</span>
       {stateOf(section) === 'current' && <span className="shrink-0 rounded-full bg-[#FF6A00] px-1.5 py-0.5 text-[9px] font-bold text-black">Now</span>}
       <StateIcon state={stateOf(section)} />
     </p>
+    {lockReason(section)}
+    </>
   );
 
   const column = (section: number, path: PitchPath, nodes: MapNode[], startHere: boolean) => {
@@ -254,13 +262,14 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
         data-map-section={section}
         data-state={state}
         className={cn('flex min-w-0 flex-col gap-2 rounded-2xl border p-1.5 sm:p-2.5', style.node, state === 'current' && style.ring)}
-        style={state === 'current' ? { boxShadow: `0 0 22px ${style.hex}40` } : undefined}
+        style={state === 'current' ? { boxShadow: `0 0 24px ${style.hex}66` } : undefined}
       >
         <div className="flex min-h-[40px] min-w-0 flex-col gap-1 px-0.5">
           <p className={cn('flex min-w-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide', style.text)}>
             <span className="min-w-0 flex-1 break-words">{style.shortLabel}</span>
             <StateIcon state={state} path={path} />
           </p>
+          {lockReason(section)}
           {startHere && <span className={cn('self-start rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none', style.pill)}>Start here</span>}
         </div>
         {nodes.map((item, index) => stepNode(item, section, { path, index: index + 1 }))}
@@ -283,7 +292,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, viewAll = false
   const forkClass = 'flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#FF6A00]/30 bg-[#FF6A00]/[0.06] px-2.5 py-2 text-left sm:px-3';
 
   return (
-    <div className="rounded-2xl border border-white/[0.06] bg-[#0D0A08] p-2.5 text-white sm:p-4" aria-label="Pitch map">
+    <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#0D0A08] bg-gradient-to-b from-[#FF6A00]/[0.04] to-transparent p-2.5 text-white sm:p-4" aria-label="Pitch map">
       <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/10 bg-[#15151e]/60')}>
         {stepNode({ key: 'intro', label: 'Intro' }, INTRO, { subtitle: `"${PITCH_FORK_QUESTION}"` })}
         <ul className="mt-2 list-none rounded-xl border border-white/10 bg-white/[0.03]">
