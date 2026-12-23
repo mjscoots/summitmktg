@@ -49,7 +49,9 @@ export function splitForSpeech(text: string, max = 200): string[] {
   return chunks;
 }
 
-type VoiceLike = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'default'>;
+type VoiceLike = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'default'> & { localService?: boolean };
+
+const LOCAL_VOICE_BONUS = 1000;
 
 /** Higher is better. Below zero means not an English voice. */
 export function scoreVoice(voice: VoiceLike): number {
@@ -63,11 +65,14 @@ export function scoreVoice(voice: VoiceLike): number {
   if (/^google (us|uk) english/.test(name)) score += 60;
   if (/\b(samantha|ava|allison|zoe|evan|nathan|aria|jenny|guy|karen|daniel)\b/.test(name)) score += 40;
   if (/compact|eloquence|espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|zarvox|whisper|trinoids|organ|superstar|jester|wobble|good news|deranged|hysterical|ralph|fred|junior|kathy/.test(name)) score -= 25;
-  if (voice.default) score += 5;
-  return Math.max(score, 0);
+  if (voice.default) score += 20;
+  score = Math.max(score, 0);
+  // A voice that lives on the device always beats one fetched over the network: on iPhone the
+  // network Siri, Enhanced and Premium voices often stay silent or start seconds late.
+  return voice.localService !== false ? score + LOCAL_VOICE_BONUS : score;
 }
 
-/** The best English voice this device has, neural or enhanced first. */
+/** The best English voice this device has: on-device first, then neural or enhanced. */
 export function pickVoice<T extends VoiceLike>(voices: T[]): T | null {
   let best: T | null = null;
   let bestScore = -1;
@@ -90,16 +95,66 @@ export function speechRecognitionCtor(): (new () => any) | null {
   return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
 }
 
+/** iPhone and iPad, including an iPad that reports itself as a Mac. */
+export function isIOS(nav: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'> | undefined = typeof navigator !== 'undefined' ? navigator : undefined): boolean {
+  if (!nav) return false;
+  if (/iPad|iPhone|iPod/.test(nav.userAgent || '')) return true;
+  return nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1;
+}
+
+const ABBREVIATION = /(?:\b(?:mr|mrs|ms|dr|st|vs)|\b[ap]\.m)\.\s+$/i;
+
+/**
+ * Takes the first finished sentence off the front of a reply that is still arriving, so it
+ * can be spoken while the rest streams in. Returns null until a sentence is complete.
+ * A price such as $189.50 is never split: a sentence ends only where a space follows.
+ */
+export function extractSpeakableSentence(text: string): { sentence: string; rest: string } | null {
+  const boundary = /[.!?]+["')\]*_]*\s+|\n+/g;
+  let match: RegExpExecArray | null;
+  while ((match = boundary.exec(text || ''))) {
+    const end = match.index + match[0].length;
+    const head = text.slice(0, end);
+    if (head.replace(/[^\p{L}\p{N}]/gu, '').length < 2) continue;
+    if (ABBREVIATION.test(head)) continue;
+    return { sentence: head.trim(), rest: text.slice(end) };
+  }
+  return null;
+}
+
+let sharedAudio: AudioContext | null = null;
+
+/** Wakes the phone's sound output with one silent frame. Only works inside a tap. */
+function unlockAudio(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctor = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!Ctor) return;
+    sharedAudio = sharedAudio ?? (new Ctor() as AudioContext);
+    const ctx = sharedAudio;
+    if (ctx.state === 'suspended') void ctx.resume()?.catch?.(() => undefined);
+    const source = ctx.createBufferSource();
+    source.buffer = ctx.createBuffer(1, 1, 22050);
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch {
+    // Sound stays optional; the words are still on screen.
+  }
+}
+
 /**
  * Phones only let a page talk after a tap. Call this inside the tap that opens
  * the call so replies can be spoken later without another tap.
  */
 export function primeSpeech(): void {
+  unlockAudio();
   if (!speechSynthesisAvailable()) return;
   try {
+    const synth = window.speechSynthesis;
+    synth.resume();
     const silent = new SpeechSynthesisUtterance(' ');
     silent.volume = 0;
-    window.speechSynthesis.speak(silent);
+    synth.speak(silent);
   } catch {
     // Speaking is optional; captions still work.
   }

@@ -163,12 +163,16 @@ async function loadPlaybook(admin: any, vert: string, question: string): Promise
 
 async function buildContext(admin: any, userId: string, question = "", verticalIn?: string | null) {
   // Grounding is limited to company-wide content plus the workspace the rep is in.
-  const { data: activeRow } = await admin
-    .from("profiles")
-    .select("active_vertical")
-    .eq("user_id", userId)
-    .maybeSingle();
-  const vert: string = verticalIn || activeRow?.active_vertical || "Pest";
+  // The caller passes the vertical it already read; the lookup only runs when none is given.
+  let vert: string = verticalIn || "";
+  if (!vert) {
+    const { data: activeRow } = await admin
+      .from("profiles")
+      .select("active_vertical")
+      .eq("user_id", userId)
+      .maybeSingle();
+    vert = activeRow?.active_vertical || "Pest";
+  }
   const scoped = (q: any) => q.or(`vertical.is.null,vertical.eq.${vert}`);
 
   const now = new Date();
@@ -414,14 +418,21 @@ function formatScriptCards(scripts: Array<{ category: string; title: string; bod
     .join("\n\n");
 }
 
-async function buildPracticeContext(admin: any, vertical = "Pest") {
-  const scripts = await loadScriptCards(admin, vertical);
-  const { data: drills } = await admin
-    .from("training_drills")
-    .select("scenario, model_answer")
-    .or(`vertical.is.null,vertical.eq.${vertical}`)
-    .eq("is_active", true)
-    .order("display_order");
+/**
+ * withScripts false leaves the full sales system out. A voice roleplay turn only needs the
+ * objections; the scripts are for judging the rep, so they load when feedback is asked for.
+ */
+async function buildPracticeContext(admin: any, vertical = "Pest", withScripts = true) {
+  const [scripts, drillsRes] = await Promise.all([
+    withScripts ? loadScriptCards(admin, vertical) : Promise.resolve([]),
+    admin
+      .from("training_drills")
+      .select("scenario, model_answer")
+      .or(`vertical.is.null,vertical.eq.${vertical}`)
+      .eq("is_active", true)
+      .order("display_order"),
+  ]);
+  const drills = drillsRes.data;
 
   if (scripts.length === 0 && (!drills || drills.length === 0)) {
     return `\n\nSCRIPT CATEGORIES: none configured yet — use generic, realistic door objections (not interested, already have someone, too expensive, bad timing, need to ask my spouse, in the middle of something).`;
@@ -484,31 +495,6 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Archived accounts get no assistant access
-    const { data: profileRow } = await admin
-      .from("profiles")
-      .select("archived")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (profileRow?.archived) {
-      return new Response(JSON.stringify({ error: "Account is inactive" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const { data: allowed } = await admin.rpc("check_rate_limit", {
-      p_key: `ask-summit:${userId}`,
-      p_max_attempts: 20,
-      p_window_seconds: 60,
-    });
-    if (allowed === false) {
-      return new Response(JSON.stringify({ error: "Too many questions at once. Wait a moment." }), {
-        status: 429,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const body = await req.json().catch(() => null) as {
       messages?: Message[];
       mode?: string;
@@ -525,6 +511,36 @@ serve(async (req) => {
     const verticalIn = ["Pest", "Fiber", "Life"].includes(String(body?.active_vertical))
       ? String(body?.active_vertical)
       : null;
+
+    // Everything the request needs before the model call, in one round trip instead of four.
+    const [profileRes, rateRes, rolesRes, threadRes] = await Promise.all([
+      admin.from("profiles").select("archived, active_vertical").eq("user_id", userId).maybeSingle(),
+      admin.rpc("check_rate_limit", {
+        p_key: `ask-summit:${userId}`,
+        p_max_attempts: 20,
+        p_window_seconds: 60,
+      }),
+      admin.from("user_roles").select("role").eq("user_id", userId),
+      threadIdIn
+        ? admin.from("assistant_threads").select("id, user_id, mode").eq("id", threadIdIn).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    const profileRow = profileRes.data;
+
+    // Archived accounts get no assistant access
+    if (profileRow?.archived) {
+      return new Response(JSON.stringify({ error: "Account is inactive" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (rateRes.data === false) {
+      return new Response(JSON.stringify({ error: "Too many questions at once. Wait a moment." }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) {
       return new Response(JSON.stringify({ error: "Invalid request" }), {
@@ -546,9 +562,8 @@ serve(async (req) => {
       }
     }
 
-    const { data: roleRows } = await admin.from("user_roles").select("role").eq("user_id", userId);
     const rank = ["rookie", "recruiter", "manager", "admin", "owner"];
-    const verifiedRole = (roleRows ?? []).reduce(
+    const verifiedRole = (rolesRes.data ?? []).reduce(
       (best: string, r: any) => (rank.indexOf(r.role) > rank.indexOf(best) ? r.role : best),
       "rookie"
     );
@@ -561,14 +576,8 @@ serve(async (req) => {
     const lastUserTurn = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
     let threadId: string | null = null;
-    if (threadIdIn) {
-      const { data: t } = await admin
-        .from("assistant_threads")
-        .select("id, user_id, mode")
-        .eq("id", threadIdIn)
-        .maybeSingle();
-      if (t && t.user_id === userId && t.mode === mode) threadId = t.id as string;
-    }
+    const t = threadRes.data as { id: string; user_id: string; mode: string } | null;
+    if (t && t.user_id === userId && t.mode === mode) threadId = t.id;
     if (!threadId) {
       const { data: created } = await admin
         .from("assistant_threads")
@@ -582,16 +591,29 @@ serve(async (req) => {
       threadId = (created?.id as string) ?? null;
     }
 
+    // A voice call must answer fast: the rep's turn is saved in the background (the stream
+    // logger below waits for it before saving the reply) and the call's own transcript, which
+    // the phone sends with every turn, is the history. Text chats save first and re-read.
+    let userTurnSaved: Promise<unknown> = Promise.resolve();
     if (threadId && !finish && lastUserTurn) {
-      await admin.from("assistant_messages").insert({
+      const saveUserTurn = admin.from("assistant_messages").insert({
         thread_id: threadId,
         role: "user",
         content: lastUserTurn.slice(0, 4000),
       });
+      if (voice) {
+        userTurnSaved = Promise.resolve(saveUserTurn)
+          .then((res: any) => {
+            if (res?.error) console.error("assistant message save error", res.error);
+          })
+          .catch((err: unknown) => console.error("assistant message save error", err));
+      } else {
+        await saveUserTurn;
+      }
     }
 
     let history: Message[] = messages;
-    if (threadId) {
+    if (threadId && !voice) {
       const { data: stored } = await admin
         .from("assistant_messages")
         .select("role, content")
@@ -606,8 +628,7 @@ serve(async (req) => {
     let gatewayMessages: Message[];
 
     if (mode === "practice") {
-      const { data: pv } = await admin.from("profiles").select("active_vertical").eq("user_id", userId).maybeSingle();
-      const practiceContext = await buildPracticeContext(admin, pv?.active_vertical ?? "Pest");
+      const practiceContext = await buildPracticeContext(admin, profileRow?.active_vertical ?? "Pest", !voice || finish);
       if (finish) {
         systemContent = PRACTICE_SYSTEM_PROMPT + practiceContext + "\n\n" + PRACTICE_FEEDBACK_PROMPT;
         gatewayMessages = [...history, { role: "user", content: "[END PRACTICE — give feedback now]" }];
@@ -616,8 +637,8 @@ serve(async (req) => {
         gatewayMessages = history;
       }
     } else {
-      const lastUser = [...(messages as ChatMessage[])].reverse().find((m) => m.role === "user")?.content ?? "";
-      const context = await buildContext(admin, userId, lastUser, verticalIn);
+      const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
+      const context = await buildContext(admin, userId, lastUser, verticalIn || profileRow?.active_vertical || "Pest");
       const isStaff = verifiedRole === "admin" || verifiedRole === "owner";
       const dataContext = isStaff ? await buildOwnerDataContext(admin) : "";
       systemContent =
@@ -644,6 +665,8 @@ serve(async (req) => {
         model: "google/gemini-3-flash-preview",
         messages: [{ role: "system", content: systemContent }, ...gatewayMessages],
         stream: true,
+        // Spoken replies are one to three sentences; a short cap gets the first words out sooner.
+        ...(voice ? { max_tokens: finish ? 320 : 180 } : {}),
       }),
     });
 
@@ -700,6 +723,7 @@ serve(async (req) => {
           answer: answer.slice(0, 4000),
           role_at_ask: verifiedRole,
         });
+        await userTurnSaved;
         if (threadId && answer) {
           await admin.from("assistant_messages").insert({
             thread_id: threadId,

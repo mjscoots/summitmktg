@@ -5,22 +5,40 @@
   height: 100dvh;
   padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 16px) max(env(safe-area-inset-bottom), 16px)
     max(env(safe-area-inset-left), 16px);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.vc-screen button {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.vc-feed {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+.vc-feed::-webkit-scrollbar {
+  display: none;
 }
 
 .vc-orb {
   position: relative;
-  width: clamp(132px, 34vw, 184px);
-  height: clamp(132px, 34vw, 184px);
+  width: clamp(76px, 20vw, 108px);
+  height: clamp(76px, 20vw, 108px);
   border-radius: 9999px;
   background: radial-gradient(circle at 32% 28%, #ffb37a 0%, #ff6a00 42%, #7a2e00 100%);
-  box-shadow: 0 0 60px rgba(255, 106, 0, 0.35), inset 0 0 30px rgba(0, 0, 0, 0.35);
-  transition: transform 0.4s ease, filter 0.4s ease, box-shadow 0.4s ease;
+  box-shadow: 0 0 32px rgba(255, 106, 0, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.35);
+  transition: filter 0.3s ease, box-shadow 0.3s ease;
+  will-change: transform;
 }
 .vc-orb::before,
 .vc-orb::after {
   content: '';
   position: absolute;
-  inset: -14px;
+  inset: -7px;
   border-radius: 9999px;
   border: 1px solid rgba(255, 106, 0, 0.35);
   opacity: 0;
@@ -30,7 +48,7 @@
 .vc-orb[data-state='paused'],
 .vc-orb[data-state='ended'] {
   filter: saturate(0.35) brightness(0.7);
-  box-shadow: 0 0 24px rgba(255, 106, 0, 0.12), inset 0 0 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 14px rgba(255, 106, 0, 0.12), inset 0 0 18px rgba(0, 0, 0, 0.35);
 }
 .vc-orb[data-state='listening'] {
   animation: vc-breathe 2.4s ease-in-out infinite;
@@ -47,7 +65,7 @@
 }
 .vc-orb[data-state='thinking']::before {
   opacity: 1;
-  inset: -10px;
+  inset: -6px;
   border-color: transparent;
   border-top-color: #ff6a00;
   border-width: 2px;
@@ -55,7 +73,7 @@
 }
 .vc-orb[data-state='speaking'] {
   animation: vc-speak 0.62s ease-in-out infinite alternate;
-  box-shadow: 0 0 90px rgba(255, 106, 0, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 44px rgba(255, 106, 0, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.3);
 }
 
 .vc-bars {
@@ -83,6 +101,34 @@
   animation-delay: 0.45s;
 }
 
+.vc-pulse {
+  animation: vc-pulse 0.9s ease-in-out infinite;
+}
+.vc-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 1.25em;
+}
+.vc-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: vc-pulse 0.9s ease-in-out infinite;
+}
+.vc-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.vc-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes vc-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
 @keyframes vc-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.05); }
@@ -111,7 +157,9 @@
   .vc-orb,
   .vc-orb::before,
   .vc-orb::after,
-  .vc-bars span {
+  .vc-bars span,
+  .vc-pulse,
+  .vc-dots span {
     animation: none !important;
   }
 }
