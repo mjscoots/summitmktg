@@ -45,7 +45,8 @@ mock.module('@/components/layout/AppLayout', () => ({ AppLayout: ({ children }: 
 mock.module('@/components/training/ChapterVideoCheck', () => ({
   ChapterVideoCheck: ({ ready, optional, waitNote }: { ready: boolean; optional?: boolean; waitNote?: string }) => createElement('li', null, 'Chapter video check', ready ? 'Video check ready' : optional ? waitNote : 'Unlock this chapter to start the video check.', optional ? ' [optional]' : ''),
 }));
-mock.module('@/hooks/useNextManualChapter', () => ({ useNextManualChapter: () => null }));
+let manualProgress: { next: { title: string; route: string } | null; completedCount: number; totalCount: number } = { next: null, completedCount: 0, totalCount: 0 };
+mock.module('@/hooks/useNextManualChapter', () => ({ useNextManualChapter: () => manualProgress.next, useManualProgress: () => manualProgress }));
 mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ role, realRole: realRoleOverride ?? role, profile: { experience }, user: { id: 'test-user' }, isLoading: false }) }));
 mock.module('@/integrations/supabase/client', () => ({ supabase: { from: () => { throw new Error('Tests must never access data'); } } }));
 mock.module('@/hooks/usePitchTrack', () => ({
@@ -456,6 +457,23 @@ describe('Learn locks with mocked data only', () => {
         expect(render(createElement(Gate, null, 'PRIVATE VIDEO CONTENT'))).toContain('PRIVATE VIDEO CONTENT');
       }
     }
+  });
+  it('the Next step card on Learn shows real counts: pitch sections until all pass, then Sales Manual lessons', () => {
+    complete = false; checks = new Map([[1, { score: 80 }], [3, { score: 74 }]]); signInAs(ROOKIE);
+    let html = plain(render(createElement(TrainingPage)));
+    expect(html).toContain('17%');
+    expect(html).toContain('1 of 6 chapters');
+    expect(html).toContain(`href="/app/training/pitch/${steps[0].step_key}"`);
+    complete = true; manualProgress = { next: { title: 'Door approach', route: '/app/training/summer-sales-manual/lesson-9' }, completedCount: 4, totalCount: 10 };
+    html = plain(render(createElement(TrainingPage)));
+    expect(html).toContain('40%');
+    expect(html).toContain('4 of 10 lessons');
+    expect(html).toContain('Door approach');
+    expect(html).toMatch(/href="\/app\/training\/summer-sales-manual\/lesson-9">Continue/);
+    manualProgress = { next: null, completedCount: 0, totalCount: 0 };
+    html = plain(render(createElement(TrainingPage)));
+    expect(html).toContain('0%');
+    complete = false; checks = new Map();
   });
   it('Manager Material on Learn is for everyone but first-year reps: no cards and no page for a rookie', () => {
     expect(MANAGER_TRAINING_AUDIENCE).toBe('non-first-years');

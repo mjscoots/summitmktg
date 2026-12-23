@@ -297,6 +297,7 @@ function LazyFallback() {
              <Route path="/apply/success" element={<ApplySuccess />} />
              <Route path="/r/:code" element={<RefLinkRedirect />} />
               <Route path="/login" element={<AuthPage />} />
+              <Route path="/auth" element={<Navigate to="/login" replace />} />
               <Route path="/start-app" element={<HomeScreenStart />} />
               {/* #1240: the Nov 2026 portal is hidden (files kept). Its links open the full app. */}
               <Route path="/portal" element={<Navigate to="/app" replace />} />

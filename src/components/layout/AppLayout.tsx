@@ -26,6 +26,8 @@ import { AppBackContext } from '@/contexts/AppBackContext';
 import { InstallAppStep } from '@/components/shared/InstallAppStep';
 import { explicitBackRoute } from '@/lib/navActive';
 import { canOpenManage } from '@/lib/appNav';
+import { useMyTeam } from '@/hooks/useMyTeam';
+import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
 
 
 
@@ -52,6 +54,8 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
     }
   };
   const isManager = isManagerOrAbove(role);
+  // Only people on a team get a crest in the header.
+  const { team, theme } = useMyTeam();
   useSmartNotifications();
   useAppearanceSync();
 
@@ -70,6 +74,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                 {/* The sidebar owns the wordmark at this width. */}
                 {showBack ? <Button variant="ghost" className="min-h-11 gap-1 px-2" onClick={goBack}><ChevronLeft className="h-4 w-4" />Back</Button> : <div aria-hidden="true" />}
                 <div className="flex items-center gap-3">
+                  {team && <TeamCrestBadge theme={theme} logoUrl={team.logo_url} size="xs" />}
                   <GlobalSearch />
                   <StatusBar />
                   <NotificationBell />
@@ -98,6 +103,8 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
 
 
                     <WorkspaceSheet />
+                    {/* The crest alone on a phone; the team name joins it once there is room. */}
+                    {team && <TeamCrestBadge theme={theme} logoUrl={team.logo_url} size="xs" labelClassName="hidden min-[520px]:inline" />}
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0 overflow-visible">
                     <button

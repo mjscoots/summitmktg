@@ -16,6 +16,8 @@ import { RankMark } from '@/components/badges/RankInsignia';
 import { useRankLabels } from '@/hooks/useRankLabels';
 import { pointsStarted, rankBoard } from '@/lib/pointsSeason';
 import { roleDisplay } from '@/lib/unifiedRole';
+import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
+import { getTeamTheme } from '@/lib/teamThemes';
 
 
 const POINTS = {
@@ -83,6 +85,13 @@ function RoleBadge({ role }: { role: string }) {
     </span>
   );
 }
+
+/** Podium tones: gold, silver, bronze. */
+const MEDALS: Record<number, { color: string; place: string }> = {
+  1: { color: '#F59E0B', place: '1st' },
+  2: { color: '#CBD5E1', place: '2nd' },
+  3: { color: '#D97706', place: '3rd' },
+};
 
 function displayName(entry: LeaderboardEntry) {
   return entry.nickname || entry.full_name.split(' ')[0];
@@ -300,10 +309,11 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
     );
   }
 
+  // Left to right: 2nd, 1st raised in the middle, 3rd.
   const PODIUM = [
-    { slot: 1, height: 'min-h-[96px]' },
-    { slot: 0, height: 'min-h-[120px]' },
-    { slot: 2, height: 'min-h-[84px]' },
+    { slot: 1, pedestal: 'h-9' },
+    { slot: 0, pedestal: 'h-14' },
+    { slot: 2, pedestal: 'h-6' },
   ];
 
   return (
@@ -315,54 +325,64 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
         <div className="relative overflow-hidden px-3 pt-6 pb-4">
           <div className="absolute left-1/2 top-0 h-28 w-56 -translate-x-1/2 rounded-full bg-primary/10 blur-[60px]" />
           <div className="relative grid grid-cols-3 items-end gap-2">
-            {PODIUM.map(({ slot, height }) => {
+            {PODIUM.map(({ slot, pedestal }) => {
               const row = top3[slot];
               if (!row) return <div key={slot} />;
               const first = row.rank === 1;
-              const medal = row.rank !== null && row.rank <= 3 ? (`medal-${row.rank}` as 'medal-1' | 'medal-2' | 'medal-3') : null;
+              const medal = MEDALS[row.rank ?? 0] ?? null;
+              const tone = medal?.color ?? '#64748B';
               return (
-                <button
+                <div
                   key={row.entry.user_id}
-                  onClick={() => setSelectedEntry(row.entry)}
-                  className={cn(
-                    'card-ice flex flex-col items-center justify-end gap-1 px-2 pb-3 pt-3 text-center transition-transform',
-                    height,
-                    animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3',
-                    'duration-500',
-                    medal
-                  )}
+                  className={cn('flex min-w-0 flex-col transition-[opacity,transform] duration-500', animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3')}
                   style={{ transitionDelay: `${slot * 80}ms` }}
                 >
-                  <UserAvatar
-                    avatarUrl={row.entry.avatar_url}
-                    fullName={row.entry.full_name}
-                    size="lg"
-                    className={cn('!h-12 !w-12 text-sm sm:!h-14 sm:!w-14 sm:text-base', first ? 'avatar-ring' : 'ring-2 ring-border-strong')}
-                  />
-                  <span className="flex w-full items-center justify-center gap-1">
-                    <span className="min-w-0 truncate text-[12px] font-semibold text-foreground">
-                      {displayName(row.entry)}
+                  <button
+                    onClick={() => setSelectedEntry(row.entry)}
+                    className="flex w-full min-w-0 flex-col items-center gap-1 rounded-t-[var(--radius)] border border-b-0 px-1.5 pb-3 pt-3 text-center"
+                    style={{ borderColor: `${tone}99`, background: `linear-gradient(180deg, ${tone}33 0%, ${tone}0D 36%, transparent 72%), hsl(var(--card))` }}
+                  >
+                    {first && <Crown className="h-5 w-5" style={{ color: tone }} aria-hidden="true" />}
+                    <span className="inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${tone}, 0 0 16px ${tone}59` }}>
+                      <UserAvatar
+                        avatarUrl={row.entry.avatar_url}
+                        fullName={row.entry.full_name}
+                        size="lg"
+                        className={cn('text-sm sm:text-base', first ? '!h-14 !w-14 sm:!h-16 sm:!w-16' : '!h-12 !w-12 sm:!h-14 sm:!w-14')}
+                      />
                     </span>
-                    <RankMark rankName={rankLabels[row.entry.user_id]} />
-                  </span>
-                  <RoleBadge role={row.entry.role} />
-                  {row.entry.teamName && (
-                    <span className="w-full truncate text-[10px] text-muted-foreground">{row.entry.teamName}</span>
-                  )}
+                    <span className="relative z-10 -mt-3 rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-none text-[#0A0A0A]" style={{ backgroundColor: tone }}>
+                      #{row.rank}
+                    </span>
+                    <span className="flex w-full items-center justify-center gap-1">
+                      <span className="min-w-0 truncate text-[12px] font-semibold text-foreground">
+                        {displayName(row.entry)}
+                      </span>
+                      <RankMark rankName={rankLabels[row.entry.user_id]} />
+                    </span>
+                    <RoleBadge role={row.entry.role} />
+                    <TeamCrestBadge theme={getTeamTheme({ name: row.entry.teamName })} size="xs" />
 
-                  <CountUp
-                    value={row.entry.totalPoints}
-                    className={cn(
-                      'block w-full truncate font-display font-extrabold leading-none',
-                      first ? 'celebrate-text text-[20px] tracking-tight sm:text-[40px]' : 'text-[17px] tracking-tight sm:text-[26px] text-foreground',
-                      !first && medal && `${medal}-text`
-                    )}
-                  />
-                  <span className="text-[10px] font-semibold text-muted-foreground">pts</span>
-                  <span className={cn('text-[11px] font-bold', medal ? `${medal}-text` : 'text-muted-foreground')}>#{row.rank}</span>
+                    <CountUp
+                      value={row.entry.totalPoints}
+                      className={cn(
+                        'block w-full truncate font-display font-extrabold leading-none',
+                        first ? 'celebrate-text text-[20px] tracking-tight sm:text-[40px]' : 'text-[17px] tracking-tight text-foreground sm:text-[26px]',
+                        !first && medal && `medal-${row.rank}-text`,
+                      )}
+                    />
+                    <span className="text-[10px] font-semibold text-muted-foreground">pts</span>
 
-                  {isWeekly && <StreakChip days={row.entry.streakDays} className="mt-0.5" />}
-                </button>
+                    {isWeekly && <StreakChip days={row.entry.streakDays} className="mt-0.5" />}
+                  </button>
+                  <div
+                    aria-hidden="true"
+                    className={cn('flex items-center justify-center rounded-b-[var(--radius)] border border-t-0 text-[11px] font-extrabold uppercase tracking-wider', pedestal)}
+                    style={{ borderColor: `${tone}99`, background: `linear-gradient(180deg, ${tone}40, ${tone}12)`, color: tone }}
+                  >
+                    {medal?.place}
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -406,10 +426,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                     {badge && <badge.icon className={cn('h-3.5 w-3.5 shrink-0', badge.color)} />}
                   </span>
 
-                  <span className="mt-0.5 flex items-center gap-1.5">
-                    {entry.teamName && (
-                      <span className="truncate text-[11px] text-muted-foreground">{entry.teamName}</span>
-                    )}
+                  <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                    <TeamCrestBadge theme={getTeamTheme({ name: entry.teamName })} size="xs" />
                     {isWeekly && <StreakChip days={entry.streakDays} className="shrink-0" />}
                   </span>
                 </span>

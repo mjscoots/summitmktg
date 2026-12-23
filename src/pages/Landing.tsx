@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, LogIn } from 'lucide-react';
 import { MountainScene } from '@/components/brand/MountainScene';
 import { ReferrerLine } from '@/components/recruiting/ReferrerLine';
 import { useCoverMedia } from '@/hooks/useCoverMedia';
@@ -26,6 +27,31 @@ const SCENE_VARS = {
   '--range-4': '#0A0A0A',
   '--range-5': '#050505',
 } as CSSProperties;
+
+/**
+ * Two clear doors, so a signed rep never fills in the application by mistake:
+ * apply for a seat, or log in to the rep portal.
+ */
+function SeatPaths({ onApply, reveal = false }: { onApply: () => void; reveal?: boolean }) {
+  return (
+    <div className="landing-paths" {...(reveal ? { 'data-lr': '' } : {})}>
+      <div className="landing-path">
+        <button type="button" className="landing-cta landing-cta-apply" onClick={onApply}>
+          Apply to Join (Request a Seat)
+          <ArrowRight aria-hidden="true" />
+        </button>
+        <p className="landing-path-note">New to Summit? Apply for a 2026 pest control seat.</p>
+      </div>
+      <div className="landing-path">
+        <Link to="/login" className="landing-cta landing-cta-login">
+          <LogIn aria-hidden="true" />
+          Signed Rep Login
+        </Link>
+        <p className="landing-path-note">Already signed? Log in to your rep portal.</p>
+      </div>
+    </div>
+  );
+}
 
 export default function Landing() {
   const media = useCoverMedia();
@@ -126,9 +152,7 @@ export default function Landing() {
             <h1 className="landing-headline">Learn a real sales skill.</h1>
             <ReferrerLine />
             <p className="landing-proof-line">Training from day one. Every rep has a direct manager.</p>
-            <button type="button" className="landing-cta" onClick={() => openSheet('rookie')}>
-              Request a seat
-            </button>
+            <SeatPaths onApply={() => openSheet('rookie')} />
             <div className="landing-hero-links">
               <button type="button" className="landing-text-link" onClick={toParents}>For parents</button>
               <button type="button" className="landing-text-link" onClick={() => openSheet('veteran')}>
@@ -144,9 +168,7 @@ export default function Landing() {
         <ParentsFaq />
 
         <section className="landing-final">
-          <button type="button" className="landing-cta" onClick={() => openSheet('rookie')} data-lr>
-            Request a seat
-          </button>
+          <SeatPaths onApply={() => openSheet('rookie')} reveal />
         </section>
       </main>
 

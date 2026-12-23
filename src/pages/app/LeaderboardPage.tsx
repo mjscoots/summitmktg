@@ -21,7 +21,7 @@ type LeaderboardTab = 'weekly' | 'overall';
  */
 const TABS: { id: LeaderboardTab; label: string; icon: typeof Trophy }[] = [
   { id: 'weekly', label: 'This Week', icon: Calendar },
-  { id: 'overall', label: 'All Time', icon: Trophy },
+  { id: 'overall', label: 'Season', icon: Trophy },
 ];
 
 export default function LeaderboardPage() {
@@ -38,7 +38,7 @@ export default function LeaderboardPage() {
 
           <PageHeader
             title="Leaderboard"
-            context="Where you stand this week and all time."
+            context="Where you stand this week and this season."
             action={
               <button onClick={() => setShowPointSystem(true)} className="btn-secondary shrink-0">
                 <Info className="w-4 h-4" />

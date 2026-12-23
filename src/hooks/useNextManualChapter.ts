@@ -25,9 +25,23 @@ export interface NextManualChapter {
   route: string;
 }
 
+export interface ManualProgress {
+  next: NextManualChapter | null;
+  /** Sales Manual lessons finished, and how many there are. Both are 0 until the read lands. */
+  completedCount: number;
+  totalCount: number;
+}
+
+const NO_PROGRESS: ManualProgress = { next: null, completedCount: 0, totalCount: 0 };
+
 export function useNextManualChapter() {
+  return useManualProgress().next;
+}
+
+/** The next unfinished Sales Manual lesson, with real finished and total lesson counts. */
+export function useManualProgress(): ManualProgress {
   const { user } = useAuth();
-  const [next, setNext] = useState<NextManualChapter | null>(null);
+  const [state, setState] = useState<ManualProgress>(NO_PROGRESS);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -48,7 +62,7 @@ export function useNextManualChapter() {
         .maybeSingle();
 
       if (!course) {
-        if (active) setNext(null);
+        if (active) setState(NO_PROGRESS);
         return;
       }
 
@@ -67,6 +81,7 @@ export function useNextManualChapter() {
             .not('completed_at', 'is', null)
         : { data: [] };
       const done = new Set((completed ?? []).map((row) => row.lesson_id));
+      const counts = { completedCount: lessonIds.filter((id) => done.has(id)).length, totalCount: lessonIds.length };
 
       for (const module of modules) {
         const lesson = (module.training_lessons ?? [])
@@ -74,11 +89,11 @@ export function useNextManualChapter() {
           .sort((a, b) => a.display_order - b.display_order)
           .find((candidate) => !done.has(candidate.id));
         if (lesson && active) {
-          setNext({ title: lesson.title, route: `/app/training/summer-sales-manual/${lesson.id}` });
+          setState({ next: { title: lesson.title, route: `/app/training/summer-sales-manual/${lesson.id}` }, ...counts });
           return;
         }
       }
-      if (active) setNext(null);
+      if (active) setState({ next: null, ...counts });
     };
 
     void load();
@@ -87,5 +102,5 @@ export function useNextManualChapter() {
     };
   }, [user?.id]);
 
-  return next;
+  return state;
 }

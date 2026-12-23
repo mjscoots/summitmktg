@@ -30,6 +30,8 @@ import { lazy, Suspense } from 'react';
 
 const DownlineGrowthCalculator = lazy(() => import("@/components/DownlineGrowthCalculator"));
 import { toast } from 'sonner';
+import { useMyTeam } from '@/hooks/useMyTeam';
+import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
 import { ListTodo, GitBranch } from 'lucide-react';
 
 function DashboardSkeleton() {
@@ -92,6 +94,7 @@ export function ClassicDashboard() {
   const canInvite = !isImpersonating && isManagerOrAbove(role);
   const displayName = isImpersonating && impersonatedUser ? impersonatedUser.full_name : profile?.full_name;
   const firstName = displayName?.split(' ')[0] || 'there';
+  const { team, theme } = useMyTeam();
 
   // Check training completion
   useEffect(() => {
@@ -210,8 +213,12 @@ export function ClassicDashboard() {
         <NewVideoBanner />
 
         {/* Welcome card: the same for a rookie and a leader. */}
-        <div className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
+        <div className="relative overflow-hidden rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]" style={{ backgroundImage: theme.bannerGradient }}>
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundImage: `linear-gradient(90deg, ${theme.accent}, ${theme.secondary})` }} />
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h1 className="min-w-0 text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
+            <TeamCrestBadge theme={theme} logoUrl={team?.logo_url} size="sm" />
+          </div>
           {pointsData || !pointsLoading ? (
             <div className="mt-4 grid grid-cols-4 gap-2">
               {[

@@ -137,6 +137,57 @@
   outline: 2px solid #FF6A00;
   outline-offset: 3px;
 }
+/* Two doors: apply for a seat, or log in to the rep portal. */
+.landing-root .landing-paths {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
+  margin: 24px auto 0;
+}
+.landing-root .landing-path { min-width: 0; }
+.landing-root .landing-paths .landing-cta {
+  gap: 8px;
+  max-width: none;
+  height: 54px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.landing-root .landing-paths .landing-cta svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.landing-root .landing-cta-login {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.landing-root .landing-cta-login:hover {
+  border-color: rgba(255, 106, 0, 0.6);
+  filter: none;
+}
+.landing-root .landing-cta-login svg { color: #FF6A00; }
+.landing-root .landing-path-note {
+  margin: 7px 0 0;
+  color: var(--l-soft);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+@media (min-width: 640px) {
+  .landing-root .landing-paths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 600px;
+  }
+}
 .landing-root .landing-hero-links {
   display: flex;
   align-items: center;
@@ -335,7 +386,7 @@
   padding: 64px 20px 72px;
   text-align: center;
 }
-.landing-root .landing-final .landing-cta { margin-top: 0; }
+.landing-root .landing-final .landing-paths { margin-top: 0; }
 .landing-root .landing-footer {
   display: flex;
   flex-direction: column;
