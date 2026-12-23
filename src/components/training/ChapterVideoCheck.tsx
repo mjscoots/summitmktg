@@ -275,6 +275,11 @@ export function ChapterVideoCheck({
 
       <div className="pb-2 pl-[60px] pt-3">
         {status !== 'recording' && !recording && (
+          <p className="mb-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs leading-snug text-muted-foreground">
+            Before you record: set or prop your phone up so your hands are free to point.
+          </p>
+        )}
+        {status !== 'recording' && !recording && (
           <Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={() => void startRecording()}>
             {status === 'requesting' ? <Loader2 className="animate-spin" /> : <Video />}
             Record video check

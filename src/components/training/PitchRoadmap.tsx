@@ -410,6 +410,17 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         </div>
       </section>
 
+      <Link
+        to="/app/training/videos?group=core"
+        className="mt-3 block rounded-2xl border border-white/10 bg-[#15151e]/60 p-4 transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
+      >
+        <span className="block text-sm font-semibold text-white">Body Language</span>
+        <span className="mt-1 block text-xs leading-snug text-white/60">Watch the Body Language videos in Core Training</span>
+        <span className="mt-3 inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-white/60">
+          More coming: Mathew to record
+        </span>
+      </Link>
+
       <PitchForkModal open={forkOpen} onOpenChange={setForkOpen} steps={steps} />
 
       <Dialog open={checkOpen !== null} onOpenChange={(open) => { if (!open) setCheckOpen(null); }}>

@@ -266,6 +266,28 @@ export default function TrainingVideosPage() {
               </div>
             </div>
 
+            {activeGroup === 'core' && !searchQuery.trim() && (
+              <section aria-label="Tonality video" className="mb-6 rounded-xl border border-border bg-card p-4">
+                <h3 className="mb-3 text-base font-bold text-foreground">Tonality: The Impact of Tonality</h3>
+                <iframe
+                  src="https://www.youtube.com/embed/kFgJCPzkuy8?rel=0"
+                  title="The Impact of Tonality"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  loading="lazy"
+                  className="aspect-video w-full rounded-lg border border-border bg-black"
+                />
+                <a
+                  href="https://www.youtube.com/watch?v=kFgJCPzkuy8"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block text-xs font-medium text-primary hover:underline"
+                >
+                  Watch on YouTube
+                </a>
+              </section>
+            )}
+
             {displayedVideos.length === 0 ? (
               <div className="text-center py-16 text-muted-foreground">
                 <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
