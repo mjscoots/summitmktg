@@ -18,12 +18,13 @@ interface LearnCardProps {
   description: string;
   to: string;
   locked?: boolean;
+  muted?: boolean;
   /** Locked cards cannot be previewed. */
   preview?: boolean;
   icon: 'pitch' | 'manual' | 'videos';
 }
 
-function LearnCard({ title, description, to, locked = false, icon }: LearnCardProps) {
+function LearnCard({ title, description, to, locked = false, muted = false, icon }: LearnCardProps) {
   const Icon = icon === 'pitch' ? Target : icon === 'manual' ? BookOpen : Play;
   const content = (
     <>
@@ -41,7 +42,7 @@ function LearnCard({ title, description, to, locked = false, icon }: LearnCardPr
   return locked ? (
     <div className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 opacity-50">{content}</div>
   ) : (
-    <Link to={to} className="flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 transition-colors hover:bg-secondary">{content}</Link>
+    <Link to={to} className={cn("flex min-h-[104px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card [&.bg-card]:!border-[rgba(255,106,0,0.18)] shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 transition-colors hover:bg-secondary", muted && 'opacity-60 grayscale')}>{content}</Link>
   );
 }
 
@@ -107,6 +108,7 @@ export default function TrainingPage() {
                 title="Learn Your Pitch"
                 description={pitchChaptersDone ? 'Complete' : `Current section: ${currentSectionTitle}`}
                 to="/app/training/pitch"
+                muted={!pitchChaptersDone}
                 icon="pitch"
               />
               <LearnCard

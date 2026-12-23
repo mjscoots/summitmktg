@@ -181,7 +181,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     const className = cn(
       'relative flex min-h-[48px] w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors sm:px-3',
       style ? style.node : 'border-white/10 bg-[#15151e]',
-      closed(state) && 'opacity-50',
+      state !== 'passed' && 'opacity-50 grayscale',
       lit && (style ? style.ring : 'ring-2 ring-[#FF6A00]'),
     );
     const body = (
@@ -198,7 +198,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     );
     const glow = lit ? { boxShadow: style ? `0 0 18px ${style.hex}66` : '0 0 18px rgba(255,106,0,0.45)' } : undefined;
     return (
-      <div key={item.key} data-map-step={item.key} data-state={state} data-current={lit || undefined}>
+      <div key={item.key} data-map-step={item.key} data-state={state} data-current={lit || undefined} data-done={state === 'passed' || undefined}>
         {!closed(state) && available ? (
           <Link to={`/app/training/pitch/${item.key}`} className={cn(className, 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} style={glow}>{body}</Link>
         ) : (
@@ -216,7 +216,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     const className = cn(
       'flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-dashed px-2 py-1.5 text-left sm:px-3',
       path ? PITCH_PATH_STYLES[path].node : 'border-white/20 bg-white/[0.03]',
-      closed(state) && 'opacity-50',
+      state !== 'passed' && 'opacity-50 grayscale',
     );
     const body = (
       <>
@@ -260,7 +260,12 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
 
   const sectionClass = (section: number, base: string) => {
     const state = stateOf(section);
-    return cn('min-w-0 rounded-2xl border p-2 sm:p-3', base, state === 'current' && 'ring-2 ring-[#FF6A00]/80 shadow-[0_0_24px_rgba(255,106,0,0.24)]');
+    return cn(
+      'min-w-0 rounded-2xl border p-2 sm:p-3',
+      base,
+      state !== 'passed' && 'opacity-50 grayscale',
+      state === 'current' && 'ring-2 ring-[#FF6A00]/80 shadow-[0_0_24px_rgba(255,106,0,0.24)]',
+    );
   };
 
   const lockReason = (section: number) => stateOf(section) === 'locked' ? (
@@ -286,7 +291,12 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         aria-label={style.shortLabel}
         data-map-section={section}
         data-state={state}
-        className={cn('flex min-w-0 flex-col gap-2 rounded-2xl border p-1.5 sm:p-2.5', style.node, state === 'current' && style.ring)}
+        className={cn(
+          'flex min-w-0 flex-col gap-2 rounded-2xl border p-1.5 sm:p-2.5',
+          style.node,
+          state !== 'passed' && 'opacity-50 grayscale',
+          state === 'current' && style.ring,
+        )}
         style={state === 'current' ? { boxShadow: `0 0 24px ${style.hex}66` } : undefined}
       >
         <div className="flex min-h-[40px] min-w-0 flex-col gap-1 px-0.5">
@@ -456,6 +466,7 @@ export function PitchMiniMap({ chapters, latestByChapter, currentStepKey }: {
                 className={cn(
                   'flex min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap rounded-md border px-1 py-1 text-[10px] font-semibold leading-none',
                   style ? cn(style.node, style.text) : 'border-white/10 bg-white/[0.04] text-white/70',
+                  !passed && 'opacity-50 grayscale',
                   current && (style ? style.ring : 'ring-2 ring-[#FF6A00] text-white'),
                 )}
               >

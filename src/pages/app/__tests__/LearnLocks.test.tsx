@@ -14,6 +14,7 @@ const MAP_KEYS = PITCH_CHAPTERS.flatMap((chapter) => chapter.keys);
 const steps = MAP_KEYS.map((key) => ({ id: key, step_key: key, title: `${key} lesson`, script_md: SCRIPTS[key] ?? `${key} script` }));
 const plain = (html: string) => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
 const mapSection = (html: string, number: number) => html.match(new RegExp(`<section[^>]*data-map-section="${number}"[\\s\\S]*?</section>`))?.[0] ?? '';
+const mapStep = (html: string, key: string) => html.match(new RegExp(`<div[^>]*data-map-step="${key}"[\\s\\S]*?</div>`))?.[0] ?? '';
 let checks = new Map<number, { score: number }>();
 let complete = false;
 let checksLoading = false;
@@ -178,7 +179,17 @@ describe('Learn locks with mocked data only', () => {
       const html = mapOf(page);
       expect([...html.matchAll(/href="\/app\/training\/pitch\/([^"]+)"/g)].map((match) => match[1])).toEqual(MAP_KEYS);
       expect(html).not.toContain('aria-disabled="true"');
-      expect(html).not.toContain('opacity-50');
+      for (const key of MAP_KEYS) {
+        const step = mapStep(html, key);
+        expect(step).toContain('<a');
+        expect(step).toContain('opacity-50');
+        expect(step).toContain('grayscale');
+      }
+      for (const number of [1, 3, 4, 5, 6, 7]) {
+        const section = mapSection(html, number);
+        expect(section).toContain('opacity-50');
+        expect(section).toContain('grayscale');
+      }
       expect(html).not.toContain('lucide-lock');
       expect(html).not.toMatch(/to unlock/i);
       expect(html).not.toContain('data-state="passed"');
@@ -187,6 +198,25 @@ describe('Learn locks with mocked data only', () => {
       // Every section's video check is a working button, and it is practice only.
       for (const number of [3, 4, 5, 6, 7]) expect(mapSection(html, number)).toMatch(/data-map-check="\d"><button/);
       expect(mapSection(html, 1)).toContain('Video check ready [optional]');
+    }
+  });
+  it('a passed section is full color while unpassed sections stay muted and open for non-first-years', () => {
+    checks = new Map([[1, { score: 75 }]]);
+    for (const person of NON_FIRST_YEARS) {
+      signInAs(person);
+      const html = mapOf(plain(render(createElement(PitchTrackPage))));
+      const passed = mapSection(html, 1);
+      expect(passed).toContain('data-state="passed"');
+      expect(passed).toContain('lucide-check');
+      expect(passed).not.toContain('opacity-50');
+      expect(passed).not.toContain('grayscale');
+      const current = mapSection(html, 3);
+      expect(current).toContain('data-state="current"');
+      expect(current).toContain('opacity-50');
+      expect(current).toContain('grayscale');
+      expect(current).toContain('<a');
+      expect(current).not.toContain('aria-disabled="true"');
+      expect(current).not.toContain('lucide-lock');
     }
   });
   it('the Rookie view switch is for managers and up on their real role only: never a rookie, never a returning rep who is not a manager', () => {

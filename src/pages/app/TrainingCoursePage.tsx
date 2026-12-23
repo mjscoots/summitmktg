@@ -454,14 +454,15 @@ export default function TrainingCoursePage() {
                   isModuleLocked 
                     ? 'border-border opacity-40 grayscale cursor-not-allowed' 
                     : isModuleComplete
-                      ? 'border-border/50 opacity-60'
+                      ? 'border-border/50'
                       : isCurrentModule
                         ? isRookieCourse
                           ? 'border-primary/50'
                           : 'border-primary/50 ring-1 ring-primary/20'
                         : isRookieCourse
                           ? 'border-border hover:border-primary/30'
-                          : 'border-border hover:border-primary/30'
+                          : 'border-border hover:border-primary/30',
+                  !isModuleLocked && !isModuleComplete && 'opacity-50 grayscale'
                 )}
               >
                 {/* Module Header - Clickable */}
@@ -486,10 +487,7 @@ export default function TrainingCoursePage() {
                       )}>
                         {isModuleComplete ? <Check className="h-4 w-4 text-success" /> : `Chapter ${moduleIndex + 1}`}
                       </span>
-                      <h3 className={cn(
-                        "font-semibold",
-                        isModuleComplete ? "text-muted-foreground" : "text-foreground"
-                      )}>{module.title}</h3>
+                      <h3 className="font-semibold text-foreground">{module.title}</h3>
                       {isCurrentModule && (
                         <span className={cn(
                           "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider animate-pulse",
@@ -544,7 +542,7 @@ export default function TrainingCoursePage() {
                           isLessonLocked 
                             ? 'cursor-not-allowed opacity-40' 
                             : isLessonComplete
-                              ? 'opacity-60 hover:opacity-80 cursor-pointer'
+                              ? 'cursor-pointer'
                               : isCurrentLesson
                                 ? cn(
                                     'cursor-pointer',
@@ -552,12 +550,13 @@ export default function TrainingCoursePage() {
                                       ? 'bg-primary/5 hover:bg-primary/10' 
                                       : 'bg-primary/5 hover:bg-primary/10'
                                   )
-                                : 'hover:bg-muted/50 cursor-pointer'
+                                : 'hover:bg-muted/50 cursor-pointer',
+                          !isLessonLocked && !isLessonComplete && 'opacity-50 grayscale'
                         )}
                       >
                         <div className="flex items-center gap-3">
                           {isLessonComplete ? (
-                            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-muted-foreground" />
+                            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-success" />
                           ) : isLessonLocked ? (
                             <Lock className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                           ) : isCurrentLesson ? (
@@ -574,7 +573,7 @@ export default function TrainingCoursePage() {
                           <span className={cn(
                             "text-sm",
                             isLessonComplete
-                              ? 'text-muted-foreground line-through decoration-muted-foreground/30' 
+                              ? 'text-foreground'
                               : isLessonLocked 
                                 ? 'text-muted-foreground'
                                 : isCurrentLesson

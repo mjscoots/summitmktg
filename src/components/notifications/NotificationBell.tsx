@@ -10,6 +10,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+function notificationDestination(link: string) {
+  if (link.startsWith('/app/admin-team')) return `/admin/requests${link.slice('/app/admin-team'.length)}`;
+  if (link.startsWith('/app/admin?')) return `/admin/requests${link.slice('/app/admin'.length)}`;
+  return link;
+}
+
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const [justCleared, setJustCleared] = useState(false);
@@ -28,7 +34,7 @@ export function NotificationBell() {
 
   const handleNotificationClick = async (notification: typeof notifications[0]) => {
     if (!notification.is_read) await markAsRead(notification.id);
-    if (notification.link) { navigate(notification.link); setIsOpen(false); }
+    if (notification.link) { navigate(notificationDestination(notification.link)); setIsOpen(false); }
   };
 
   // Opening the bell no longer marks anything read. A row is read when tapped,

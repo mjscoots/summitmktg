@@ -32,6 +32,7 @@ export function VideoCard({ video, isWatched, onClick, highlightTitle, hasNotes,
       onClick={onClick}
       className={cn(
         "group cursor-pointer rounded-xl overflow-hidden bg-card border border-border flex flex-col",
+        !isWatched && "opacity-60 grayscale",
         "transition-all duration-200 ease-out",
         "hover:scale-[1.02] hover:shadow-lg hover:shadow-black/10 hover:border-primary/30"
       )}
