@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, type CSSProperties } from 'react';
+import { ReactNode, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
@@ -39,9 +39,44 @@ interface AppLayoutProps {
   children: ReactNode;
   fullHeight?: boolean;
   hideMobileHeader?: boolean;
+  /** A phone screen that owns the bottom edge itself, such as an open chat room. */
+  hideMobileBottomNav?: boolean;
 }
 
-export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutProps) {
+/**
+ * The visible area of a phone screen while the keyboard is up. Used by a full
+ * height screen with no bottom bar so its column ends flush above the keyboard.
+ * Null on desktop, or when the browser does not report it.
+ */
+function useKeyboardViewport(active: boolean) {
+  const [box, setBox] = useState<{ height: number; top: number } | null>(null);
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!active || !vv) { setBox(null); return; }
+    const phone = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+    const sync = () => {
+      if (phone && !phone.matches) { setBox(null); return; }
+      // The phone root already insets its content by the top safe area.
+      const root = document.getElementById('root');
+      const inset = root ? parseFloat(getComputedStyle(root).paddingTop) || 0 : 0;
+      const height = Math.round(vv.height - inset);
+      const top = Math.max(0, Math.round(vv.offsetTop));
+      setBox((prev) => (prev && prev.height === height && prev.top === top ? prev : { height, top }));
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    phone?.addEventListener?.('change', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      phone?.removeEventListener?.('change', sync);
+    };
+  }, [active]);
+  return box;
+}
+
+export function AppLayout({ children, fullHeight, hideMobileHeader, hideMobileBottomNav }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const showBack = location.pathname !== '/app';
@@ -60,6 +95,19 @@ export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutP
   const { team, theme } = useMyTeam();
   useSmartNotifications();
   useAppearanceSync();
+  const flushToKeyboard = !!fullHeight && !!hideMobileBottomNav;
+  const keyboardBox = useKeyboardViewport(flushToKeyboard);
+  const flushStyle: CSSProperties | undefined = !flushToKeyboard
+    ? undefined
+    : keyboardBox
+      ? {
+          height: `${keyboardBox.height}px`,
+          maxHeight: `${keyboardBox.height}px`,
+          minHeight: 0,
+          // iOS slides the page up under the keyboard; follow it so the header stays on screen.
+          transform: keyboardBox.top ? `translateY(${keyboardBox.top}px)` : undefined,
+        }
+      : { height: '100dvh', maxHeight: '100dvh' };
 
   return (
     <AppBackContext.Provider value={true}>
@@ -68,7 +116,7 @@ export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutP
         <SidebarProvider defaultOpen={true} style={{ '--sidebar-width': '13rem', '--sidebar-width-icon': '3.5rem' } as CSSProperties}>
           <ImpersonationBanner />
           <ViewAsBanner />
-          <div className={cn("min-h-screen flex w-full max-w-full overflow-x-hidden bg-background", fullHeight && "h-[100dvh] max-h-[100dvh]")}>
+          <div className={cn("min-h-screen flex w-full max-w-full overflow-x-hidden bg-background", fullHeight && "h-[100dvh] max-h-[100dvh]")} style={flushStyle}>
             <AppSidebar />
             <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
               {/* Desktop top bar */}
@@ -126,8 +174,8 @@ export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutP
               </>}
 
               <ProfilePhotoBanner />
-              <WorkspaceScopedMain fullHeight={fullHeight}>{children}</WorkspaceScopedMain>
-              <MobileBottomNav />
+              <WorkspaceScopedMain fullHeight={fullHeight} hideMobileBottomNav={hideMobileBottomNav}>{children}</WorkspaceScopedMain>
+              {!hideMobileBottomNav && <MobileBottomNav />}
               <LockedInMoment />
               <InstallAppStep />
 
@@ -146,7 +194,7 @@ export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutP
  * Remounts the whole screen when the workspace changes so no list, count or
  * query keeps data from the previous workspace.
  */
-function WorkspaceScopedMain({ children, fullHeight }: { children: ReactNode; fullHeight?: boolean }) {
+function WorkspaceScopedMain({ children, fullHeight, hideMobileBottomNav }: { children: ReactNode; fullHeight?: boolean; hideMobileBottomNav?: boolean }) {
   const { activeVertical, epoch } = useWorkspace();
   const location = useLocation();
   const lastIndex = useRef<number>(window.history.state?.idx ?? 0);
@@ -160,7 +208,8 @@ function WorkspaceScopedMain({ children, fullHeight }: { children: ReactNode; fu
     <main
       key={`${activeVertical}:${epoch}`}
       className={cn(
-        'app-main-pad app-figures flex-1 overflow-x-hidden [&_h1]:tracking-tight [&_h2]:tracking-tight',
+        hideMobileBottomNav ? 'pb-0' : 'app-main-pad',
+        'app-figures flex-1 overflow-x-hidden [&_h1]:tracking-tight [&_h2]:tracking-tight',
         fullHeight && 'min-h-0 overflow-hidden'
       )}
       data-app-main

@@ -9,7 +9,7 @@ import { uploadChatFile } from '@/components/dashboard/ChatImageUpload';
 import { PollCreator } from '@/components/dashboard/ChatPoll';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { measureKeyboardOffset, setComposerKeyboard, useComposerKeyboard } from '@/lib/composerKeyboard';
+import { setComposerKeyboard, useComposerKeyboard } from '@/lib/composerKeyboard';
 import { prepareChatImage } from '@/lib/chatImage';
 import {
   MAX_MEDIA_PER_SEND,
@@ -35,16 +35,14 @@ interface TrayItem {
 }
 
 interface ChatComposerProps {
-  input: string;
-  onInputChange: (val: string) => void;
-  onSend: () => void;
+  /** Called with the trimmed text. The box is already cleared, so sends never wait on each other. */
+  onSend: (text: string) => void;
   onSendFile: (content: string) => Promise<void>;
   /** Return false to keep the picker open so the person can try again. */
   onSendGif: (url: string) => void | boolean | Promise<boolean | void>;
   onSendSticker: (sticker: any) => void | boolean | Promise<boolean | void>;
   onCreatePoll: (q: string, opts: string[]) => void | boolean | Promise<boolean | void>;
 
-  isSending: boolean;
   replyingTo: { full_name: string; content: string } | null;
   onCancelReply: () => void;
   onTyping: () => void;
@@ -58,14 +56,11 @@ interface ChatComposerProps {
 }
 
 export function ChatComposer({
-  input,
-  onInputChange,
   onSend,
   onSendFile,
   onSendGif,
   onSendSticker,
   onCreatePoll,
-  isSending,
   replyingTo,
   onCancelReply,
   onTyping,
@@ -76,6 +71,9 @@ export function ChatComposer({
   autoFocus,
 }: ChatComposerProps) {
   const { user } = useAuth();
+  // The draft lives here so a keystroke redraws the typing bar only, never the thread.
+  const [draft, setDraft] = useState('');
+  const input = draft;
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -100,21 +98,9 @@ export function ChatComposer({
   const cancelledRef = useRef(false);
   const canRecord = !!onSendVoice && voiceRecordingSupported();
 
-  // Keyboard tracking: while the input is focused the bottom nav hides and the
-  // composer is pinned to the visual viewport so it sits above the keyboard.
-  const { focused, offset: keyboardOffset } = useComposerKeyboard();
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv || !focused) return;
-    const sync = () => setComposerKeyboard({ offset: measureKeyboardOffset() });
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-    return () => {
-      vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
-    };
-  }, [focused]);
+  // While the input is focused the keyboard covers the home indicator, so the
+  // bar sits flush on it. The layout shrinks the column to the visible area.
+  const { focused } = useComposerKeyboard();
   useEffect(() => () => setComposerKeyboard({ focused: false, offset: 0 }), []);
 
   // --- @mention autocomplete ---
@@ -136,8 +122,18 @@ export function ChatComposer({
 
   const applyMention = (name: string) => {
     const next = input.replace(/(^|\s)@([\w'-]*(?: [\w'-]*)?)$/, `$1@${name} `);
-    onInputChange(next);
+    setDraft(next);
     setMentionQuery(null);
+    inputRef.current?.focus();
+  };
+
+  /** Clears the box first, then hands the text over: the next message can be typed at once. */
+  const submit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    setDraft('');
+    setMentionQuery(null);
+    onSend(trimmed);
     inputRef.current?.focus();
   };
 
@@ -228,7 +224,7 @@ export function ChatComposer({
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (trayRef.current.length > 0) void sendTrayRef.current();
-      else onSend();
+      else submit();
     }
   };
 
@@ -347,7 +343,7 @@ export function ChatComposer({
       const caption = input.trim();
       if (caption) {
         await onSendFile(caption);
-        onInputChange('');
+        setDraft('');
       }
       tray.forEach((t) => { if (t.preview?.startsWith('blob:')) URL.revokeObjectURL(t.preview); });
       setTray([]);
@@ -380,8 +376,10 @@ export function ChatComposer({
 
   return (
     <div
-      className="relative w-full max-w-full box-border overflow-hidden flex-shrink-0 border-t border-white/[0.08] bg-[#0A0A0A] [.light_&]:border-border [.light_&]:bg-background"
-      style={{ transform: keyboardOffset ? `translateY(-${keyboardOffset}px)` : undefined }}
+      className={cn(
+        'relative w-full max-w-full box-border overflow-hidden flex-shrink-0 border-t border-white/[0.08] bg-[#0A0A0A] [.light_&]:border-border [.light_&]:bg-background',
+        focused ? 'pb-2' : 'pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]'
+      )}
     >
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
@@ -563,7 +561,7 @@ export function ChatComposer({
       )}
 
       {/* Input row - iMessage style */}
-      <div className={cn('flex w-full max-w-full box-border items-center gap-2 px-3 py-2 overflow-hidden', replyingTo && 'pt-0')}>
+      <div className={cn('flex w-full max-w-full box-border items-center gap-2 px-3 pt-2 overflow-hidden', replyingTo && 'pt-0')}>
         {/* + button */}
         <button
           onClick={() => { setShowAttach(!showAttach); setShowGifs(false); setShowStickers(false); setShowPoll(false); }}
@@ -588,14 +586,13 @@ export function ChatComposer({
             ref={inputRef}
             type="text"
             value={input}
-            onChange={(e) => { onInputChange(e.target.value); detectMention(e.target.value); onTyping(); }}
+            onChange={(e) => { setDraft(e.target.value); detectMention(e.target.value); onTyping(); }}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            onFocus={() => setComposerKeyboard({ focused: true, offset: measureKeyboardOffset() })}
+            onFocus={() => setComposerKeyboard({ focused: true, offset: 0 })}
             onBlur={() => setComposerKeyboard({ focused: false, offset: 0 })}
             placeholder={placeholder || "Message..."}
             className="chat-text h-10 w-0 min-w-0 flex-1 bg-transparent px-3 text-white placeholder:text-white/35 focus:outline-none [.light_&]:text-foreground [.light_&]:placeholder:text-muted-foreground"
-            disabled={isSending}
           />
         </div>
 
@@ -618,9 +615,9 @@ export function ChatComposer({
 
         {/* Send button - circular with up arrow */}
         <button
-          onClick={() => (tray.length > 0 ? void sendTray() : onSend())}
+          onClick={() => (tray.length > 0 ? void sendTray() : submit())}
           aria-label="Send"
-          disabled={tray.length > 0 ? sendingTray || tray.some((t) => t.status === 'uploading') : !input.trim() || isSending}
+          disabled={tray.length > 0 ? sendingTray || tray.some((t) => t.status === 'uploading') : !input.trim()}
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors",
             input.trim() || tray.length > 0
@@ -628,7 +625,7 @@ export function ChatComposer({
               : "bg-white/[0.06] text-white/30 [.light_&]:bg-muted [.light_&]:text-muted-foreground/60"
           )}
         >
-          {isSending || sendingTray ? (
+          {sendingTray ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.25} />

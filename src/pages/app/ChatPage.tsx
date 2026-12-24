@@ -12,6 +12,7 @@ import { CHAT } from '@/components/chat/chatTheme';
 import { NewChatSheet } from '@/components/chat/NewChatSheet';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { cn } from '@/lib/utils';
+import { prefetchRoomCache } from '@/lib/chatCache';
 
 /** Desktop (lg and up) shows the list and the open room side by side. */
 function useSplitView() {
@@ -52,6 +53,15 @@ export default function ChatPage() {
   // A deep link that means "say something" opens the room with the composer ready.
   const [composeOnOpen] = useState(() => params.get('compose') === '1');
 
+
+  // The main room is read ahead once the list is in, so opening it paints at once.
+  const primarySlug = useMemo(
+    () => (channels.find((c) => c.slug === 'general') ?? channels[0])?.slug ?? null,
+    [channels]
+  );
+  useEffect(() => {
+    if (primarySlug) void prefetchRoomCache(primarySlug);
+  }, [primarySlug]);
 
   const personParam = params.get('person');
   const clearPerson = useCallback(() => {
@@ -276,7 +286,7 @@ export default function ChatPage() {
 
   // Phone: one room at a time, back goes to the list.
   if (roomPane) {
-    return <AppLayout fullHeight hideMobileHeader>{roomPane}</AppLayout>;
+    return <AppLayout fullHeight hideMobileHeader hideMobileBottomNav>{roomPane}</AppLayout>;
   }
 
   // The chat home is the list.

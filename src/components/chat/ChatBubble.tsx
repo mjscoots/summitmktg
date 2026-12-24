@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { BadgeStrip } from '@/components/badges/BadgeStrip';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -112,7 +112,7 @@ interface ChatBubbleProps {
 
 }
 
-export function ChatBubble({
+function ChatBubbleImpl({
   message,
   isOwn,
   isFirstInGroup,
@@ -529,3 +529,50 @@ export function ChatBubble({
     </div>
   );
 }
+
+type BubbleProps = ChatBubbleProps;
+
+const sameProfile = (a: BubbleProps['profile'], b: BubbleProps['profile']) =>
+  a === b || (
+    a.full_name === b.full_name && a.avatar_url === b.avatar_url && a.role === b.role
+    && a.is_active_now === b.is_active_now && a.team_name === b.team_name
+  );
+
+const sameReactions = (a: BubbleProps['reactions'] = [], b: BubbleProps['reactions'] = []) =>
+  a === b || (
+    a.length === b.length
+    && a.every((r, i) => r.emoji === b[i].emoji && r.count === b[i].count && r.mine === b[i].mine)
+  );
+
+const sameParent = (a: BubbleProps['parentMessage'], b: BubbleProps['parentMessage']) =>
+  a === b || (!!a && !!b && a.id === b.id && a.content === b.content) || (!a && !b);
+
+/**
+ * A bubble redraws only when what it shows changes. Handlers are left out on
+ * purpose: the room passes handlers that always run its latest logic, so a new
+ * function identity on every room render is not a reason to redraw the thread.
+ */
+function bubblePropsEqual(a: BubbleProps, b: BubbleProps) {
+  return (
+    a.message === b.message
+    && a.isOwn === b.isOwn
+    && a.readTick === b.readTick
+    && a.isFirstInGroup === b.isFirstInGroup
+    && a.isLastInGroup === b.isLastInGroup
+    && a.showTimestamp === b.showTimestamp
+    && a.profileMap === b.profileMap
+    && a.isEditing === b.isEditing
+    && (!b.isEditing || a.editText === b.editText)
+    && a.justSent === b.justSent
+    && a.justArrived === b.justArrived
+    && a.hideSenderName === b.hideSenderName
+    && a.showIndustryChips === b.showIndustryChips
+    && a.skipIndustry === b.skipIndustry
+    && a.isMenuOpen === b.isMenuOpen
+    && sameProfile(a.profile, b.profile)
+    && sameReactions(a.reactions, b.reactions)
+    && sameParent(a.parentMessage, b.parentMessage)
+  );
+}
+
+export const ChatBubble = memo(ChatBubbleImpl, bubblePropsEqual);

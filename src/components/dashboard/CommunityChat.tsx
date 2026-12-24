@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useChatSkin } from '@/hooks/useChatSkin';
-import { readRoomCache, writeRoomCache } from '@/lib/chatCache';
+import { parseRoomRows, readRoomCache, writeRoomCache } from '@/lib/chatCache';
 
 
 interface ChatMessage {
@@ -121,6 +121,16 @@ function HqMessage({ content }: { content: string }) {
 }
 
 
+/** A message shown before the server confirmed it carries this id prefix. */
+const OPTIMISTIC_PREFIX = 'opt-';
+const isOptimisticId = (id: string) => id.startsWith(OPTIMISTIC_PREFIX);
+/** How long a live row may trail the send and still be taken as the same message. */
+const OPTIMISTIC_MATCH_MS = 15_000;
+const newClientId = () =>
+  (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+
 const WIN_PREFIX = /^\[\[WIN\|[0-9a-f-]+\]\]/i;
 const isWinPost = (content: string) => WIN_PREFIX.test(content);
 const stripWinPrefix = (content: string) => content.replace(WIN_PREFIX, '');
@@ -167,8 +177,6 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
   const [hasMore, setHasMore] = useState(!!firstCache?.hasMore);
 
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [input, setInput] = useState('');
-  const [isSending, setIsSending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
@@ -191,6 +199,17 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
   const dragCounter = useRef(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  /** Messages shown before the server confirmed them, keyed by their temporary id. */
+  const pendingOptimisticRef = useRef<Map<string, { tempId: string; userId: string; content: string; createdAt: number }>>(new Map());
+  /** Confirmed id -> the temporary id it replaced, so the bubble keeps its place in the list instead of remounting. */
+  const keyAliasRef = useRef<Map<string, string>>(new Map());
+  /** Ids already on screen, so only a message that lands later animates in. */
+  const seenIdsRef = useRef<Set<string> | null>(null);
+  const settleOptimistic = useCallback((tempId: string, realId: string) => {
+    pendingOptimisticRef.current.delete(tempId);
+    keyAliasRef.current.set(realId, tempId);
+    seenIdsRef.current?.add(realId);
+  }, []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prependingRef = useRef(false);
 
@@ -301,39 +320,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
 
   /** Rows from get_channel_messages -> local message + profile + reaction state. */
   const absorbPage = useCallback((rows: any[]) => {
-    const profiles: Record<string, ProfileInfo> = {};
-    const reactions: Record<string, Record<string, { count: number; mine: boolean }>> = {};
-    const parsed: ChatMessage[] = rows.map((r) => {
-      if (!r.is_ai && r.user_id) {
-        profiles[r.user_id] = {
-          full_name: withArchivedSuffix(r.sender_name || '', r.sender_archived),
-          avatar_url: r.sender_avatar ?? null,
-          is_active_now: r.sender_active ?? false,
-          role: r.sender_role ?? undefined,
-        };
-      }
-      const list = (r.reactions || []) as { emoji: string; count: number; mine: boolean }[];
-      if (list.length) {
-        reactions[r.id] = Object.fromEntries(list.map((x) => [x.emoji, { count: x.count, mine: !!x.mine }]));
-      }
-      return {
-        id: r.id,
-        user_id: r.user_id,
-        content: hideSignedCount(r.content),
-        is_ai: !!r.is_ai,
-        created_at: r.created_at,
-        reply_to: r.reply_to ?? null,
-        channel: r.channel || 'general',
-        is_pinned: !!r.is_pinned,
-        kind: r.kind || 'text',
-        ref_id: r.ref_id ?? null,
-        meta: r.meta ?? null,
-        reply_sender: r.reply_sender ?? null,
-        reply_excerpt: r.reply_excerpt ?? null,
-        edited_at: r.edited_at ?? null,
-      };
-
-    });
+    const { messages: parsed, profiles, reactions } = parseRoomRows(rows);
     setProfileMap((prev) => ({ ...prev, ...profiles }));
     setReactionsMap((prev) => ({ ...prev, ...reactions }));
     // Hydrate the reaction id index for the messages that carry reactions, so a
@@ -350,7 +337,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
         });
       })();
     }
-    return parsed;
+    return parsed as ChatMessage[];
   }, []);
 
 
@@ -389,11 +376,12 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
     return () => { cancelled = true; };
   }, [activeChannel, absorbPage]);
 
-  // Hold the open room in memory, newest state wins, five rooms at most.
+  // Hold the open room in memory, newest state wins.
   useEffect(() => {
     if (loading) return;
     writeRoomCache<ChatMessage>(activeChannel, {
-      messages: messages.filter((m) => (m.channel || 'general') === activeChannel),
+      // A message still on its way is never cached: reopening the room must not show it twice.
+      messages: messages.filter((m) => (m.channel || 'general') === activeChannel && !isOptimisticId(m.id)),
       hasMore,
       profiles: profileMap,
     });
@@ -456,6 +444,19 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
           reply_excerpt: parent ? parent.content : null,
           edited_at: row.edited_at ?? null,
         };
+        // Our own message coming back: it takes the place of the bubble already on screen.
+        let matchedTemp: string | null = null;
+        if (!newMsg.is_ai) {
+          const now = Date.now();
+          const incoming = String(row.content ?? '').trim();
+          for (const [tempId, pending] of pendingOptimisticRef.current) {
+            if (pending.userId === row.user_id && pending.content === incoming && now - pending.createdAt < OPTIMISTIC_MATCH_MS) {
+              matchedTemp = tempId;
+              break;
+            }
+          }
+          if (matchedTemp) settleOptimistic(matchedTemp, newMsg.id);
+        }
         if (!newMsg.is_ai && !profileMapRef.current[newMsg.user_id]) {
           const { data: p } = await supabase
             .from('profiles')
@@ -473,7 +474,16 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
             }));
           }
         }
-        setMessages((prev) => (prev.some((m) => m.id === newMsg.id) ? prev : [...prev, newMsg]));
+        const tempId = matchedTemp;
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return tempId ? prev.filter((m) => m.id !== tempId) : prev;
+          if (tempId && prev.some((m) => m.id === tempId)) {
+            return prev.map((m) => (m.id === tempId
+              ? { ...newMsg, reply_sender: newMsg.reply_sender ?? m.reply_sender, reply_excerpt: newMsg.reply_excerpt ?? m.reply_excerpt }
+              : m));
+          }
+          return [...prev, newMsg];
+        });
 
         if (newMsg.user_id !== user?.id) onNewMessage?.();
       })
@@ -629,27 +639,74 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
     return Object.entries(msgReactions).map(([emoji, v]) => ({ emoji, count: v.count, mine: v.mine }));
   }, [reactionsMap]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isSending || !user) return;
-    const content = input.trim();
-    setInput(''); stopTyping(); setIsSending(true);
-    const currentReplyTo = replyingTo?.id || null;
+  /**
+   * The bubble is on screen and the thread is at the bottom before the save
+   * starts. Nothing here waits on an earlier send, so messages can be fired one
+   * after another.
+   */
+  const handleSend = async (rawText: string) => {
+    const content = rawText.trim();
+    if (!content || !user) return;
+    stopTyping();
+    const quoted = replyingTo;
+    // A reply to a message that is itself still on its way is sent without the quote link.
+    const currentReplyTo = quoted && !isOptimisticId(quoted.id) ? quoted.id : null;
     setReplyingTo(null);
 
-    try {
-      // Points and mention notifications are handled by an insert trigger.
-      const { data: inserted, error } = await supabase.from('chat_messages').insert({
-        user_id: user.id, content, is_ai: false, reply_to: currentReplyTo, channel: activeChannel
-      }).select('id').single();
-      if (error) throw error;
-      if (inserted?.id) {
-        setJustSentId(inserted.id);
-        setTimeout(() => setJustSentId((cur) => (cur === inserted.id ? null : cur)), 500);
-      }
-      atBottomRef.current = true;
-      setNewBelow(0);
-    } catch (error) { console.error('Send error:', error); toast.error('Failed to send'); } finally { setIsSending(false); }
+    const tempId = `${OPTIMISTIC_PREFIX}${newClientId()}`;
+    const channel = activeChannel;
+    if (!profileMapRef.current[user.id]) {
+      const own: ProfileInfo = {
+        full_name: profile?.full_name || (user.user_metadata?.full_name as string | undefined) || '',
+        avatar_url: profile?.avatar_url ?? null,
+      };
+      profileMapRef.current = { ...profileMapRef.current, [user.id]: own };
+      setProfileMap((prev) => (prev[user.id] ? prev : { ...prev, [user.id]: own }));
+    }
+    const optimistic: ChatMessage = {
+      id: tempId,
+      user_id: user.id,
+      content,
+      created_at: new Date().toISOString(),
+      channel,
+      is_ai: false,
+      is_pinned: false,
+      kind: 'text',
+      reply_to: currentReplyTo,
+      reply_sender: quoted && currentReplyTo ? (getProfile(quoted).full_name || null) : null,
+      reply_excerpt: quoted && currentReplyTo ? quoted.content : null,
+    };
+    pendingOptimisticRef.current.set(tempId, { tempId, userId: user.id, content, createdAt: Date.now() });
+    // Our own bubble scales in once and is never treated as an arrival.
+    seenIdsRef.current?.add(tempId);
+    atBottomRef.current = true;
+    setNewBelow(0);
+    setJustSentId(tempId);
+    window.setTimeout(() => setJustSentId((cur) => (cur === tempId ? null : cur)), 500);
+    setMessages((prev) => [...prev, optimistic]);
+    requestAnimationFrame(() => {
+      const c = containerRef.current;
+      if (c) c.scrollTop = c.scrollHeight;
+    });
 
+    // Points and mention notifications are handled by an insert trigger.
+    const { data: inserted, error } = await supabase.from('chat_messages').insert({
+      user_id: user.id, content, is_ai: false, reply_to: currentReplyTo, channel,
+    }).select('id, created_at').single();
+
+    if (error || !inserted) {
+      console.error('Send error:', error);
+      pendingOptimisticRef.current.delete(tempId);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      toast.error('Failed to send');
+      return;
+    }
+    // The live copy may have swapped the bubble already; either way one bubble is left.
+    if (pendingOptimisticRef.current.has(tempId)) settleOptimistic(tempId, inserted.id);
+    setMessages((prev) => {
+      if (prev.some((m) => m.id === inserted.id)) return prev.filter((m) => m.id !== tempId);
+      return prev.map((m) => (m.id === tempId ? { ...m, id: inserted.id, created_at: inserted.created_at } : m));
+    });
   };
 
   const handleEdit = async (msgId: string) => {
@@ -787,6 +844,8 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
     } else {
       x = e.clientX; y = e.clientY;
     }
+    // A message still on its way has nothing to edit, pin or delete yet.
+    if (isOptimisticId(msgId)) return;
     setContextMenu({ position: { x, y }, msgId });
   };
 
@@ -802,11 +861,23 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
     }
   };
 
+  // Bubbles are memoised and skip handler identity, so every handler they get
+  // runs the room's latest logic through this ref rather than a stale closure.
+  const latestHandlers = useRef({ handleProfileClick, handleContextMenu, handleDoubleTapReact, handleToggleReaction, handleReplyFromHover, handleEdit });
+  latestHandlers.current = { handleProfileClick, handleContextMenu, handleDoubleTapReact, handleToggleReaction, handleReplyFromHover, handleEdit };
+  const bubbleHandlers = useMemo(() => ({
+    onProfileClick: (userId: string) => { void latestHandlers.current.handleProfileClick(userId); },
+    onContextMenu: (e: React.MouseEvent | React.TouchEvent, msgId: string) => latestHandlers.current.handleContextMenu(e, msgId),
+    onDoubleTap: (msgId: string) => { void latestHandlers.current.handleDoubleTapReact(msgId); },
+    onToggleReaction: (msgId: string, emoji: string) => { void latestHandlers.current.handleToggleReaction(msgId, emoji); },
+    onReply: (msgId: string) => latestHandlers.current.handleReplyFromHover(msgId),
+    onEditSave: (msgId: string) => { void latestHandlers.current.handleEdit(msgId); },
+  }), []);
+
   // Pass 162 - the person's own chat look for this room, cosmetic only.
   const skin = useChatSkin(activeChannel);
 
   // A message that lands while the room is open animates in once.
-  const seenIdsRef = useRef<Set<string> | null>(null);
   const [arrivedIds, setArrivedIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     const ids = channelMessages.map(m => m.id);
@@ -990,7 +1061,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
 
 
           return (
-            <div key={msg.id}>
+            <div key={keyAliasRef.current.get(msg.id) ?? msg.id}>
               {newDivider}
               {showDate && <DateSeparator date={new Date(msg.created_at)} />}
               {showTime && !showDate && isFirstInGroup && (
@@ -1013,15 +1084,15 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
                 profile={getProfile(msg)}
                 profileMap={profileMap}
                 parentMessage={msg.reply_to ? (messageById[msg.reply_to] ?? (msg.reply_excerpt ? { id: msg.reply_to, content: msg.reply_excerpt } : null)) : null}
-                onProfileClick={handleProfileClick}
-                onContextMenu={handleContextMenu}
-                onDoubleTap={handleDoubleTapReact}
-                onToggleReaction={handleToggleReaction}
-                onReply={handleReplyFromHover}
+                onProfileClick={bubbleHandlers.onProfileClick}
+                onContextMenu={bubbleHandlers.onContextMenu}
+                onDoubleTap={bubbleHandlers.onDoubleTap}
+                onToggleReaction={bubbleHandlers.onToggleReaction}
+                onReply={bubbleHandlers.onReply}
                 isEditing={editingId === msg.id}
                 editText={editText}
                 onEditChange={setEditText}
-                onEditSave={() => handleEdit(msg.id)}
+                onEditSave={() => bubbleHandlers.onEditSave(msg.id)}
                 onEditCancel={() => { setEditingId(null); setEditText(''); }}
                 reactions={getReactionsForMessage(msg.id)}
                 readTick={own ? tickFor(msg) : null}
@@ -1059,17 +1130,14 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
         </div>
       )}
 
-      {/* Composer - sits above the phone bar, never under it */}
-      <div className="phone-bar-clear relative z-[1] w-full max-w-full min-w-0 overflow-hidden">
+      {/* Composer - the last row of the room, flush on the bottom edge or the keyboard */}
+      <div className='relative z-[1] w-full max-w-full min-w-0 overflow-hidden'>
         <ChatComposer
-          input={input}
-          onInputChange={setInput}
           onSend={handleSend}
           onSendFile={handleSendFile}
           onSendGif={handleSendGif}
           onSendSticker={handleSendSticker}
           onCreatePoll={handleCreatePoll}
-          isSending={isSending}
           replyingTo={replyingTo ? { full_name: getProfile(replyingTo).full_name, content: replyingTo.content } : null}
           onCancelReply={() => setReplyingTo(null)}
           onTyping={onTyping}
