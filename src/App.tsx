@@ -312,7 +312,7 @@ function LazyFallback() {
               <Route path="/pending-approval" element={<><PendingApproval /><InstallAppStep /></>} />
               {/* Easy sign-up links open the sign-up form on /login */}
               <Route path="/signup" element={<SignupRedirect />} />
-              <Route path="/pillars" element={<SignupRedirect />} />
+              <Route path="/pillars" element={<Navigate to="/recruiting#apply" replace />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
 
               {/* ========== DAY ONE WATCH COURSE ========== */}

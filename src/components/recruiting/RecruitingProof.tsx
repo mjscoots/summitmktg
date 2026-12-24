@@ -61,7 +61,7 @@ export function RecruitingProof() {
   if (stats.length === 0 && !proof.video_url) return null;
 
   return (
-    <section className="py-16 border-y border-border">
+    <section className="py-10 md:py-16 border-y border-border">
       <div className="max-w-5xl mx-auto px-6">
         <p className="text-center text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground mb-8">
           The numbers

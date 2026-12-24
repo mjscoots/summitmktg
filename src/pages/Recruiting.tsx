@@ -50,7 +50,7 @@ const Recruiting = () => {
   return (
     <div className="gold-world min-h-screen bg-background">
       {/* Hero Section */}
-      <section className="relative py-20 md:py-32 overflow-hidden">
+      <section className="relative py-12 md:py-24 overflow-hidden">
         {/* Background effects */}
         <div className="absolute inset-0 bg-primary/5" />
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
@@ -87,64 +87,11 @@ const Recruiting = () => {
 
       <SummerSection />
 
-      <RecruitingProof />
-      <RecruitingContentPack />
-
-
-
-      <section className="py-20 bg-secondary/30">
-        <div className="max-w-4xl mx-auto px-6">
-          <h2 className="text-center text-3xl md:text-4xl font-black text-foreground mb-6 tracking-wide">What this is</h2>
-          <div className="space-y-4 text-muted-foreground">
-            <p>Summit Trinity is a sales organization run by Mathew. You work in the field, you learn a real sales skill, and you compete with your team. This is not an hourly job.</p>
-            <p>The main season is pest control, from May through August. Starts run May through June, and late-May college starts are welcome.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Who it's for */}
-      <section className="py-20">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
-              Who it's for
-            </h2>
-          </div>
-          
-          <div className="card-elevated p-8">
-            <ul className="space-y-4">
-              {whoWeAreLookingFor.map((item, index) => (
-                <li key={index} className="flex items-center gap-3">
-                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
-                  <span className="text-foreground">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="mt-6 text-muted-foreground">This is hard work. If you want something that asks very little of you, this is probably not it.</p>
-        </div>
-      </section>
-
-      <section id="industries" className="public-section px-5 py-16 text-center md:px-8 md:py-24" data-reveal>
-        <div className="mx-auto max-w-5xl">
-          <h2 className="section-title text-foreground"><span className="reveal-clip"><span>Pest control.</span></span></h2>
-          <p className="mx-auto mt-5 max-w-[60ch] text-text-secondary">
-            The main season. Homes and businesses. Request a seat and we will train you.
-          </p>
-          <div className="reveal-cards mx-auto mt-10 grid max-w-md gap-6">
-            <Link to="/industries/pest" className="public-door block min-h-44 rounded-xl bg-card p-6">
-              <h3 className="text-2xl font-extrabold text-foreground"><span className="door-lane">Pest control</span></h3>
-              <p className="mt-4 text-text-secondary">Homes and businesses</p>
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* Two Paths Section - Now includes Apply page content */}
 
-      <section id="apply" className="py-20 bg-secondary/30 scroll-mt-20">
+      <section id="apply" className="py-10 md:py-16 bg-secondary/30 scroll-mt-20">
         <div className="max-w-4xl mx-auto px-6">
-          <div className="text-center mb-12">
+          <div className="text-center mb-6 md:mb-12">
             <div className="flex items-center justify-center gap-2 mb-4">
               <Mountain className="w-6 h-6 text-primary" />
             </div>
@@ -160,11 +107,11 @@ const Recruiting = () => {
 
           </div>
           
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="grid md:grid-cols-2 gap-4 md:gap-8">
             {/* Rookie Path */}
             <button
               onClick={() => handleApplyClick("/apply/rookie")}
-              className="card-elevated p-8 text-left hover:border-accent/50 transition-all group cursor-pointer"
+              className="card-elevated p-5 md:p-8 text-left hover:border-accent/50 transition-all group cursor-pointer"
             >
               <div className="w-16 h-16 rounded-xl bg-accent/10 flex items-center justify-center mb-6 group-hover:bg-accent/20 transition-colors">
                 <Users className="w-8 h-8 text-accent" />
@@ -201,7 +148,7 @@ const Recruiting = () => {
             {/* Veteran Path */}
             <button
               onClick={() => handleApplyClick("/apply/veteran")}
-              className="card-elevated p-8 text-left hover:border-primary/50 transition-all group cursor-pointer"
+              className="card-elevated p-5 md:p-8 text-left hover:border-primary/50 transition-all group cursor-pointer"
             >
               <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-colors">
                 <Trophy className="w-8 h-8 text-primary" />
@@ -237,7 +184,7 @@ const Recruiting = () => {
           </div>
 
           {/* Help Text */}
-          <div className="mt-12 text-center">
+          <div className="mt-6 md:mt-12 text-center">
             <PublicContactActions bookingUrl={bookingUrl} showDm={false} />
             <p className="text-sm text-muted-foreground">
               Not sure which path is right for you?{" "}
@@ -257,8 +204,61 @@ const Recruiting = () => {
         </div>
       </section>
 
+      <RecruitingProof />
+      <RecruitingContentPack />
+
+
+
+      <section className="py-10 md:py-16 bg-secondary/30">
+        <div className="max-w-4xl mx-auto px-6">
+          <h2 className="text-center text-3xl md:text-4xl font-black text-foreground mb-6 tracking-wide">What this is</h2>
+          <div className="space-y-4 text-muted-foreground">
+            <p>Summit Trinity is a sales organization run by Mathew. You work in the field, you learn a real sales skill, and you compete with your team. This is not an hourly job.</p>
+            <p>The main season is pest control, from May through August. Starts run May through June, and late-May college starts are welcome.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Who it's for */}
+      <section className="py-10 md:py-16">
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="text-center mb-6 md:mb-12">
+            <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
+              Who it's for
+            </h2>
+          </div>
+
+          <div className="card-elevated p-5 md:p-8">
+            <ul className="space-y-4">
+              {whoWeAreLookingFor.map((item, index) => (
+                <li key={index} className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                  <span className="text-foreground">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="mt-6 text-muted-foreground">This is hard work. If you want something that asks very little of you, this is probably not it.</p>
+        </div>
+      </section>
+
+      <section id="industries" className="public-section px-5 py-10 text-center md:px-8 md:py-16">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="section-title text-foreground">Pest control.</h2>
+          <p className="mx-auto mt-5 max-w-[60ch] text-text-secondary">
+            The main season. Homes and businesses. Request a seat and we will train you.
+          </p>
+          <div className="mx-auto mt-6 md:mt-10 grid max-w-md gap-6">
+            <Link to="/industries/pest" className="public-door block min-h-44 rounded-xl bg-card p-6">
+              <h3 className="text-2xl font-extrabold text-foreground"><span className="door-lane">Pest control</span></h3>
+              <p className="mt-4 text-text-secondary">Homes and businesses</p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
-      <section className="py-20">
+      <section className="py-10 md:py-16">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <Mountain className="w-12 h-12 text-primary mx-auto mb-6" />
           <h2 className="text-3xl md:text-4xl font-black text-foreground mb-4 tracking-wide">
@@ -307,7 +307,7 @@ const Recruiting = () => {
                 onClick={() => navigate("/login")}
                 className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
-                Member Login
+                Signed Rep Login
               </button>
               <Link
                 to="/privacy"

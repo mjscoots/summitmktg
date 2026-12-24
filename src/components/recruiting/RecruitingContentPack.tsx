@@ -20,7 +20,7 @@ function toEmbed(url: string): string | null {
 function HeroVideo({ url }: { url: string }) {
   const embed = toEmbed(url);
   return (
-    <section className="py-14">
+    <section className="py-10 md:py-14">
       <div className="mx-auto max-w-3xl px-6">
         {embed ? (
           <div
@@ -52,9 +52,9 @@ function HeroVideo({ url }: { url: string }) {
 
 function Timeline({ steps }: { steps: RecruitingContent['timeline'] }) {
   return (
-    <section className="border-t border-border py-16">
+    <section className="border-t border-border py-10 md:py-16">
       <div className="mx-auto max-w-3xl px-6">
-        <h2 className="mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
+        <h2 className="mb-5 md:mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
           A day in the life
         </h2>
         <ol className="space-y-4">
@@ -79,9 +79,9 @@ function Timeline({ steps }: { steps: RecruitingContent['timeline'] }) {
 
 function Faq({ items }: { items: RecruitingContent['faq'] }) {
   return (
-    <section className="border-t border-border py-16">
+    <section className="border-t border-border py-10 md:py-16">
       <div className="mx-auto max-w-3xl px-6">
-        <h2 className="mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
+        <h2 className="mb-5 md:mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
           Straight answers
         </h2>
         <div className="space-y-3">
@@ -101,9 +101,9 @@ function Faq({ items }: { items: RecruitingContent['faq'] }) {
 
 function Testimonials({ items }: { items: RecruitingContent['testimonials'] }) {
   return (
-    <section className="border-t border-border py-16">
+    <section className="border-t border-border py-10 md:py-16">
       <div className="mx-auto max-w-5xl px-6">
-        <h2 className="mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
+        <h2 className="mb-5 md:mb-8 text-center text-2xl font-black tracking-wide text-foreground md:text-3xl">
           First-summer reps
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -132,6 +132,8 @@ export function RecruitingContentPack() {
   const timeline = content.timeline.filter((step) => !hasPayLanguage([step.time_label, step.title, step.body].join(' ')));
   const faq = content.faq.filter((item) => !hasPayLanguage([item.question, item.answer].join(' ')));
   const testimonials = content.testimonials.filter((item) => !hasPayLanguage([item.quote, item.school].join(' ')));
+
+  if (!heroVideo && timeline.length === 0 && faq.length === 0 && testimonials.length === 0) return null;
 
   return (
     <>

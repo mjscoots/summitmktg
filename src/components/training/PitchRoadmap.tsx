@@ -417,7 +417,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         <span className="block text-sm font-semibold text-white">Body Language</span>
         <span className="mt-1 block text-xs leading-snug text-white/60">Watch the Body Language videos in Core Training</span>
         <span className="mt-3 inline-flex rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-white/60">
-          More coming: Mathew to record
+          More videos coming soon
         </span>
       </Link>
 

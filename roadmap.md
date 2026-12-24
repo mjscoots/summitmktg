@@ -1,5 +1,11 @@
 # Roadmap
 
+## December 24 surgical public frontend fixes (not published)
+- [x] Update 2027 seat copy, login labels, hero contrast and Body Language note
+- [x] Move recruiting paths higher and remove empty mobile gaps
+- [x] Add accessible carousel arrows and clickable dots
+- [x] Verify mobile layout, local tests, compilation and protected-file identity without live writes
+
 ## December 22 leaderboard, Jan 1 points, Day 1 Segway (draft only, not published)
 - [x] One database change: everyone active on both boards, Jan 1 2027 AZ start, AZ time, earn-once rules, caller checks, Day 1 rookie standings
 - [x] Dead points calls replaced on the video player, 1:1 prep, 1:1 scheduling and pitch review

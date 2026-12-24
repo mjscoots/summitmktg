@@ -21,11 +21,11 @@ const PAGE_BLACK = '#0A0A0A';
 /** The range reads these from its nearest .public-world, so it stays dark for every visitor. */
 const SCENE_VARS = {
   '--background': '0 0% 4%',
-  '--range-1': '#1C1C1C',
-  '--range-2': '#161616',
-  '--range-3': '#101010',
-  '--range-4': '#0A0A0A',
-  '--range-5': '#050505',
+  '--range-1': '#4E5868',
+  '--range-2': '#3B4352',
+  '--range-3': '#2A303B',
+  '--range-4': '#1B1F27',
+  '--range-5': '#0F1116',
 } as CSSProperties;
 
 /**
@@ -37,10 +37,10 @@ function SeatPaths({ onApply, reveal = false }: { onApply: () => void; reveal?: 
     <div className="landing-paths" {...(reveal ? { 'data-lr': '' } : {})}>
       <div className="landing-path">
         <button type="button" className="landing-cta landing-cta-apply" onClick={onApply}>
-          Apply to Join (Request a Seat)
+          Request a Seat
           <ArrowRight aria-hidden="true" />
         </button>
-        <p className="landing-path-note">New to Summit? Apply for a 2026 pest control seat.</p>
+        <p className="landing-path-note">New to Summit? Apply for a 2027 pest control seat.</p>
       </div>
       <div className="landing-path">
         <Link to="/login" className="landing-cta landing-cta-login">
@@ -149,9 +149,9 @@ export default function Landing() {
 
           <div className="landing-hero-content">
             <p className="landing-eyebrow">Summit Trinity · Pest control</p>
-            <h1 className="landing-headline">Learn a real sales skill.</h1>
+            <h1 className="landing-headline">Get paid to sell. Travel. Lead.</h1>
             <ReferrerLine />
-            <p className="landing-proof-line">Training from day one. Every rep has a direct manager.</p>
+            <p className="landing-proof-line">Summer 2027 pest control. Every rep has a direct manager.</p>
             <SeatPaths onApply={() => openSheet('rookie')} />
             <div className="landing-hero-links">
               <button type="button" className="landing-text-link" onClick={toParents}>For parents</button>
@@ -178,7 +178,7 @@ export default function Landing() {
           <Link to="/parents">For parents</Link>
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
-          <Link to="/login">Sign in</Link>
+          <Link to="/login">Signed Rep Login</Link>
           <a href="https://www.instagram.com/summitmktgsales/" target="_blank" rel="noopener noreferrer">
             @summitmktgsales
           </a>

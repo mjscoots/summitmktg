@@ -40,7 +40,7 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: #0A0A0A;
+  background: radial-gradient(ellipse 85% 58% at 50% 26%, rgba(255, 106, 0, 0.24) 0%, rgba(82, 98, 124, 0.38) 38%, #0E1219 72%, #0A0A0A 100%);
 }
 .landing-root .landing-backdrop canvas {
   position: absolute;
@@ -61,7 +61,7 @@
 .landing-root .landing-backdrop-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, 0.55) 58%, #0A0A0A 100%);
+  background: linear-gradient(to bottom, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, 0.14) 44%, rgba(10, 10, 10, 0.72) 78%, #0A0A0A 100%);
 }
 .landing-root .landing-hero-content {
   display: flex;
@@ -237,21 +237,25 @@
 }
 .landing-root .landing-track {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   padding: 0 20px 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-left: 20px;
+  scroll-padding: 0 20px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .landing-root .landing-track::-webkit-scrollbar { display: none; }
 .landing-root .landing-slide {
   display: flex;
-  flex: 0 0 82%;
+  flex: 0 0 calc(100% - 40px);
   min-width: 0;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
+}
+/* Adjacent card edges can peek, but never show a sliced word on phones. */
+@media (max-width: 767px) {
+  .landing-root .landing-slide[data-active='false'] .landing-card > * { visibility: hidden; }
 }
 .landing-root .landing-card {
   display: flex;
@@ -287,11 +291,36 @@
   font-size: 15px;
   line-height: 1.5;
 }
+.landing-root .landing-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.landing-root .landing-carousel-arrow,
+.landing-root .landing-dot-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--l-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.landing-root .landing-carousel-arrow:disabled { opacity: 0.3; cursor: default; }
+.landing-root .landing-carousel-arrow svg { width: 20px; height: 20px; }
+.landing-root .landing-carousel-arrow:focus-visible,
+.landing-root .landing-dot-button:focus-visible { outline: 2px solid #FF6A00; outline-offset: 2px; }
 .landing-root .landing-dots {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 0;
 }
 .landing-root .landing-dot {
   width: 6px;
@@ -450,7 +479,7 @@
   }
   .landing-root .landing-carousel[data-columns='3'] .landing-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-root .landing-carousel[data-columns='4'] .landing-track { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .landing-root .landing-dots { display: none; }
+  .landing-root .landing-carousel-controls { display: none; }
   .landing-root .landing-section-narrow > div { padding: 0; }
   .landing-root .landing-final { padding: 96px 24px 104px; }
 }

@@ -1,6 +1,6 @@
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { PUBLIC_PARENT_SECTIONS } from '@/pages/Parents';
 
@@ -18,6 +18,15 @@ function Carousel({ label, columns, children }: { label: string; columns: 3 | 4;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(0);
   const items = Children.toArray(children);
+
+  const scrollToSlide = (index: number) => {
+    const track = trackRef.current;
+    const slide = track?.children[index] as HTMLElement | undefined;
+    if (!track || !slide) return;
+    const left = slide.getBoundingClientRect().left - track.getBoundingClientRect().left
+      + track.scrollLeft + slide.offsetWidth / 2 - track.clientWidth / 2;
+    track.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
 
   const read = useCallback(() => {
     const track = trackRef.current;
@@ -58,15 +67,25 @@ function Carousel({ label, columns, children }: { label: string; columns: 3 | 4;
     <div className="landing-carousel" data-columns={columns}>
       <div ref={trackRef} className="landing-track" role="list" aria-label={label}>
         {items.map((item, i) => (
-          <div key={i} role="listitem" className="landing-slide">
+          <div key={i} role="listitem" className="landing-slide" data-active={i === active ? 'true' : 'false'}>
             {item}
           </div>
         ))}
       </div>
-      <div className="landing-dots" aria-hidden="true">
-        {items.map((_, i) => (
-          <span key={i} className="landing-dot" data-active={i === active ? 'true' : 'false'} />
-        ))}
+      <div className="landing-carousel-controls" role="group" aria-label={`${label} slides`}>
+        <button type="button" className="landing-carousel-arrow" aria-label={`Previous ${label} slide`} disabled={active === 0} onClick={() => scrollToSlide(active - 1)}>
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <div className="landing-dots">
+          {items.map((_, i) => (
+            <button key={i} type="button" className="landing-dot-button" aria-label={`${label}: slide ${i + 1} of ${items.length}`} aria-current={i === active ? 'true' : undefined} onClick={() => scrollToSlide(i)}>
+              <span className="landing-dot" data-active={i === active ? 'true' : 'false'} />
+            </button>
+          ))}
+        </div>
+        <button type="button" className="landing-carousel-arrow" aria-label={`Next ${label} slide`} disabled={active === items.length - 1} onClick={() => scrollToSlide(active + 1)}>
+          <ChevronRight aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
