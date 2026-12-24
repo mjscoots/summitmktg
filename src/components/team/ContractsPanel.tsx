@@ -1,103 +1,87 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState } from 'react';
 import { LoadingList } from '@/components/shared/LoadingList';
-import { getDisplayName } from '@/lib/hierarchyUtils';
 import { formatLastActive } from '@/lib/lastActive';
-import { roleDisplay } from '@/lib/unifiedRole';
+import { OBSIDIAN } from '@/lib/obsidian';
+import { cn } from '@/lib/utils';
+import { useContractsData, type ContractsScope } from '@/hooks/useContractsData';
 
-interface ContractRow {
-  user_id: string;
-  name: string;
-  role: string;
-  team: string;
-  hasPhoto: boolean;
-  lastActiveAt: string | null;
-  signed: { version: string; typedName: string; acceptedAt: string } | null;
+type SignedFilter = 'signed' | 'unsigned' | 'all';
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className={cn('min-w-0 px-4 py-3', OBSIDIAN.card)}>
+      <p className={OBSIDIAN.eyebrow}>{label}</p>
+      <p className="mt-1 text-xl font-bold leading-tight tabular-nums text-foreground">{value}</p>
+      {sub && <p className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</p>}
+    </div>
+  );
 }
 
-const ROLE_ORDER = ['owner', 'admin', 'president', 'manager'];
-const rank = (role?: string) => {
-  const i = ROLE_ORDER.indexOf(role ?? '');
-  return i === -1 ? ROLE_ORDER.length : i;
-};
+/**
+ * Signed Contracts on Team. The owner and admins see who signed and when; a manager sees only
+ * their own invite counts, because the database does not let a manager read anyone's paperwork.
+ */
+export function ContractsPanel({ scope = 'full' }: { scope?: ContractsScope }) {
+  const { data, isLoading, isError } = useContractsData(scope);
+  const [filter, setFilter] = useState<SignedFilter>('signed');
 
-/** Owner only: who has signed the site agreement. Mounted only for the real owner. */
-export function ContractsPanel() {
-  const [rows, setRows] = useState<ContractRow[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  if (isError) return <p className={cn('px-4 py-10 text-center text-sm text-muted-foreground', OBSIDIAN.card)}>Could not load contracts. Please try again.</p>;
+  if (isLoading || !data) return <LoadingList rows={6} />;
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const [people, roles, teams, versions, acceptances] = await Promise.all([
-        supabase.from('profiles').select('user_id, full_name, avatar_url, team_id, last_active_at, status').eq('archived', false).order('full_name'),
-        supabase.from('user_roles').select('user_id, role'),
-        supabase.from('teams').select('id, name'),
-        (supabase as any).from('rep_agreement_versions').select('id, version, active'),
-        (supabase as any).from('rep_agreement_acceptances').select('user_id, version_id, typed_name, accepted_at').order('accepted_at', { ascending: false }),
-      ]);
-      if (!alive) return;
-      if (people.error || versions.error || acceptances.error) {
-        setFailed(true);
-        return;
-      }
-      const roleByUser = new Map<string, string>();
-      for (const row of roles.data ?? []) {
-        const current = roleByUser.get(row.user_id);
-        if (!current || rank(row.role) < rank(current)) roleByUser.set(row.user_id, row.role);
-      }
-      const teamName = new Map((teams.data ?? []).map(t => [t.id, t.name]));
-      const versionById = new Map<string, { version: string; active: boolean }>(
-        ((versions.data ?? []) as any[]).map(v => [v.id, { version: v.version, active: v.active }]),
-      );
-      // Newest first: the active version wins, otherwise the most recent signature.
-      const signedByUser = new Map<string, ContractRow['signed'] & { active: boolean }>();
-      for (const a of (acceptances.data ?? []) as any[]) {
-        const v = versionById.get(a.version_id);
-        const existing = signedByUser.get(a.user_id);
-        if (existing && (existing.active || !v?.active)) continue;
-        signedByUser.set(a.user_id, { version: v?.version ?? '', typedName: a.typed_name, acceptedAt: a.accepted_at, active: Boolean(v?.active) });
-      }
-      setRows(
-        (people.data ?? [])
-          .filter(p => p.status !== 'nlc' && p.status !== 'rejected')
-          .map(p => ({
-            user_id: p.user_id,
-            name: getDisplayName(p.full_name) || 'Unnamed',
-            role: roleDisplay(roleByUser.get(p.user_id)),
-            team: (p.team_id && teamName.get(p.team_id)) || 'Unassigned',
-            hasPhoto: Boolean(p.avatar_url?.trim()),
-            lastActiveAt: p.last_active_at,
-            signed: signedByUser.get(p.user_id) ?? null,
-          })),
-      );
-    })().catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, []);
+  const inviteStats = (
+    <div className="grid grid-cols-3 gap-2" aria-label={scope === 'full' ? 'Invites' : 'Your invites'}>
+      <Stat label="Invites sent" value={`${data.invites.sent}`} />
+      <Stat label="Opened" value={`${data.invites.opened}`} />
+      <Stat label="Joined" value={`${data.invites.joined}`} />
+    </div>
+  );
 
-  if (failed) return <p className="rounded-2xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">Could not load contracts. Please try again.</p>;
-  if (!rows) return <LoadingList rows={6} />;
+  if (scope === 'invites') {
+    return (
+      <div className="space-y-3" data-contracts="invites">
+        {inviteStats}
+        <p className="text-xs text-muted-foreground">These are the invites you sent. Who signed their paperwork is visible to the owner and admins only.</p>
+      </div>
+    );
+  }
 
-  const signedCount = rows.filter(r => r.signed).length;
+  const counts = { signed: data.signedCount, unsigned: data.rows.length - data.signedCount, all: data.rows.length };
+  const rows = data.rows.filter(row => filter === 'all' || Boolean(row.signed) === (filter === 'signed'));
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        {signedCount} of {rows.length} active accounts have signed. Only you can see this.
-      </p>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+    <div className="space-y-3" data-contracts="full">
+      <div className="grid grid-cols-2 gap-2">
+        <Stat label="Signed rep agreement" value={`${data.signedCount} of ${data.rows.length}`} sub="Active accounts" />
+        <Stat label="Signed for next season" value={`${data.nextSeasonSigned}`} sub="Marked Signed on the re-sign board" />
+      </div>
+      {inviteStats}
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Agreement filter">
+        {([
+          ['signed', 'Signed'],
+          ['unsigned', 'Not signed'],
+          ['all', 'All active'],
+        ] as const).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={cn(OBSIDIAN.pill, filter === key ? OBSIDIAN.pillOn : OBSIDIAN.pillOff)}>
+            {label} <span className="tabular-nums opacity-80">{counts[key]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className={cn('overflow-x-auto', OBSIDIAN.card)}>
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
-            <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <tr className={cn('border-b text-[10px] font-semibold uppercase tracking-wider text-muted-foreground', OBSIDIAN.hairline)}>
               <th className="px-4 py-2.5">Name</th>
               <th className="px-4 py-2.5">Role</th>
               <th className="px-4 py-2.5">Team</th>
               <th className="px-4 py-2.5">Profile photo</th>
               <th className="px-4 py-2.5">Last active</th>
-              <th className="px-4 py-2.5">Site agreement</th>
+              <th className="px-4 py-2.5">Rep agreement</th>
+              <th className="px-4 py-2.5">Next season</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className={OBSIDIAN.divide}>
             {rows.map(row => (
               <tr key={row.user_id}>
                 <td className="px-4 py-3 font-medium text-foreground">{row.name}</td>
@@ -110,17 +94,18 @@ export function ContractsPanel() {
                     <>
                       <p className="font-medium text-foreground">Signed{row.signed.version ? ` v${row.signed.version.replace(/^v/i, '')}` : ''}</p>
                       <p className="text-xs text-muted-foreground">
-                        {row.signed.typedName} · {new Date(row.signed.acceptedAt).toLocaleDateString()}
+                        {row.signed.typedName} · {new Date(row.signed.acceptedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                       </p>
                     </>
                   ) : (
                     <span className="text-muted-foreground">Not signed</span>
                   )}
                 </td>
+                <td className="px-4 py-3 text-muted-foreground">{row.nextSeasonSigned ? 'Signed' : '-'}</td>
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">No active accounts.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">{filter === 'signed' ? 'No one has signed yet.' : filter === 'unsigned' ? 'Everyone has signed.' : 'No active accounts.'}</td></tr>
             )}
           </tbody>
         </table>

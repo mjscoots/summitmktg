@@ -180,7 +180,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     const lit = state === 'current' && chapterOf(section)?.steps[0]?.step_key === item.key;
     const className = cn(
       'relative flex min-h-[48px] w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors sm:px-3',
-      style ? style.node : 'border-white/10 bg-[#15151e]',
+      style ? style.node : 'border-white/[0.08] bg-[#161619]',
       state !== 'passed' && 'opacity-50 grayscale',
       lit && (style ? style.ring : 'ring-2 ring-[#FF6A00]'),
     );
@@ -196,13 +196,12 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         <StateIcon state={state} path={path} />
       </>
     );
-    const glow = lit ? { boxShadow: style ? `0 0 18px ${style.hex}66` : '0 0 18px rgba(255,106,0,0.45)' } : undefined;
     return (
       <div key={item.key} data-map-step={item.key} data-state={state} data-current={lit || undefined} data-done={state === 'passed' || undefined}>
         {!closed(state) && available ? (
-          <Link to={`/app/training/pitch/${item.key}`} className={cn(className, 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} style={glow}>{body}</Link>
+          <Link to={`/app/training/pitch/${item.key}`} className={cn(className, 'hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')}>{body}</Link>
         ) : (
-          <div aria-disabled="true" className={className} style={glow}>{body}</div>
+          <div aria-disabled="true" className={className}>{body}</div>
         )}
       </div>
     );
@@ -264,7 +263,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
       'min-w-0 rounded-2xl border p-2 sm:p-3',
       base,
       state !== 'passed' && 'opacity-50 grayscale',
-      state === 'current' && 'ring-2 ring-[#FF6A00]/80 shadow-[0_0_24px_rgba(255,106,0,0.24)]',
+      state === 'current' && 'ring-1 ring-[#FF6A00]/80',
     );
   };
 
@@ -297,7 +296,6 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
           state !== 'passed' && 'opacity-50 grayscale',
           state === 'current' && style.ring,
         )}
-        style={state === 'current' ? { boxShadow: `0 0 24px ${style.hex}66` } : undefined}
       >
         <div className="flex min-h-[40px] min-w-0 flex-col gap-1 px-0.5">
           <p className={cn('flex min-w-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide', style.text)}>
@@ -327,8 +325,8 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
   const forkClass = 'flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#FF6A00]/30 bg-[#FF6A00]/[0.06] px-2.5 py-2 text-left sm:px-3';
 
   return (
-    <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#0D0A08] bg-gradient-to-b from-[#FF6A00]/[0.04] to-transparent p-2.5 text-white sm:p-4" aria-label="Pitch map" aria-busy={pending || undefined}>
-      <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/10 bg-[#15151e]/60')}>
+    <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#0A0A0A] p-2.5 text-white sm:p-4" aria-label="Pitch map" aria-busy={pending || undefined}>
+      <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/[0.08] bg-[#111113]')}>
         {stepNode({ key: 'intro', label: 'Intro' }, INTRO, { subtitle: `"${PITCH_FORK_QUESTION}"` })}
         <ul className="mt-2 list-none rounded-xl border border-white/10 bg-white/[0.03]">
           <ChapterVideoCheck
@@ -365,7 +363,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         <ArrowDown className="h-3.5 w-3.5 text-white/40" />
       </div>
 
-      <section aria-label="Price sheet and Close" data-map-section={PRICE} data-state={stateOf(PRICE)} className={sectionClass(PRICE, 'border-white/10 bg-[#15151e]/60')}>
+      <section aria-label="Price sheet and Close" data-map-section={PRICE} data-state={stateOf(PRICE)} className={sectionClass(PRICE, 'border-white/[0.08] bg-[#111113]')}>
         {sectionTitle(PRICE, 'Price sheet and Close')}
         <div className="flex flex-col gap-2">
           {PRICE_NODES.map((item, index) => stepNode(item, PRICE, { index: index + 1 }))}
@@ -383,7 +381,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
         <ArrowDown className="h-3.5 w-3.5 text-white/40" aria-hidden />
       </div>
 
-      <section aria-label="Backyard" data-map-section={BACKYARD} data-state={stateOf(BACKYARD)} className={sectionClass(BACKYARD, 'border-[#FF6A00]/25 bg-[#15151e]/60')}>
+      <section aria-label="Backyard" data-map-section={BACKYARD} data-state={stateOf(BACKYARD)} className={sectionClass(BACKYARD, 'border-white/[0.08] bg-[#111113]')}>
         {sectionTitle(BACKYARD, 'Backyard')}
         <div className="flex flex-col gap-2">
           {BACKYARD_NODES.map((item, index) => (
@@ -402,7 +400,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
 
       <Down />
 
-      <section aria-label="Objections and New closes" data-map-section={OBJECTIONS} data-state={stateOf(OBJECTIONS)} className={sectionClass(OBJECTIONS, 'border-white/10 bg-[#15151e]/60')}>
+      <section aria-label="Objections and New closes" data-map-section={OBJECTIONS} data-state={stateOf(OBJECTIONS)} className={sectionClass(OBJECTIONS, 'border-white/[0.08] bg-[#111113]')}>
         {sectionTitle(OBJECTIONS, 'Objections and New closes')}
         <div className="flex flex-col gap-2">
           {OBJECTION_NODES.map((item, index) => stepNode(item, OBJECTIONS, { index: index + 1 }))}
@@ -412,7 +410,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
 
       <Link
         to="/app/training/videos?group=core"
-        className="mt-3 block rounded-2xl border border-white/10 bg-[#15151e]/60 p-4 transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
+        className="mt-3 block rounded-2xl border border-white/[0.08] bg-[#111113] p-4 transition-colors hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
       >
         <span className="block text-sm font-semibold text-white">Body Language</span>
         <span className="mt-1 block text-xs leading-snug text-white/60">Watch the Body Language videos in Core Training</span>
@@ -424,7 +422,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
       <PitchForkModal open={forkOpen} onOpenChange={setForkOpen} steps={steps} />
 
       <Dialog open={checkOpen !== null} onOpenChange={(open) => { if (!open) setCheckOpen(null); }}>
-        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-white/10 bg-[#15151e] p-4 text-white sm:p-6">
+        <DialogContent className="max-h-[85vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-white/[0.08] bg-[#111113] p-4 text-white sm:p-6">
           <DialogHeader className="text-left">
             <DialogTitle>{checkOpen !== null ? chapterOf(checkOpen)?.title : ''} video check</DialogTitle>
             <DialogDescription className="text-white/60">Record the whole section on video. Pass mark {CHAPTER_PASS_SCORE}.</DialogDescription>
@@ -459,7 +457,7 @@ export function PitchMiniMap({ chapters, latestByChapter, currentStepKey }: {
     <Link
       to="/app/training/pitch"
       aria-label="Open the pitch map"
-      className="mb-4 flex min-h-11 items-stretch gap-1 rounded-xl border border-white/10 bg-[#15151e] p-1.5 text-white transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
+      className="mb-4 flex min-h-11 items-stretch gap-1 rounded-xl border border-white/[0.08] bg-[#111113] p-1.5 text-white transition-colors hover:border-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]"
     >
       {MINI_SLOTS.map((slot) => (
         <span key={slot.numbers.join('-')} className="flex min-w-0 flex-auto flex-col justify-center gap-1">

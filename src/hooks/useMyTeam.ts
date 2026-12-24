@@ -23,6 +23,14 @@ function loadTeam(teamId: string) {
   });
 }
 
+const TEAM_CHANGED = 'summit:team-changed';
+
+/** Call after a team's name or picture changes so every crest on screen reads it again. */
+export function refreshMyTeam(teamId: string) {
+  cache.delete(teamId);
+  window.dispatchEvent(new CustomEvent(TEAM_CHANGED, { detail: teamId }));
+}
+
 /** The signed-in person's team and its look. No team gives the Summit look. */
 export function useMyTeam() {
   const { profile } = useAuth();
@@ -41,6 +49,16 @@ export function useMyTeam() {
     let active = true;
     loadTeam(teamId).then((row) => { if (active) setTeam(row); }).catch(() => { if (active) setTeam(null); });
     return () => { active = false; };
+  }, [teamId]);
+
+  useEffect(() => {
+    if (!teamId) return;
+    const onChange = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== teamId) return;
+      loadTeam(teamId).then(setTeam).catch(() => undefined);
+    };
+    window.addEventListener(TEAM_CHANGED, onChange);
+    return () => window.removeEventListener(TEAM_CHANGED, onChange);
   }, [teamId]);
 
   const theme = useMemo(() => getTeamTheme(team ?? (teamId ? { id: teamId } : null)), [team, teamId]);

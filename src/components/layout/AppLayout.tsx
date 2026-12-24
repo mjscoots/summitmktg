@@ -28,6 +28,7 @@ import { explicitBackRoute } from '@/lib/navActive';
 import { canOpenManage } from '@/lib/appNav';
 import { useMyTeam } from '@/hooks/useMyTeam';
 import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
+import { ProfilePhotoBanner } from './ProfilePhotoBanner';
 
 
 
@@ -121,6 +122,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                 </div>
               </header>
 
+              <ProfilePhotoBanner />
               <WorkspaceScopedMain fullHeight={fullHeight}>{children}</WorkspaceScopedMain>
               <MobileBottomNav />
               <LockedInMoment />

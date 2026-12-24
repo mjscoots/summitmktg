@@ -1,5 +1,13 @@
 # Roadmap
 
+## December 24 signed-in app overhaul (batch 2, not published)
+- [x] Team: Active Roster and Signed Contracts views, photo filter, photo banner
+- [x] Sal's Team name sync; leaders rename their team from the Team header
+- [x] Pre-Season Rewards screen from real progress
+- [x] Home daily cockpit: next action, streak, top five
+- [x] Training surfaces restyled; locks, gray-out and voice call logic unchanged
+- [ ] Owner decision: let managers see who signed (needs a database change)
+
 ## December 24 signed-in app overhaul (batch 1)
 - [x] Archive Doors mode, Log a sale and Knocking now
 - [x] Phone tab bar redesign

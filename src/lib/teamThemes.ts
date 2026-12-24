@@ -35,7 +35,7 @@ export const TEAM_THEMES: TeamThemeConfig[] = [
   { id: '1bf767e3-973b-4627-bed5-25754f191aa2', slug: 'minions', shortLabel: 'Minions', accent: '#FACC15', secondary: '#3B82F6', icon: 'zap' },
   { id: '2319c15f-5948-4084-a629-76f2287a51ba', slug: 'paper-route', shortLabel: 'Paper Route', accent: '#10B981', secondary: '#34D399', icon: 'compass' },
   { id: '842752b6-3b83-4804-9420-5b581eed6186', slug: 'the-jellies', aliases: ['jellies'], shortLabel: 'The Jellies', accent: '#06B6D4', secondary: '#8B5CF6', icon: 'waves' },
-  { id: '908798f9-81d4-46fb-91c7-6cd0d307785e', slug: 'no-team-name', shortLabel: "Summit · Sal's Team", placeholderNames: ['No Team Name'], accent: '#F97316', secondary: '#94A3B8', icon: 'mountain' },
+  { id: '908798f9-81d4-46fb-91c7-6cd0d307785e', slug: 'sals-team', aliases: ['no-team-name', 'sal'], shortLabel: "Sal's Team", placeholderNames: ['No Team Name'], accent: '#F97316', secondary: '#94A3B8', icon: 'mountain' },
 ];
 
 /** Unassigned reps and teams without a line above. */

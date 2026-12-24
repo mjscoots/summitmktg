@@ -30,7 +30,7 @@ const tap = 'touch-manipulation select-none';
 const roundButton = `${tap} flex h-14 w-14 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]`;
 const bubbleBase = 'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-snug';
 const youBubble = `${bubbleBase} bg-[#FF6A00] text-white`;
-const otherBubble = `${bubbleBase} border border-white/[0.08] bg-white/[0.05] text-white/90`;
+const otherBubble = `${bubbleBase} border border-white/[0.07] bg-[#161619] text-white/95`;
 const speaker = 'mb-1 block text-[10px] font-semibold uppercase tracking-wide';
 
 /** Full-screen phone call with Ask Trinity or the Door Practice homeowner. */
@@ -176,7 +176,7 @@ export default function VoiceCallModal({ initialMode, autoStart = false, onClose
           role="log"
           aria-live="polite"
           aria-label="Conversation"
-          className={cn('vc-feed absolute inset-0 flex flex-col gap-2 overflow-y-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3 pt-3', hasNotice ? 'pb-28' : 'pb-3')}
+          className={cn('vc-feed absolute inset-0 flex flex-col gap-2 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#111113] px-3 pt-3', hasNotice ? 'pb-28' : 'pb-3')}
         >
           <div className="mt-auto" aria-hidden />
           {messages.map((message, index) => (
@@ -228,19 +228,19 @@ export default function VoiceCallModal({ initialMode, autoStart = false, onClose
             {call.audioBlocked && (
               <button
                 onClick={call.unlockAndReplay}
-                className={cn(tap, 'pointer-events-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#FF6A00]/60 bg-[#2a1608] px-4 text-sm font-semibold text-[#FF6A00]')}
+                className={cn(tap, 'pointer-events-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#FF6A00]/60 bg-[#161619] px-4 text-sm font-semibold text-[#FF6A00]')}
               >
                 <Volume2 className="h-4 w-4" aria-hidden />
                 Tap to enable sound / Replay
               </button>
             )}
             {call.micBlocked && call.canListen && (
-              <button onClick={call.retryMic} className={cn(tap, 'pointer-events-auto min-h-11 rounded-full border border-[#FF6A00]/60 bg-[#2a1608] px-4 text-sm font-semibold text-[#FF6A00]')}>
+              <button onClick={call.retryMic} className={cn(tap, 'pointer-events-auto min-h-11 rounded-full border border-[#FF6A00]/60 bg-[#161619] px-4 text-sm font-semibold text-[#FF6A00]')}>
                 Turn on microphone
               </button>
             )}
             {!call.canListen && status !== 'idle' && (
-              <p className="pointer-events-auto w-full rounded-xl bg-[#17120e] px-3 py-2 text-center text-xs text-white/60">
+              <p className="pointer-events-auto w-full rounded-xl border border-white/[0.08] bg-[#161619] px-3 py-2 text-center text-xs text-white/60">
                 This browser cannot listen to your voice. Type your side below{call.canSpeak ? ' and the replies are still read aloud' : ''}. Chrome, Edge and Safari support talking.
               </p>
             )}

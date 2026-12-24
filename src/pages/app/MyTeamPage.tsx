@@ -57,6 +57,10 @@ import { useRookieView } from '@/contexts/RookieViewContext';
 import { formatLastActive, isActiveNow } from '@/lib/lastActive';
 import { UNIFIED_ROLE_LABEL, roleDisplay, type UnifiedRole } from '@/lib/unifiedRole';
 import { canOpenManage } from '@/lib/appNav';
+import { useContractsData, type ContractsScope } from '@/hooks/useContractsData';
+import { filterByPhoto, hasProfilePhoto, type PhotoFilter } from '@/lib/inviteFunnel';
+import { OBSIDIAN } from '@/lib/obsidian';
+import { refreshMyTeam } from '@/hooks/useMyTeam';
 
 /** Relative last-active time, with a dot only when it is within the last five minutes. */
 function LastActive({ at, className }: { at: string | null; className?: string }) {
@@ -69,6 +73,11 @@ function LastActive({ at, className }: { at: string | null; className?: string }
   );
 }
 
+/** Flags an active account that has not added a profile photo. */
+function NoPhotoTag() {
+  return <span className="flex-shrink-0 rounded-full border border-white/[0.1] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground [.light_&]:border-border">No photo</span>;
+}
+
 /** Roster row stars: half a star per year in the industry. */
 function RosterExperience({ userId }: { userId: string }) {
   const identity = useIdentity(userId);
@@ -78,7 +87,7 @@ function RosterExperience({ userId }: { userId: string }) {
 
 
 
-const CARD = 'rounded-2xl border border-white/[0.06] bg-card/60 backdrop-blur-sm';
+const CARD = OBSIDIAN.card;
 
 interface ProfileRow {
   id: string;
@@ -190,8 +199,29 @@ export default function MyTeamPage() {
 
   const isAdmin = role === 'admin' || role === 'owner';
   const isManagerRole = role === 'manager' || isAdmin;
-  // Paperwork status is for the owner alone: never a manager, a rookie or any preview.
-  const showContracts = realRole === 'owner' && !isViewingAs && !isRookieView;
+  // Who signed is for the owner and admins, the only people the database lets read it: never a manager, a rookie or any preview.
+  // A manager's Signed Contracts view holds their own invite counts and nobody's paperwork.
+  const inPreview = isViewingAs || isRookieView;
+  const contractsScope: ContractsScope | null = inPreview
+    ? null
+    : realRole === 'owner' || realRole === 'admin'
+      ? 'full'
+      : role === 'manager'
+        ? 'invites'
+        : null;
+  const showContracts = contractsScope !== null;
+  const contracts = useContractsData(contractsScope);
+
+  // Active Roster photo filter, kept in the address. Accounts with no photo sit apart unless asked for.
+  const photoParam = searchParams.get('photo');
+  const photoFilter: PhotoFilter = photoParam === 'missing' || photoParam === 'all' ? photoParam : 'with';
+  const setPhotoFilter = (value: PhotoFilter) =>
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value === 'with') next.delete('photo');
+      else next.set('photo', value);
+      return next;
+    }, { replace: true });
 
   // Manager-only and owner-only tabs fall back to Teams for everyone else
   useEffect(() => {
@@ -399,10 +429,17 @@ export default function MyTeamPage() {
     return scoped;
   }, [profiles, teams, user?.id, isAdmin, isManagerRole, getDescendantIds]);
 
+  const photoCounts = useMemo(() => {
+    const withPhoto = profiles.filter(p => hasProfilePhoto(p.avatar_url)).length;
+    return { with: withPhoto, missing: profiles.length - withPhoto, all: profiles.length };
+  }, [profiles]);
+  /** The people the roster and the member list show under the photo filter; scopes and manager pickers keep using everyone. */
+  const rosterProfiles = useMemo(() => filterByPhoto(profiles, photoFilter), [profiles, photoFilter]);
+
   const teamCards = useMemo(() => {
     return teams
       .map(t => {
-        const members = profiles.filter(p => p.team_id === t.id);
+        const members = rosterProfiles.filter(p => p.team_id === t.id);
         const managers = members.filter(m => managerIds.has(m.user_id));
         const leader = t.leader_id ? profiles.find(p => p.user_id === t.leader_id) : undefined;
         const points = members.reduce((sum, m) => sum + (weekPoints.get(m.user_id) ?? 0), 0);
@@ -415,7 +452,7 @@ export default function MyTeamPage() {
         };
       })
       .sort((a, b) => b.repCount - a.repCount);
-  }, [teams, profiles, managerIds, weekPoints]);
+  }, [teams, profiles, rosterProfiles, managerIds, weekPoints]);
 
   /** Roster groups: each team with its manager first, then reps A to Z; anyone without a team last. */
   const rosterGroups = useMemo(() => {
@@ -434,7 +471,7 @@ export default function MyTeamPage() {
       return { id: t.id, name: t.name, logoUrl: t.logo_url ?? null, managerName: t.managerName, leaderId: t.leader_id ?? null, repCount: t.repCount, points: t.points, members: leaderFirst };
     });
     const teamIds = new Set(teams.map(t => t.id));
-    const loose = profiles.filter(p => !p.team_id || !teamIds.has(p.team_id)).sort(byManagerThenName);
+    const loose = rosterProfiles.filter(p => !p.team_id || !teamIds.has(p.team_id)).sort(byManagerThenName);
     if (loose.length > 0) {
       groups.push({
         id: '__unassigned',
@@ -448,7 +485,7 @@ export default function MyTeamPage() {
       });
     }
     return groups;
-  }, [teamCards, teams, profiles, managerIds, weekPoints]);
+  }, [teamCards, teams, rosterProfiles, managerIds, weekPoints]);
 
   const saveTeamName = async (group: { id: string; name: string }) => {
     const trimmed = editingTeamName.trim();
@@ -469,6 +506,8 @@ export default function MyTeamPage() {
       if (error) throw error;
 
       setTeams(current => current.map(team => team.id === group.id ? { ...team, name: data.name } : team));
+      // The header and Home crest read the team once per tab; tell them the name changed.
+      refreshMyTeam(group.id);
       setEditingTeamId(null);
       setEditingTeamName('');
       toast.success('Team name updated');
@@ -529,7 +568,7 @@ export default function MyTeamPage() {
   };
 
   const directory = useMemo(() => {
-    let list = profiles;
+    let list = rosterProfiles;
     if (teamFilter !== 'all') list = list.filter(p => p.team_id === teamFilter);
     const q = memberSearch.trim().toLowerCase();
     if (q) {
@@ -541,7 +580,7 @@ export default function MyTeamPage() {
       );
     }
     return [...list].sort((a, b) => a.full_name.localeCompare(b.full_name));
-  }, [profiles, teamFilter, memberSearch]);
+  }, [rosterProfiles, teamFilter, memberSearch]);
 
   /** One label per person: Owner, or Manager / Veteran, or Rookie. */
   const roleLabel = (userId: string) => roleDisplay(roleByUser.get(userId) ?? (managerIds.has(userId) ? 'manager' : 'rookie'));
@@ -837,8 +876,51 @@ export default function MyTeamPage() {
           />
 
 
+          {/* Active Roster vs Signed Contracts: real counts, and the switch between the two views. */}
+          <div role="tablist" aria-label="Roster and contracts" className={cn('mt-4 grid gap-2', showContracts ? 'grid-cols-2' : 'grid-cols-1')}>
+            {([
+              {
+                key: 'roster' as const,
+                label: 'Active Roster',
+                value: loading ? '-' : `${photoCounts.all}`,
+                sub: loading ? 'Loading' : `${photoCounts.with} with photo · ${photoCounts.missing} missing`,
+              },
+              ...(showContracts ? [{
+                key: 'contracts' as const,
+                label: 'Signed Contracts',
+                value: !contracts.data ? '-' : contractsScope === 'full' ? `${contracts.data.signedCount} of ${contracts.data.rows.length}` : `${contracts.data.invites.joined} of ${contracts.data.invites.sent}`,
+                sub: contracts.isError ? 'Could not load' : !contracts.data ? 'Loading' : contractsScope === 'full' ? 'signed the rep agreement' : 'of your invites joined',
+              }] : []),
+            ]).map((tile) => {
+              const selected = tile.key === 'contracts' ? viewMode === 'contracts' : viewMode !== 'contracts';
+              return (
+                <button
+                  key={tile.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  data-team-segment={tile.key}
+                  onClick={() => {
+                    if (tile.key === 'contracts') {
+                      setAllReps(false);
+                      setViewMode('contracts');
+                    } else if (viewMode === 'contracts') {
+                      setViewMode('teams');
+                    }
+                  }}
+                  className={cn('relative min-h-11 overflow-hidden px-4 py-3 text-left', OBSIDIAN.card, OBSIDIAN.cardHover, selected && 'border-white/[0.2] [.light_&]:border-foreground/40')}
+                >
+                  {selected && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#FF6A00]" />}
+                  <span className={cn('block', OBSIDIAN.eyebrow, selected && 'text-[#FF6A00]')}>{tile.label}</span>
+                  <span className="mt-1 block text-2xl font-bold leading-none tabular-nums text-foreground">{tile.value}</span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">{tile.sub}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* By Team or every rep */}
-          {canSeeAllReps && (
+          {canSeeAllReps && viewMode !== 'contracts' && (
           <div role="tablist" aria-label="Team view" className="mt-4 grid max-w-md grid-cols-2 gap-1 rounded-xl border border-white/[0.06] bg-card/40 p-1">
             {([
               { all: false, label: 'By Team' },
@@ -861,13 +943,12 @@ export default function MyTeamPage() {
           )}
 
           {/* View toggle */}
-          <div className={cn('mt-4 inline-flex', allReps && 'hidden')}>
+          <div className={cn('mt-4 inline-flex', (allReps || viewMode === 'contracts') && 'hidden')}>
           <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-card/40 border border-white/[0.06]">
             {([
               'teams',
               'members',
               ...(isManagerRole ? (['mentees'] as const) : []),
-              ...(showContracts ? (['contracts'] as const) : []),
             ] as const).map(mode => (
               <button
                 key={mode}
@@ -971,11 +1052,25 @@ export default function MyTeamPage() {
         )}
 
 
+        {!loading && (viewMode === 'teams' || viewMode === 'members') && (
+          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Profile photo filter">
+            {([
+              ['with', 'With Photo'],
+              ['missing', 'Missing Photo'],
+              ['all', 'All Active'],
+            ] as const).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={photoFilter === key} onClick={() => setPhotoFilter(key)} className={cn(OBSIDIAN.pill, photoFilter === key ? OBSIDIAN.pillOn : OBSIDIAN.pillOff)}>
+                {label} <span className="tabular-nums opacity-80">{photoCounts[key]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {loading ? (
           <LoadingList rows={6} />
-        ) : viewMode === 'contracts' && showContracts ? (
-          /* ===== CONTRACTS: owner only ===== */
-          <ContractsPanel />
+        ) : viewMode === 'contracts' && contractsScope ? (
+          /* ===== SIGNED CONTRACTS: who signed for the owner and admins, own invite counts for a manager ===== */
+          <ContractsPanel scope={contractsScope} />
         ) : viewMode === 'teams' ? (
           /* ===== ROSTER: Team -> Manager -> Reps (Dec 4 2026) ===== */
           <div className="space-y-3">
@@ -1135,7 +1230,9 @@ export default function MyTeamPage() {
                   {isOpen && (
                     <div className="border-t border-white/[0.06]">
                       {group.members.length === 0 ? (
-                        <p className="px-4 py-4 text-sm text-muted-foreground">No reps on this team yet.</p>
+                        <p className="px-4 py-4 text-sm text-muted-foreground">
+                          {photoFilter === 'all' ? 'No reps on this team yet.' : photoFilter === 'with' ? 'No one on this team has a profile photo yet.' : 'Everyone on this team has a profile photo.'}
+                        </p>
                       ) : (
                         <>
                           <div className="hidden items-center gap-3 px-4 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:flex">
@@ -1154,8 +1251,9 @@ export default function MyTeamPage() {
                                 >
                                   <UserAvatar avatarUrl={m.avatar_url} fullName={m.full_name || 'Unnamed'} size="sm" className="h-9 w-9 flex-shrink-0" />
                                   <span className="min-w-0">
-                                    <span className="block truncate text-[14px] font-semibold text-foreground">
-                                      {getDisplayName(m.full_name)}
+                                    <span className="flex min-w-0 items-center gap-1.5">
+                                      <span className="min-w-0 truncate text-[14px] font-semibold text-foreground">{getDisplayName(m.full_name)}</span>
+                                      {!hasProfilePhoto(m.avatar_url) && <NoPhotoTag />}
                                     </span>
                                     <span className="mt-0.5 flex items-center gap-1.5 sm:hidden">
                                       <LastActive at={m.last_active_at} />
@@ -1240,6 +1338,7 @@ export default function MyTeamPage() {
                       <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
                         <p className="truncate text-sm font-medium text-foreground">{getDisplayName(m.full_name)}</p>
                         <RankInsignia role={managerIds.has(m.user_id) ? 'manager' : 'rookie'} size="sm" />
+                        {!hasProfilePhoto(m.avatar_url) && <NoPhotoTag />}
                         {isManagerRole && incompleteProfiles.has(m.user_id) && (
                           <span
                             title={`Missing: ${(incompleteProfiles.get(m.user_id) ?? []).join(', ')}`}

@@ -9,7 +9,10 @@ describe('team themes', () => {
     expect(getTeamTheme({ name: 'The Jellies' })).toMatchObject({ key: 'the-jellies', accent: '#06B6D4', icon: 'waves' });
   });
   it("shows Sal's team label only while the team has no real name", () => {
-    expect(getTeamTheme({ name: 'No Team Name' })).toMatchObject({ label: "Summit · Sal's Team", accent: '#F97316', icon: 'mountain' });
+    expect(getTeamTheme({ name: 'No Team Name' })).toMatchObject({ key: 'sals-team', label: "Sal's Team", accent: '#F97316', icon: 'mountain' });
+    expect(getTeamTheme({ name: "Sal's Team" })).toMatchObject({ key: 'sals-team', label: "Sal's Team" });
+    expect(getTeamTheme({ slug: 'sals-team' }).key).toBe('sals-team');
+    expect(getTeamTheme({ id: '842752b6-3b83-4804-9420-5b581eed6186', name: 'The Jellies' }).label).toBe('The Jellies');
     expect(getTeamTheme({ id: '908798f9-81d4-46fb-91c7-6cd0d307785e', name: 'Avalanche' }).label).toBe('Avalanche');
   });
   it('falls back to the Summit look for unassigned reps and other teams', () => {

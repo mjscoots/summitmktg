@@ -117,6 +117,7 @@ export const PILLAR_OWNERS: Record<string, string> = {
   'minions': 'Colton Joyce',
   'paper-route': 'Liam Gardner',  // Same person as William James Gardner in DB
   'no-team-name': 'Salvatore Viviano',
+  'sals-team': 'Salvatore Viviano',
 };
 
 // ============================================================

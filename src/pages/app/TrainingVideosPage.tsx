@@ -209,7 +209,7 @@ export default function TrainingVideosPage() {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search videos..."
-            className="w-full h-11 pl-10 pr-10 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all"
+            className="w-full h-11 pl-10 pr-10 rounded-xl border border-white/[0.08] bg-[#111113] [.light_&]:border-border [.light_&]:bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all"
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -267,7 +267,7 @@ export default function TrainingVideosPage() {
             </div>
 
             {activeGroup === 'core' && !searchQuery.trim() && (
-              <section aria-label="Tonality video" className="mb-6 rounded-xl border border-border bg-card p-4">
+              <section aria-label="Tonality video" className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-4 [.light_&]:border-border [.light_&]:bg-card">
                 <h3 className="mb-3 text-base font-bold text-foreground">Tonality: The Impact of Tonality</h3>
                 <iframe
                   src="https://www.youtube.com/embed/kFgJCPzkuy8?rel=0"
@@ -315,7 +315,7 @@ export default function TrainingVideosPage() {
             {videos.filter(v => bookmarkedIds.has(v.id)).length > 0 && (
               <button
                 onClick={() => openGroup('bookmarks')}
-                className="w-full flex items-center gap-3 p-4 mb-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-all group"
+                className="w-full flex min-h-11 items-center gap-3 p-4 mb-4 rounded-2xl border border-white/[0.08] bg-[#111113] hover:border-white/[0.16] [.light_&]:border-border [.light_&]:bg-card transition-colors group"
               >
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Bookmark className="w-5 h-5 text-primary" />
@@ -344,9 +344,8 @@ export default function TrainingVideosPage() {
                     key={group.key}
                     onClick={() => openGroup(group.key)}
                     className={cn(
-                      "text-left p-5 rounded-xl border transition-all group",
-                      "bg-card hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5",
-                      isBonus ? "border-primary/20" : "border-border"
+                      "text-left p-4 sm:p-5 rounded-2xl border transition-colors group",
+                      "border-white/[0.08] bg-[#111113] hover:border-white/[0.16] [.light_&]:border-border [.light_&]:bg-card"
                     )}
                   >
                     <div className="flex items-start justify-between mb-3">

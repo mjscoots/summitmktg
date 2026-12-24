@@ -33,6 +33,8 @@ import { toast } from 'sonner';
 import { useMyTeam } from '@/hooks/useMyTeam';
 import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
 import { ListTodo, GitBranch } from 'lucide-react';
+import { StreakCard, NextActionCard, MovementCard, type MovementRow } from '@/components/dashboard/HomeCockpit';
+import { OBSIDIAN } from '@/lib/obsidian';
 
 function DashboardSkeleton() {
   return (
@@ -71,6 +73,9 @@ function DashboardSkeleton() {
  */
 const SHOW_LEGACY_HOME = false;
 
+/** Dec 24 2026: Today's next action is the one training call to action on Home, so this list stays in code, hidden. */
+const SHOW_CONTINUE_LEARNING = false;
+
 /**
  * #1240: the Mar 30 2026 home (commit a311ffb3), restored as the Pest home.
  * Only changes from that file: no AppLayout wrapper and no GuidedTour, because
@@ -89,6 +94,8 @@ export function ClassicDashboard() {
   const [dashboardView, setDashboardView] = useState<'todo' | 'funnel'>('todo');
   const [chatMsgCount, setChatMsgCount] = useState(0);
   const [leaderboardRank, setLeaderboardRank] = useState<number | null>(null);
+  // null until this week's standings land, so the card shows a quiet skeleton instead of an empty board.
+  const [movement, setMovement] = useState<MovementRow[] | null>(null);
 
   const isManager = !isImpersonating && (role === 'manager' || role === 'admin' || role === 'owner');
   const canInvite = !isImpersonating && isManagerOrAbove(role);
@@ -98,7 +105,8 @@ export function ClassicDashboard() {
 
   // Check training completion
   useEffect(() => {
-    if (!user) return;
+    // Only the hidden Continue Learning list needs this read.
+    if (!user || !SHOW_CONTINUE_LEARNING) return;
     const check = async () => {
       try {
         const { data: courses } = await supabase
@@ -150,11 +158,12 @@ export function ClassicDashboard() {
     const fetchRank = async () => {
       try {
         const data = await loadCurrentLeaderboard();
+        setMovement((data as MovementRow[] | null) ?? []);
         if (data) {
           const myEntry = data.find((e: any) => e.user_id === user.id);
           if (myEntry && Number(myEntry.total_points) > 0) setLeaderboardRank(Number(myEntry.rank));
         }
-      } catch {}
+      } catch { setMovement([]); }
     };
 
     fetchRank();
@@ -205,53 +214,45 @@ export function ClassicDashboard() {
   const OBJECTIVE_COLORS: Record<string, string> = { training: 'text-primary', chat: 'text-blue-400', lessons: 'text-primary' };
 
   return (
-    <div className="min-h-full bg-[#0D0A08]">
+    <div className={cn('min-h-full', OBSIDIAN.page)}>
       {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
-      <div className="max-w-5xl mx-auto px-4 pt-6 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] lg:pb-6 space-y-6 [&>*]:!mb-0 animate-fade-in relative z-10">
+      <div className="max-w-5xl mx-auto px-4 pt-4 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] sm:pt-6 lg:pb-6 space-y-3 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
 
         <NewVideoBanner />
 
-        {/* Welcome card: the same for a rookie and a leader. */}
-        <div className="relative overflow-hidden rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-5 shadow-[0_5px_16px_rgba(0,0,0,0.18)]" style={{ backgroundImage: theme.bannerGradient }}>
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundImage: `linear-gradient(90deg, ${theme.accent}, ${theme.secondary})` }} />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* Team crest header strip: the same for a rookie and a leader. */}
+        <header className={cn('relative overflow-hidden px-4 py-3.5', OBSIDIAN.card)} data-home-header>
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px]" style={{ backgroundColor: theme.accent }} />
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <h1 className="min-w-0 text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
             <TeamCrestBadge theme={theme} logoUrl={team?.logo_url} size="sm" />
           </div>
-          {pointsData || !pointsLoading ? (
-            <div className="mt-4 grid grid-cols-4 gap-2">
-              {[
-                { icon: Flame, value: pointsData ? `${dailyPointsEarned}` : '-', label: 'PTS TODAY' },
-                { icon: Clock, value: pointsData ? `${hoursToday.toFixed(1)}h` : '-', label: 'TRAINING' },
-                { icon: Trophy, value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'RANK' },
-                { icon: TrendingUp, value: pointsData ? `${pointsData.currentStreak}` : '-', label: 'STREAK' },
-              ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-2.5 text-center shadow-[0_3px_10px_rgba(0,0,0,0.16)]">
-                  <Icon className="mx-auto mb-1 h-4 w-4 text-[#FF6A00]" />
-                  <p className="text-xl font-bold tabular-nums leading-tight text-foreground sm:text-2xl">{value}</p>
-                  <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="rounded-[var(--radius)] border [&.bg-card]:!border-[rgba(255,106,0,0.18)] bg-card p-3 space-y-2">
-                  <Skeleton className="h-4 w-4 mx-auto" />
-                  <Skeleton className="h-6 w-10 mx-auto" />
-                  <Skeleton className="h-2 w-12 mx-auto" />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          <dl className={cn('mt-3 grid grid-cols-3 gap-3 border-t pt-3', OBSIDIAN.hairline)}>
+            {[
+              { value: pointsData ? `${dailyPointsEarned}` : '-', label: 'Pts today' },
+              { value: pointsData ? `${hoursToday.toFixed(1)}h` : '-', label: 'Training' },
+              { value: leaderboardRank ? `#${leaderboardRank}` : '-', label: 'Rank' },
+            ].map(({ value, label }) => (
+              <div key={label} className="min-w-0">
+                <dd className={cn('text-lg font-bold leading-tight tabular-nums text-foreground', pointsLoading && !pointsData && 'animate-pulse text-muted-foreground')}>{value}</dd>
+                <dt className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+              </div>
+            ))}
+          </dl>
+        </header>
+
+        <NextActionCard />
+
+        <StreakCard current={Number(streakData.currentStreak) || 0} longest={Math.max(Number(streakData.longestStreak) || 0, Number(streakData.currentStreak) || 0)} lastLoginDate={streakData.lastLoginDate} />
+
+        <MovementCard rows={movement} myUserId={user?.id} />
 
         {canInvite && <OnboardTeamCard />}
 
         <AnnouncementBox />
 
-        {pointsData && <ContinueLearning data={pointsData} isComplete={trainingComplete} />}
+        {SHOW_CONTINUE_LEARNING && pointsData && <ContinueLearning data={pointsData} isComplete={trainingComplete} />}
 
         <TodoList />
 

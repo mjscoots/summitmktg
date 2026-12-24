@@ -275,7 +275,7 @@ export function ChapterVideoCheck({
 
       <div className="pb-2 pl-[60px] pt-3">
         {status !== 'recording' && !recording && (
-          <p className="mb-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs leading-snug text-muted-foreground">
+          <p className="mb-2 rounded-lg border border-white/[0.08] bg-[#161619] px-3 py-2 text-xs leading-snug text-muted-foreground [.light_&]:border-border [.light_&]:bg-muted/40">
             Before you record: set or prop your phone up so your hands are free to point.
           </p>
         )}
