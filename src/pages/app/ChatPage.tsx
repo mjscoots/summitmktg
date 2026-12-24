@@ -219,8 +219,8 @@ export default function ChatPage() {
     const isDm = active?.kind === 'dm';
     const label = active?.label || 'Chat';
     return (
-        <div className={cn('flex h-full min-h-0 flex-col overflow-hidden', CHAT.canvas)}>
-          <div className="min-h-0 flex-1">
+        <div className={cn('flex h-full min-h-0 w-full max-w-full min-w-0 flex-col overflow-hidden', CHAT.canvas)}>
+          <div className="min-h-0 min-w-0 w-full max-w-full flex-1">
             <CommunityChat
               channelSlug={openSlug}
               roomLabel={label}
@@ -276,7 +276,7 @@ export default function ChatPage() {
 
   // Phone: one room at a time, back goes to the list.
   if (roomPane) {
-    return <AppLayout fullHeight>{roomPane}</AppLayout>;
+    return <AppLayout fullHeight hideMobileHeader>{roomPane}</AppLayout>;
   }
 
   // The chat home is the list.

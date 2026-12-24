@@ -804,7 +804,7 @@ export default function MyTeamPage() {
   if (activeVertical === 'Fiber') {
     return (
       <AppLayout>
-        <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto min-w-0 w-full max-w-full overflow-x-hidden space-y-4 px-4 py-6 sm:max-w-3xl sm:px-6 sm:py-8">
           <PageHeader
             title="Team"
             context="Your region, by installs this week."
@@ -834,7 +834,7 @@ export default function MyTeamPage() {
 
   return (
     <AppLayout>
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="min-w-0 w-full max-w-full overflow-x-hidden mx-auto px-4 sm:max-w-5xl sm:px-6 py-6 sm:py-8">
         <input
           ref={logoInputRef}
           type="file"

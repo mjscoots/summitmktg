@@ -117,7 +117,6 @@ export function ChatBubble({
   isOwn,
   isFirstInGroup,
   isLastInGroup,
-  showTimestamp,
   profile,
   profileMap,
   parentMessage,
@@ -344,7 +343,7 @@ export function ChatBubble({
 
         <div
           className={cn(
-            "max-w-[75%] min-w-0 relative swipe-reply",
+            "max-w-[82%] min-w-0 relative break-words swipe-reply",
             justArrived && "msg-in",
             isOwn && "ml-auto"
           )}
@@ -404,21 +403,23 @@ export function ChatBubble({
             justSent && "bubble-in",
             isMenuOpen && "msg-lift",
             hasMediaContent ? "rounded-2xl" : cn(
-              "px-3 py-[7px]",
+              "px-3.5 py-2.5",
               isOwn
                 ? "bg-[#FF6A00] text-white"
                 : "border border-white/[0.07] bg-[#161619] text-white/95 [.light_&]:border-border [.light_&]:bg-card [.light_&]:text-foreground",
               // iMessage corner rounding
               isOwn ? cn(
-                "rounded-[18px]",
-                isFirstInGroup && !isLastInGroup && "rounded-br-[5px]",
-                !isFirstInGroup && !isLastInGroup && "rounded-r-[5px]",
-                !isFirstInGroup && isLastInGroup && "rounded-tr-[5px]",
+                "rounded-2xl",
+                isLastInGroup ? "rounded-br-sm" : cn(
+                  isFirstInGroup && "rounded-br-[5px]",
+                  !isFirstInGroup && "rounded-r-[5px]",
+                ),
               ) : cn(
-                "rounded-[18px]",
-                isFirstInGroup && !isLastInGroup && "rounded-bl-[5px]",
-                !isFirstInGroup && !isLastInGroup && "rounded-l-[5px]",
-                !isFirstInGroup && isLastInGroup && "rounded-tl-[5px]",
+                "rounded-2xl",
+                isLastInGroup ? "rounded-bl-sm" : cn(
+                  isFirstInGroup && "rounded-bl-[5px]",
+                  !isFirstInGroup && "rounded-l-[5px]",
+                ),
               ),
             ),
             message.is_pinned && "ring-1 ring-white/20",
@@ -428,14 +429,6 @@ export function ChatBubble({
               <span className="mb-0.5 block text-[11px] font-semibold text-[#FF6A00]">Trinity AI</span>
             )}
             {renderContent()}
-            {!hasMediaContent && !isEditing && (
-              <span className={cn("ml-2 inline-flex select-none items-center gap-1 align-bottom text-[11px]", isOwn ? "text-white/75" : "text-white/40 [.light_&]:text-muted-foreground")}>
-                {message.edited_at && <span>edited</span>}
-                <span>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
-                {isOwn && readTick === 'read' && <CheckCheck className="h-3 w-3" aria-label="Read" />}
-                {isOwn && readTick === 'sent' && <Check className="h-3 w-3" aria-label="Delivered" />}
-              </span>
-            )}
           </div>
 
           {/* Double-tap fire animation */}
@@ -522,10 +515,13 @@ export function ChatBubble({
             </div>
           )}
 
-          {/* Timestamp - media bubbles carry it outside, text bubbles inside */}
-          {hasMediaContent && showTimestamp && isLastInGroup && (
-            <div className={cn("text-[11px] text-muted-foreground/60 mt-0.5 px-1", isOwn ? "text-right" : "text-left")}>
-              {new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+          {/* Every message group ends with its time below the bubble. */}
+          {!isEditing && isLastInGroup && (
+            <div className={cn('mt-1 flex items-center gap-1 px-1 text-[11px] text-white/40 [.light_&]:text-muted-foreground', isOwn ? 'justify-end' : 'justify-start')}>
+              {message.edited_at && <span>edited</span>}
+              <span>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+              {isOwn && readTick === 'read' && <CheckCheck className="h-3 w-3" aria-label="Read" />}
+              {isOwn && readTick === 'sent' && <Check className="h-3 w-3" aria-label="Delivered" />}
             </div>
           )}
         </div>

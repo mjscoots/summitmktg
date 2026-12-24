@@ -38,9 +38,10 @@ const SHOW_PHONE_STATUS_CHIPS = false;
 interface AppLayoutProps {
   children: ReactNode;
   fullHeight?: boolean;
+  hideMobileHeader?: boolean;
 }
 
-export function AppLayout({ children, fullHeight }: AppLayoutProps) {
+export function AppLayout({ children, fullHeight, hideMobileHeader }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const showBack = location.pathname !== '/app';
@@ -67,9 +68,9 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
         <SidebarProvider defaultOpen={true} style={{ '--sidebar-width': '13rem', '--sidebar-width-icon': '3.5rem' } as CSSProperties}>
           <ImpersonationBanner />
           <ViewAsBanner />
-          <div className={cn("min-h-screen flex w-full bg-background", fullHeight && "h-[100dvh] max-h-[100dvh]")}> 
+          <div className={cn("min-h-screen flex w-full max-w-full overflow-x-hidden bg-background", fullHeight && "h-[100dvh] max-h-[100dvh]")}>
             <AppSidebar />
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
               {/* Desktop top bar */}
               <header className="hidden lg:flex sticky top-0 z-40 h-14 items-center justify-between bg-[#15151e] px-8" style={{ backgroundColor: '#15151e', backgroundImage: 'none', backdropFilter: 'none' }}>
                 {/* The sidebar owns the wordmark at this width. */}
@@ -83,6 +84,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
               </header>
 
               {/* Mobile header - the workspace control replaces the sidebar */}
+              {!hideMobileHeader && <>
               <div aria-hidden className="pointer-events-none fixed left-0 right-0 top-0 z-50 lg:hidden" style={{ height: 'env(safe-area-inset-top, 0px)', backgroundColor: '#15151e' }} />
               <header
                 className="lg:hidden sticky top-0 z-50 px-5 py-2 border-b border-white/10"
@@ -121,6 +123,7 @@ export function AppLayout({ children, fullHeight }: AppLayoutProps) {
                   </div>
                 </div>
               </header>
+              </>}
 
               <ProfilePhotoBanner />
               <WorkspaceScopedMain fullHeight={fullHeight}>{children}</WorkspaceScopedMain>
@@ -165,7 +168,7 @@ function WorkspaceScopedMain({ children, fullHeight }: { children: ReactNode; fu
       {/* Keyed by path so each route change fades and lifts once. */}
       <div
         key={location.pathname}
-        className={cn('page-transition', direction === 'back' ? 'page-transition-back' : 'page-transition-forward', fullHeight && 'h-full min-h-0')}
+        className={cn('page-transition min-w-0 max-w-full', direction === 'back' ? 'page-transition-back' : 'page-transition-forward', fullHeight && 'h-full min-h-0')}
       >
         <VerticalRouteGuard>{children}</VerticalRouteGuard>
       </div>

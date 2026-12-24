@@ -84,7 +84,7 @@ export default function TrainingPage() {
 
   return (
     <AppLayout>
-      <div className={cn('mx-auto min-h-full max-w-3xl px-4 py-4 sm:py-6', OBSIDIAN.page)}>
+      <div className={cn('mx-auto min-w-0 min-h-full w-full max-w-full overflow-x-hidden px-4 py-4 sm:max-w-3xl sm:py-6', OBSIDIAN.page)}>
         <PageBackButton to="/app" label="Home" />
         <PageHeader title="Learn" className="mb-4 border-none pb-0" />
 

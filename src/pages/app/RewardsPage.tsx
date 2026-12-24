@@ -94,7 +94,7 @@ export default function RewardsPage() {
 
   return (
     <AppLayout>
-      <main className={cn('mx-auto min-h-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6', OBSIDIAN.page)}>
+      <main className={cn('mx-auto min-w-0 min-h-full w-full max-w-full overflow-x-hidden px-4 py-4 sm:max-w-3xl sm:px-6 sm:py-6', OBSIDIAN.page)}>
         <PageHeader title="Rewards" context="Pre-season progress, from your real numbers." className="border-none pb-0" />
 
         {rewards.isError ? (

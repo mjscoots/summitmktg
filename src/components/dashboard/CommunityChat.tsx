@@ -94,8 +94,8 @@ function DateSeparator({ date }: { date: Date }) {
   if (isToday(date)) label = 'Today';
   else if (isYesterday(date)) label = 'Yesterday';
   return (
-    <div className="sticky top-0 z-[2] flex items-center justify-center my-4">
-      <span className="rounded-full border border-white/[0.06] bg-[#111113] px-2.5 py-0.5 text-[11px] font-medium text-white/45 [.light_&]:border-border [.light_&]:bg-card [.light_&]:text-muted-foreground">{label}</span>
+    <div className="my-4 flex items-center justify-center">
+      <span className="rounded-full border border-white/[0.06] bg-[#111113] px-3 py-1 text-[11px] font-medium text-white/45 [.light_&]:border-border [.light_&]:bg-card [.light_&]:text-muted-foreground">{label}</span>
     </div>
   );
 }
@@ -839,7 +839,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
   return (
     <div
       // Dec 24: one obsidian canvas for every room. The text size choice still applies; wallpapers and bubble tints do not.
-      className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-[#0A0A0A] [.light_&]:bg-background"
+      className="relative isolate flex h-full min-h-0 w-full max-w-full min-w-0 flex-col overflow-hidden overflow-x-hidden bg-[#0A0A0A] [.light_&]:bg-background"
       style={{ height: '100%', maxHeight: '100%', ['--chat-text' as string]: (skin.style as Record<string, string>)['--chat-text'] }}
       onDragEnter={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); dragCounter.current++; setIsDragging(true); }}
       onDragOver={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); }}
@@ -896,7 +896,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
 
 
       {/* Messages thread */}
-      <div ref={containerRef} onScroll={handleScroll} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 [-webkit-overflow-scrolling:touch] lg:px-6">
+      <div ref={containerRef} onScroll={handleScroll} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 [-webkit-overflow-scrolling:touch] lg:px-6">
         {loading && (
           <SummitLoader label="Loading messages..." className="py-20" />
         )}
@@ -1060,7 +1060,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
       )}
 
       {/* Composer - sits above the phone bar, never under it */}
-      <div className="phone-bar-clear relative z-[1]">
+      <div className="phone-bar-clear relative z-[1] w-full max-w-full min-w-0 overflow-hidden">
         <ChatComposer
           input={input}
           onInputChange={setInput}

@@ -214,7 +214,7 @@ export function ClassicDashboard() {
   const OBJECTIVE_COLORS: Record<string, string> = { training: 'text-primary', chat: 'text-blue-400', lessons: 'text-primary' };
 
   return (
-    <div className={cn('min-h-full', OBSIDIAN.page)}>
+    <div className={cn('min-w-0 max-w-full overflow-x-hidden min-h-full', OBSIDIAN.page)}>
       {/* Children carry their own bottom margins; the stack owns the spacing so every gap is equal. */}
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] sm:pt-6 lg:pb-6 space-y-3 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />

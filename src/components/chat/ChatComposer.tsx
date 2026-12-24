@@ -380,7 +380,7 @@ export function ChatComposer({
 
   return (
     <div
-      className="relative flex-shrink-0 border-t border-white/[0.08] bg-[#0A0A0A] [.light_&]:border-border [.light_&]:bg-background"
+      className="relative w-full max-w-full box-border overflow-hidden flex-shrink-0 border-t border-white/[0.08] bg-[#0A0A0A] [.light_&]:border-border [.light_&]:bg-background"
       style={{ transform: keyboardOffset ? `translateY(-${keyboardOffset}px)` : undefined }}
     >
       {/* Typing indicator */}
@@ -563,13 +563,13 @@ export function ChatComposer({
       )}
 
       {/* Input row - iMessage style */}
-      <div className={cn("flex items-center gap-2 px-3 py-2", replyingTo && "pt-0")}>
+      <div className={cn('flex w-full max-w-full box-border items-center gap-2 px-3 py-2 overflow-hidden', replyingTo && 'pt-0')}>
         {/* + button */}
         <button
           onClick={() => { setShowAttach(!showAttach); setShowGifs(false); setShowStickers(false); setShowPoll(false); }}
           aria-label="Attach"
           className={cn(
-            "flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full transition-all",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all",
             showAttach
               ? "rotate-45 text-[#FF6A00]"
               : "text-white/55 hover:text-white [.light_&]:text-muted-foreground [.light_&]:hover:text-foreground"
@@ -580,7 +580,7 @@ export function ChatComposer({
 
         {/* Text input pill */}
         <div className={cn(
-          "flex min-h-11 flex-1 items-center rounded-2xl border border-white/[0.08] bg-[#161619] [.light_&]:border-border [.light_&]:bg-card",
+          "flex min-h-10 min-w-0 flex-1 items-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#161619] [.light_&]:border-border [.light_&]:bg-card",
           "transition-colors focus-within:border-white/20 [.light_&]:focus-within:border-foreground/30",
           replyingTo && "rounded-t-none"
         )}>
@@ -594,7 +594,7 @@ export function ChatComposer({
             onFocus={() => setComposerKeyboard({ focused: true, offset: measureKeyboardOffset() })}
             onBlur={() => setComposerKeyboard({ focused: false, offset: 0 })}
             placeholder={placeholder || "Message..."}
-            className="chat-text h-11 min-w-0 flex-1 bg-transparent px-4 text-white placeholder:text-white/35 focus:outline-none [.light_&]:text-foreground [.light_&]:placeholder:text-muted-foreground"
+            className="chat-text h-10 w-0 min-w-0 flex-1 bg-transparent px-3 text-white placeholder:text-white/35 focus:outline-none [.light_&]:text-foreground [.light_&]:placeholder:text-muted-foreground"
             disabled={isSending}
           />
         </div>
@@ -605,9 +605,9 @@ export function ChatComposer({
             onClick={() => (recording ? stopRecording(false) : startRecording())}
             aria-label={recording ? 'Stop and send voice note' : 'Record voice note'}
             className={cn(
-              'flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors',
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors',
               recording
-                ? 'w-11 bg-destructive text-destructive-foreground'
+                ? 'h-9 w-9 shrink-0 bg-destructive text-destructive-foreground'
                 : 'text-white/55 hover:text-white [.light_&]:text-muted-foreground [.light_&]:hover:text-foreground'
             )}
             disabled={uploading}
@@ -622,7 +622,7 @@ export function ChatComposer({
           aria-label="Send"
           disabled={tray.length > 0 ? sendingTray || tray.some((t) => t.status === 'uploading') : !input.trim() || isSending}
           className={cn(
-            "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors",
             input.trim() || tray.length > 0
               ? "bg-[#FF6A00] text-white"
               : "bg-white/[0.06] text-white/30 [.light_&]:bg-muted [.light_&]:text-muted-foreground/60"
