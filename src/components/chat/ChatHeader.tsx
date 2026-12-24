@@ -1,6 +1,7 @@
 import { Pin, ChevronLeft, MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { CHAT } from '@/components/chat/chatTheme';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
@@ -26,15 +27,15 @@ export function ChatHeader({ channelName, subtitle, pinnedCount, onPinnedClick, 
   const navigate = useNavigate();
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2 border-b border-border/10 bg-background/60 backdrop-blur-2xl flex-shrink-0 z-[2]">
+    <div className={cn('z-[2] flex flex-shrink-0 items-center gap-1 border-b px-2 py-1.5', CHAT.canvas, CHAT.border)}>
       {/* Back arrow - mobile feel */}
       {!hideBack && (
         <button
           onClick={() => (onBack ? onBack() : navigate('/app'))}
           aria-label="Back"
-          className="-ml-1 flex h-11 w-11 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
+          className={cn('flex h-11 w-9 items-center justify-center rounded-full transition-colors', CHAT.iconButton)}
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={1.75} />
         </button>
       )}
 
@@ -45,14 +46,14 @@ export function ChatHeader({ channelName, subtitle, pinnedCount, onPinnedClick, 
         aria-label={onTitleClick ? `${channelName} members` : undefined}
         className={cn(
           'flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 text-left transition-colors',
-          onTitleClick && 'hover:bg-[hsl(var(--surface-elevated))]'
+          onTitleClick && CHAT.rowHover
         )}
       >
         {avatarSlot}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold leading-tight tracking-tight text-foreground">{channelName}</span>
+          <span className={cn('block truncate text-[15px] font-semibold leading-tight tracking-tight', CHAT.text)}>{channelName}</span>
           {subtitle && (
-            <span className="block truncate text-[11px] leading-tight text-muted-foreground">
+            <span className={cn('block truncate text-[11px] leading-tight', CHAT.textMuted)}>
               {subtitle}
               {memberCount ? ` · ${memberCount} members` : ''}
             </span>
@@ -66,9 +67,9 @@ export function ChatHeader({ channelName, subtitle, pinnedCount, onPinnedClick, 
           <DropdownMenuTrigger asChild>
             <button
               aria-label="More"
-              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
+              className={cn('flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full transition-colors', CHAT.iconButton)}
             >
-              <MoreVertical className="h-5 w-5" />
+              <MoreVertical className="h-[18px] w-[18px]" strokeWidth={1.75} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

@@ -1,13 +1,11 @@
-import { EmptyState } from '@/components/shared/EmptyState';
-import { useState, useEffect, useRef } from 'react';
-import { Bell, BellRing, Check, CheckCheck, Calendar } from 'lucide-react';
+import { useState } from 'react';
+import { Bell } from 'lucide-react';
 import { useNotifications } from '@/hooks/useNotifications';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNowStrict } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from '@/components/ui/popover';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 function notificationDestination(link: string) {
@@ -16,125 +14,122 @@ function notificationDestination(link: string) {
   return link;
 }
 
+/** "3m", "2h", "5d": a short stamp that fits on the title line. */
+function shortAgo(at: string) {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return '';
+  if (Date.now() - date.getTime() < 60_000) return 'now';
+  return formatDistanceToNowStrict(date)
+    .replace(/ seconds?/, 's')
+    .replace(/ minutes?/, 'm')
+    .replace(/ hours?/, 'h')
+    .replace(/ days?/, 'd')
+    .replace(/ months?/, 'mo')
+    .replace(/ years?/, 'y');
+}
+
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
-  const [justCleared, setJustCleared] = useState(false);
-  const prevCountRef = useRef(0);
   const navigate = useNavigate();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
-
-  useEffect(() => {
-    if (prevCountRef.current > 0 && unreadCount === 0) {
-      setJustCleared(true);
-      const timer = setTimeout(() => setJustCleared(false), 600);
-      return () => clearTimeout(timer);
-    }
-    prevCountRef.current = unreadCount;
-  }, [unreadCount]);
 
   const handleNotificationClick = async (notification: typeof notifications[0]) => {
     if (!notification.is_read) await markAsRead(notification.id);
     if (notification.link) { navigate(notificationDestination(notification.link)); setIsOpen(false); }
   };
 
-  // Opening the bell no longer marks anything read. A row is read when tapped,
+  // Opening the bell marks nothing read. A row is read when tapped,
   // or through the explicit Mark all read button.
-  const handleOpenChange = (open: boolean) => {
-    setIsOpen(open);
-  };
-
   const pushOff = typeof Notification !== 'undefined' && Notification.permission !== 'granted';
-
-  const hasNotifications = notifications.length > 0;
   const hasUnread = unreadCount > 0;
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <button
-          className="relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-foreground/5"
+          className="relative flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground data-[state=open]:text-foreground"
           aria-label={hasUnread ? `${unreadCount} unread notifications` : 'Notifications'}
         >
-          {hasUnread ? (
-            <BellRing className="w-5 h-5 text-primary" />
-          ) : (
-            <Bell className={cn(
-              "w-5 h-5 transition-colors",
-              hasNotifications ? "text-foreground" : "text-muted-foreground"
-            )} />
-          )}
+          <Bell className={cn('h-5 w-5', hasUnread && 'text-foreground')} strokeWidth={1.75} />
           {hasUnread && (
-            <span className="unread-pulse absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary" />
-          )}
-          {justCleared && (
-            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary animate-out fade-out zoom-out-50 duration-500" />
+            <span aria-hidden className="absolute right-[11px] top-[11px] h-2 w-2 rounded-full bg-[#FF6A00] ring-2 ring-[#15151e] [.light_&]:ring-background" />
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <h3 className="font-semibold text-sm">Notifications</h3>
-          {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={markAllAsRead}>
-              <CheckCheck className="w-3 h-3" />
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-[min(22.5rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] p-0 text-white shadow-2xl"
+      >
+        <div className="flex h-12 items-center justify-between border-b border-white/[0.08] pl-4 pr-2">
+          <h3 className="text-[15px] font-semibold tracking-tight text-white">Notifications</h3>
+          {hasUnread && (
+            <button
+              type="button"
+              onClick={markAllAsRead}
+              className="flex h-8 items-center rounded-lg px-2 text-[12px] font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
               Mark all read
-            </Button>
+            </button>
           )}
         </div>
 
-        <div className="max-h-[400px] overflow-y-auto">
+        <div className="max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain">
           {notifications.length === 0 ? (
-            <EmptyState icon={Bell} title="All caught up" description="No notifications right now." className="py-10" />
+            <div className="px-6 py-12 text-center">
+              <p className="text-[14px] font-semibold text-white/85">All caught up</p>
+              <p className="mt-1 text-[13px] text-white/45">No notifications right now.</p>
+            </div>
           ) : (
-            notifications.map((notification) => (
-              <button
-                key={notification.id}
-                onClick={() => handleNotificationClick(notification)}
-                className={cn(
-                  "w-full text-left px-4 py-3 border-b border-border/50 last:border-0 hover:bg-muted/30 transition-colors",
-                  !notification.is_read && "bg-primary/5"
-                )}
-              >
-                <div className="flex gap-3">
-                  <div className={cn(
-                    "mt-0.5 p-1.5 rounded-full flex-shrink-0",
-                    notification.event_id ? "bg-primary/10" : "bg-muted"
-                  )}>
-                    {notification.event_id ? (
-                      <Calendar className="w-3 h-3 text-primary" />
-                    ) : (
-                      <Bell className="w-3 h-3 text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className={cn("text-sm truncate", !notification.is_read && "font-medium")}>
-                        {notification.title}
-                      </p>
-                      {!notification.is_read && (
-                        <span className="unread-pulse mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
+            <ul className="divide-y divide-white/[0.06]">
+              {notifications.map((notification) => (
+                <li key={notification.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleNotificationClick(notification)}
+                    className="flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
+                  >
+                    <span
+                      aria-hidden
+                      data-unread-dot
+                      className={cn(
+                        'mt-[7px] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#FF6A00]',
+                        notification.is_read && 'invisible'
                       )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{notification.message}</p>
-                    <p className="text-[10px] text-muted-foreground/60 mt-1">
-                      {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-                    </p>
-                  </div>
-                </div>
-              </button>
-            ))
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-3">
+                        <span
+                          className={cn(
+                            'min-w-0 flex-1 truncate text-[14px] font-semibold leading-5',
+                            notification.is_read ? 'text-white/70' : 'text-white'
+                          )}
+                        >
+                          {notification.title}
+                        </span>
+                        <span className="flex-shrink-0 text-[11px] tabular-nums text-white/40">
+                          {shortAgo(notification.created_at)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-white/50">
+                        {notification.message}
+                      </span>
+                    </span>
+                    {!notification.is_read && <span className="sr-only">Unread</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 
         {pushOff && (
-          <div className="border-t border-border">
-            <button
-              onClick={() => { setIsOpen(false); navigate('/app/profile'); }}
-              className="flex min-h-[44px] w-full items-center px-4 text-left text-[12px] text-muted-foreground transition-colors hover:bg-muted/30"
-            >
-              Turn on push in Settings
-            </button>
-          </div>
+          <button
+            onClick={() => { setIsOpen(false); navigate('/app/profile'); }}
+            className="flex min-h-[44px] w-full items-center border-t border-white/[0.08] px-4 text-left text-[12px] text-white/50 transition-colors hover:bg-white/[0.04] hover:text-white"
+          >
+            Turn on push in Settings
+          </button>
         )}
       </PopoverContent>
     </Popover>

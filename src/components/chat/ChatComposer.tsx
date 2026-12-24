@@ -380,13 +380,13 @@ export function ChatComposer({
 
   return (
     <div
-      className="relative flex-shrink-0 border-t border-border/40 bg-card"
+      className="relative flex-shrink-0 border-t border-white/[0.08] bg-[#0A0A0A] [.light_&]:border-border [.light_&]:bg-background"
       style={{ transform: keyboardOffset ? `translateY(-${keyboardOffset}px)` : undefined }}
     >
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
         <div className="px-3 py-1 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-[18px] rounded-bl-[5px] border border-border/40 bg-card px-2.5 py-1.5">
+          <span className="inline-flex items-center gap-1 rounded-[18px] rounded-bl-[5px] border border-white/[0.07] bg-[#161619] px-2.5 py-1.5 [.light_&]:border-border [.light_&]:bg-card">
             <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted-foreground/70" />
             <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted-foreground/70" />
             <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted-foreground/70" />
@@ -532,9 +532,9 @@ export function ChatComposer({
 
       {/* Reply preview */}
       {replyingTo && (
-        <div className="flex items-center gap-2 mx-3 mt-2 px-3 py-1.5 bg-primary/5 rounded-t-2xl border border-b-0 border-primary/10">
-          <Reply className="w-3 h-3 text-primary flex-shrink-0" />
-          <span className="text-[11px] font-medium text-foreground/50 truncate flex-1">
+        <div className="mx-3 mt-2 flex items-center gap-2 rounded-t-2xl border border-b-0 border-white/[0.08] bg-[#161619] px-3 py-1.5 [.light_&]:border-border [.light_&]:bg-card">
+          <Reply className="h-3 w-3 flex-shrink-0 text-[#FF6A00]" />
+          <span className="flex-1 truncate text-[11px] font-medium text-white/60 [.light_&]:text-muted-foreground">
             {replyingTo.full_name}: {replyingTo.content.slice(0, 60)}
           </span>
           <button onClick={onCancelReply} className="text-muted-foreground/30 hover:text-foreground transition-colors">
@@ -569,20 +569,20 @@ export function ChatComposer({
           onClick={() => { setShowAttach(!showAttach); setShowGifs(false); setShowStickers(false); setShowPoll(false); }}
           aria-label="Attach"
           className={cn(
-            "press h-11 w-11 flex items-center justify-center rounded-full transition-all flex-shrink-0",
+            "flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full transition-all",
             showAttach
-              ? "bg-primary/20 text-primary rotate-45"
-              : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+              ? "rotate-45 text-[#FF6A00]"
+              : "text-white/55 hover:text-white [.light_&]:text-muted-foreground [.light_&]:hover:text-foreground"
           )}
         >
-          <Plus className="w-5 h-5" strokeWidth={2.5} />
+          <Plus className="h-[22px] w-[22px]" strokeWidth={1.75} />
         </button>
 
         {/* Text input pill */}
         <div className={cn(
-          "flex-1 flex min-h-11 items-center bg-muted/40 border border-border/40 rounded-full",
-          "focus-within:border-primary/40 transition-colors",
-          replyingTo && "rounded-t-none rounded-b-full"
+          "flex min-h-11 flex-1 items-center rounded-2xl border border-white/[0.08] bg-[#161619] [.light_&]:border-border [.light_&]:bg-card",
+          "transition-colors focus-within:border-white/20 [.light_&]:focus-within:border-foreground/30",
+          replyingTo && "rounded-t-none"
         )}>
           <input
             ref={inputRef}
@@ -594,7 +594,7 @@ export function ChatComposer({
             onFocus={() => setComposerKeyboard({ focused: true, offset: measureKeyboardOffset() })}
             onBlur={() => setComposerKeyboard({ focused: false, offset: 0 })}
             placeholder={placeholder || "Message..."}
-            className="chat-text h-11 flex-1 bg-transparent text-foreground px-4 focus:outline-none placeholder:text-muted-foreground/50"
+            className="chat-text h-11 min-w-0 flex-1 bg-transparent px-4 text-white placeholder:text-white/35 focus:outline-none [.light_&]:text-foreground [.light_&]:placeholder:text-muted-foreground"
             disabled={isSending}
           />
         </div>
@@ -605,14 +605,14 @@ export function ChatComposer({
             onClick={() => (recording ? stopRecording(false) : startRecording())}
             aria-label={recording ? 'Stop and send voice note' : 'Record voice note'}
             className={cn(
-              'press flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full transition-all',
+              'flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors',
               recording
-                ? 'bg-destructive text-destructive-foreground animate-pulse'
-                : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
+                ? 'w-11 bg-destructive text-destructive-foreground'
+                : 'text-white/55 hover:text-white [.light_&]:text-muted-foreground [.light_&]:hover:text-foreground'
             )}
             disabled={uploading}
           >
-            {recording ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" />}
+            {recording ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" strokeWidth={1.75} />}
           </button>
         )}
 
@@ -622,16 +622,16 @@ export function ChatComposer({
           aria-label="Send"
           disabled={tray.length > 0 ? sendingTray || tray.some((t) => t.status === 'uploading') : !input.trim() || isSending}
           className={cn(
-            "press send-morph flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full",
+            "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors",
             input.trim() || tray.length > 0
-              ? "bg-primary text-white"
-              : "bg-muted/40 text-muted-foreground/50"
+              ? "bg-[#FF6A00] text-white"
+              : "bg-white/[0.06] text-white/30 [.light_&]:bg-muted [.light_&]:text-muted-foreground/60"
           )}
         >
           {isSending || sendingTray ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
+            <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.25} />
           )}
         </button>
 

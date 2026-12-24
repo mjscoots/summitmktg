@@ -3,7 +3,7 @@ import { NOTIFICATION_PREFS_KEY } from '@/hooks/useNotificationPreferences';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Bell, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { PushToggle } from './PushToggle';
@@ -112,56 +112,53 @@ export function NotificationPreferences() {
 
   if (isLoading) {
     return (
-      <div className="bg-card rounded-xl border border-border/50 p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Bell className="w-4 h-4 text-primary" />
-          <h3 className="font-semibold text-foreground">Notification Preferences</h3>
-        </div>
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] [.light_&]:border-border [.light_&]:bg-card" role="status" aria-label="Loading">
+        <div className="divide-y divide-white/[0.06] [.light_&]:divide-border" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center justify-between px-4 py-4">
+              <div className="h-3 w-1/3 animate-pulse rounded bg-foreground/[0.06]" />
+              <div className="h-5 w-9 animate-pulse rounded-full bg-foreground/[0.06]" />
+            </div>
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-card rounded-xl border border-border/50 p-6">
-      <div className="mb-4">
-        <h3 className="font-semibold text-foreground flex items-center gap-2">
-          <Bell className="w-4 h-4 text-primary" />
-          Notification Preferences
-        </h3>
-        <p className="text-xs text-muted-foreground mt-1">
-          Every switch below is live. Turn one off and that kind of notification stops for your account.
-        </p>
-      </div>
-
-      <div className="space-y-1">
-        <PushToggle />
-        <div className="h-px bg-border/50" />
-
-        {PREF_LABELS.map(({ key, label, description }) => (
-          <div
-            key={key}
-            className="flex items-center justify-between py-3 px-2 rounded-lg hover:bg-muted/30 transition-colors"
-          >
-            <div className="flex-1 min-w-0 mr-4">
-              <p className="text-sm font-medium text-foreground">{label}</p>
-              <p className="text-xs text-muted-foreground">{description}</p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {isSaving === key && (
-                <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-              )}
-              <Switch
-                checked={prefs[key]}
-                onCheckedChange={() => handleToggle(key)}
-                disabled={isSaving === key}
-              />
-            </div>
+    <section aria-label="Notification preferences">
+      <p className="mb-3 text-[13px] leading-5 text-muted-foreground">
+        Every switch below is live. Turn one off and that kind of notification stops for your account.
+      </p>
+      <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111113] [.light_&]:border-border [.light_&]:bg-card">
+        <div className="divide-y divide-white/[0.06] [.light_&]:divide-border">
+          <div className="px-2">
+            <PushToggle />
           </div>
-        ))}
+
+          {PREF_LABELS.map(({ key, label, description }) => (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-white/[0.04] [.light_&]:hover:bg-muted/40"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold leading-5 text-foreground">{label}</p>
+                <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">{description}</p>
+              </div>
+              <div className="flex flex-shrink-0 items-center gap-2">
+                {isSaving === key && (
+                  <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                )}
+                <Switch
+                  checked={prefs[key]}
+                  onCheckedChange={() => handleToggle(key)}
+                  disabled={isSaving === key}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

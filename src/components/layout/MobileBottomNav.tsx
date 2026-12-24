@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { phoneBar } from '@/lib/appNav';
 import { phoneTabKey } from '@/lib/navActive';
@@ -8,11 +8,13 @@ import { useComposerKeyboard } from '@/lib/composerKeyboard';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
+const BAR = '#0B0B0D';
+
 /**
- * Phone bottom bar: docked to the bottom edge, with its background extending
- * through the iOS safe area. It hides while a chat composer is focused so the
- * input is always tappable. Five identical tabs; one orange tint slides
- * between them to mark the active destination.
+ * Phone bottom bar: a frosted obsidian tab bar docked to the bottom edge, its
+ * colour running through the iOS safe area. It hides while a chat composer is
+ * focused so the input is always tappable. Five equal tabs; the active one
+ * carries a thin orange bar on top and an orange icon and label.
  */
 export function MobileBottomNav() {
   const navigate = useNavigate();
@@ -25,43 +27,16 @@ export function MobileBottomNav() {
 
   // One tab is always lit: a page that is not Home, Learn, Chat or Leaderboard lives under More.
   const activeKey = phoneTabKey(location.pathname, location.search);
-  const activeIndex = items.findIndex((item) => item.key === activeKey);
 
-  const rowRef = useRef<HTMLDivElement | null>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
-  const [popped, setPopped] = useState<number | null>(null);
-
-  // The indicator follows the active tab, and follows it again after a resize.
-  useLayoutEffect(() => {
-    const measure = () => {
-      const row = rowRef.current;
-      const tab = tabRefs.current[activeIndex];
-      if (!row || !tab) {
-        setPill(null);
-        return;
-      }
-      const rowBox = row.getBoundingClientRect();
-      const tabBox = tab.getBoundingClientRect();
-      setPill({ left: tabBox.left - rowBox.left, width: tabBox.width });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [activeIndex, items.length]);
-
-  useEffect(() => {
-    tabRefs.current = tabRefs.current.slice(0, items.length);
-  }, [items.length]);
-
+  // The page canvas and the browser chrome match the bar, so the home indicator area never shows a seam.
   useEffect(() => {
     const previousBackgroundColor = document.body.style.backgroundColor;
     const previousCanvasColor = document.documentElement.style.backgroundColor;
     const themeColors = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
     const previousThemeColors = themeColors.map((meta) => meta.getAttribute('content'));
-    document.documentElement.style.backgroundColor = '#15151e';
-    document.body.style.backgroundColor = '#15151e';
-    themeColors.forEach((meta) => meta.setAttribute('content', '#15151e'));
+    document.documentElement.style.backgroundColor = BAR;
+    document.body.style.backgroundColor = BAR;
+    themeColors.forEach((meta) => meta.setAttribute('content', BAR));
     return () => {
       document.documentElement.style.backgroundColor = previousCanvasColor;
       document.body.style.backgroundColor = previousBackgroundColor;
@@ -77,66 +52,57 @@ export function MobileBottomNav() {
 
   return (
     <>
-    <div aria-hidden className="pointer-events-none fixed left-0 right-0 z-[39] lg:hidden" style={{ bottom: -120, height: 'calc(120px + env(safe-area-inset-bottom, 0px))', backgroundColor: '#15151e' }} />
-    <nav
-      className="fixed left-0 right-0 z-40 bg-card lg:hidden"
-      style={{ bottom: 0, paddingBottom: 'env(safe-area-inset-bottom, 0px)', backgroundColor: '#15151e' }}
-      aria-label="Primary"
-      data-phone-bar
-    >
+      {/* Solid colour under the bar for overscroll and the home indicator area. */}
       <div
-        ref={rowRef}
-        className="relative mx-auto flex w-full max-w-lg items-stretch bg-card p-1.5"
-        style={{
-          backgroundColor: '#15151e',
-        }}
+        aria-hidden
+        className="pointer-events-none fixed left-0 right-0 z-[39] lg:hidden"
+        style={{ bottom: -120, height: 'calc(120px + env(safe-area-inset-bottom, 0px))', backgroundColor: BAR }}
+      />
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/[0.08] bg-[#0B0B0D]/95 backdrop-blur-xl lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        aria-label="Primary"
+        data-phone-bar
       >
-        {pill && (
-          <span
-            aria-hidden
-            className="tab-indicator pointer-events-none absolute rounded bg-manage/[0.14]"
-            style={{
-              top: 6,
-              bottom: 6,
-              width: pill.width,
-              transform: `translateX(${pill.left}px)`,
-            }}
-          />
-        )}
-
-        {items.map((item, i) => {
-          const active = i === activeIndex;
-          return (
-            <button
-              key={item.path}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              onClick={() => {
-                setPopped(i);
-                window.setTimeout(() => setPopped(null), 280);
-                if (item.path === '/app/chat') markRead();
-                navigate(item.path);
-              }}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'press relative z-[1] flex min-h-[48px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded px-0 py-1.5 transition-colors',
-                active ? 'text-manage' : 'text-muted-foreground'
-              )}
-            >
-              <item.icon className={cn('h-[22px] w-[22px]', popped === i && 'nav-icon-pop')} strokeWidth={active ? 2 : 1.75} />
-              <span className="whitespace-nowrap text-[10px] font-medium leading-none tracking-tight">{item.label}</span>
-
-              {item.path === '/app/chat' && unreadCount > 0 && (
-                <span className="unread-pulse absolute right-[18%] top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
-                  {unreadCount > 99 ? '99+' : unreadCount}
+        <div className="mx-auto flex w-full max-w-lg items-stretch">
+          {items.map((item) => {
+            const active = item.key === activeKey;
+            const showUnread = item.path === '/app/chat' && unreadCount > 0;
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => {
+                  if (item.path === '/app/chat') markRead();
+                  navigate(item.path);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'relative flex min-h-[52px] min-w-0 flex-1 basis-0 touch-manipulation select-none flex-col items-center justify-center gap-1 pb-1.5 pt-2 transition-colors duration-150 [-webkit-tap-highlight-color:transparent]',
+                  active ? 'text-[#FF6A00]' : 'text-white/45 active:text-white/70'
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'absolute left-1/2 top-0 h-[2px] w-6 -translate-x-1/2 rounded-full bg-[#FF6A00] transition-opacity duration-150',
+                    active ? 'opacity-100' : 'opacity-0'
+                  )}
+                />
+                <span className="relative flex">
+                  <item.icon className="h-[20px] w-[20px]" strokeWidth={active ? 2 : 1.5} />
+                  {showUnread && (
+                    <span className="absolute -right-2.5 -top-1.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#FF6A00] px-1 text-[10px] font-semibold leading-none tabular-nums text-white ring-2 ring-[#0B0B0D]">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+                <span className="whitespace-nowrap text-[10px] font-medium leading-none tracking-tight">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

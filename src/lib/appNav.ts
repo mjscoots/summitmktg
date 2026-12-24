@@ -203,13 +203,14 @@ const ALL: Record<string, NavDest> = {
   scripts: { key: 'scripts', label: 'Scripts', path: '/app/scripts', icon: BookOpen },
   resources: { key: 'resources', label: 'Resources', path: '/app/links', icon: Link2 },
   ask: { key: 'ask', label: 'Ask Trinity', path: '/app/ask', icon: Sparkles },
-  doors: {
-    key: 'doors',
-    label: 'Doors mode',
-    path: '/app/doors',
-    icon: Home,
-    purpose: 'Run a door on your phone, knock by knock.',
-  },
+  // Dec 24: Doors mode is archived for the off-season. The page file stays; /app/doors opens Home.
+  // doors: {
+  //   key: 'doors',
+  //   label: 'Doors mode',
+  //   path: '/app/doors',
+  //   icon: Home,
+  //   purpose: 'Run a door on your phone, knock by knock.',
+  // },
   missions: { key: 'missions', label: 'To do', path: '/app/missions', icon: ClipboardList },
   recruits: {
     key: 'recruits',
@@ -286,7 +287,7 @@ export function moreGroups(
       ? ['leaderboard', 'rewards', 'installs', 'stacks']
       : w === 'life'
         ? ['pipeline', 'leaderboard', 'rewards']
-        : ['leaderboard', 'rewards', 'doors'];
+        : ['leaderboard', 'rewards'];
 
   const teamKeys = ['team'];
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { sectionForTab } from "@/lib/adminSections";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { MANAGER_TRAINING_COURSES } from '@/lib/trainingAccess';
@@ -140,13 +141,58 @@ const PipelinePage = lazyRoute(() => import('@/pages/app/PipelinePage'));
 
 const AskSummitPage = lazyRoute(() => import("./pages/app/AskSummitPage"));
 const ScriptsPage = lazyRoute(() => import("./pages/app/ScriptsPage"));
-const DoorsPage = lazyRoute(() => import("./pages/app/DoorsPage"));
+// Dec 24: Doors mode is archived for the off-season (page file kept).
+// const DoorsPage = lazyRoute(() => import("./pages/app/DoorsPage"));
 const AlumniPage = lazyRoute(() => import("./pages/app/AlumniPage"));
 const PersonProfilePage = lazyRoute(() => import("./pages/app/PersonProfilePage"));
 const SeasonPage = lazyRoute(() => import("./pages/app/SeasonPage"));
 const IndustriesPage = lazyRoute(() => import("./pages/app/IndustriesPage"));
 const MorePage = lazyRoute(() => import("./pages/app/MorePage"));
 
+
+/** The one query cache: data stays fresh for two minutes and is kept for fifteen. */
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 2,
+      gcTime: 1000 * 60 * 15,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+/** The screens behind the phone tabs, fetched ahead so a tab never opens on a blank wait. */
+const TAB_CHUNKS: Array<() => Promise<unknown>> = [
+  () => import("./pages/app/DashboardPage"),
+  () => import("./pages/app/TrainingPage"),
+  () => import("./pages/app/ChatPage"),
+  () => import("./pages/app/LeaderboardPage"),
+  () => import("./pages/app/MorePage"),
+  () => import("./pages/app/MyTeamPage"),
+  () => import("./pages/app/RewardsPage"),
+];
+
+/** Once someone is signed in and the browser is idle, load the tab screens in the background. */
+function useIdleTabPrefetch(signedIn: boolean) {
+  useEffect(() => {
+    if (!signedIn) return;
+    const run = () => {
+      // A failed background fetch is harmless: the tab loads the normal way when opened.
+      TAB_CHUNKS.forEach((load) => { void load().catch(() => undefined); });
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 1200);
+    return () => window.clearTimeout(timer);
+  }, [signedIn]);
+}
 
 /** Old /admin/team?tab=... links land in the section that now owns that tab. */
 function AdminTabRedirect() {
@@ -224,6 +270,8 @@ function LazyFallback() {
  function AppContent() {
    // Initialize activity tracking
    useActivityTracking();
+   const { user } = useAuth();
+   useIdleTabPrefetch(Boolean(user));
 
    // A render on this build means the chunks are healthy again.
    useEffect(() => { clearChunkRetryLatch(); }, []);
@@ -601,16 +649,8 @@ function LazyFallback() {
               <Route path="/app/playbook" element={<Navigate to="/app/training#field-pack" replace />} />
 
 
-              {/* Doors mode - the field flow, full screen and oversized */}
-              <Route path="/app/doors" element={
-                <ProtectedRoute>
-                  <WorkspaceThemeProvider>
-                    <VerticalRouteGuard>
-                      <DoorsPage />
-                    </VerticalRouteGuard>
-                  </WorkspaceThemeProvider>
-                </ProtectedRoute>
-              } />
+              {/* Dec 24: Doors mode is archived for the off-season; old links open Home. */}
+              <Route path="/app/doors" element={<Navigate to="/app" replace />} />
 
 
               {/* Ask Trinity - grounded AI assistant */}
@@ -811,11 +851,13 @@ function LazyFallback() {
 
  const App = () => (
   <ErrorBoundary>
-    <AuthProvider>
-      <RookieViewProvider>
-         <AppContent />
-      </RookieViewProvider>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RookieViewProvider>
+           <AppContent />
+        </RookieViewProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   </ErrorBoundary>
 );
 

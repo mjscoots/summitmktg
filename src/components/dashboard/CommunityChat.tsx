@@ -29,7 +29,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useChatSkin } from '@/hooks/useChatSkin';
-import { MountainRange } from '@/components/brand/MountainRange';
 import { readRoomCache, writeRoomCache } from '@/lib/chatCache';
 
 
@@ -96,7 +95,7 @@ function DateSeparator({ date }: { date: Date }) {
   else if (isYesterday(date)) label = 'Yesterday';
   return (
     <div className="sticky top-0 z-[2] flex items-center justify-center my-4">
-      <span className="rounded-full border border-border/40 bg-card px-3 py-0.5 text-[11px] font-medium text-muted-foreground/60">{label}</span>
+      <span className="rounded-full border border-white/[0.06] bg-[#111113] px-2.5 py-0.5 text-[11px] font-medium text-white/45 [.light_&]:border-border [.light_&]:bg-card [.light_&]:text-muted-foreground">{label}</span>
     </div>
   );
 }
@@ -113,9 +112,9 @@ function SystemMessage({ content }: { content: string }) {
 function HqMessage({ content }: { content: string }) {
   return (
     <div className="my-3 flex justify-center px-4">
-      <div className="max-w-[85%] rounded-2xl border border-primary/20 bg-primary/[0.06] px-4 py-3">
-        <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-primary/70">Trinity HQ</span>
-        <span className="block text-[13px] leading-relaxed text-foreground/80">{hideSignedCount(content)}</span>
+      <div className="max-w-[85%] rounded-2xl border border-white/[0.07] bg-[#161619] px-4 py-3 [.light_&]:border-border [.light_&]:bg-card">
+        <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#FF6A00]">Trinity HQ</span>
+        <span className="block text-[13px] leading-relaxed text-white/85 [.light_&]:text-foreground/80">{hideSignedCount(content)}</span>
       </div>
     </div>
   );
@@ -839,8 +838,9 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
 
   return (
     <div
-      className={cn('h-full min-h-0 flex flex-col overflow-hidden relative isolate', skin.className)}
-      style={{ height: '100%', maxHeight: '100%', ...skin.style }}
+      // Dec 24: one obsidian canvas for every room. The text size choice still applies; wallpapers and bubble tints do not.
+      className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-[#0A0A0A] [.light_&]:bg-background"
+      style={{ height: '100%', maxHeight: '100%', ['--chat-text' as string]: (skin.style as Record<string, string>)['--chat-text'] }}
       onDragEnter={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); dragCounter.current++; setIsDragging(true); }}
       onDragOver={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); }}
       onDragLeave={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); dragCounter.current--; if (dragCounter.current === 0) setIsDragging(false); }}
@@ -856,8 +856,6 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
         }
       }}
     >
-      {/* The Trinity wallpaper shows the range at 20 percent; the other two hide it. */}
-      <MountainRange className="chat-range" />
       {/* Drag overlay */}
       {isDragging && (
         <div className="absolute inset-0 z-50 bg-primary/10 backdrop-blur-sm border-2 border-dashed border-primary/40 rounded-xl flex items-center justify-center">
@@ -898,15 +896,15 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
 
 
       {/* Messages thread */}
-      <div ref={containerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto overscroll-contain min-h-0 relative z-[1] px-3 lg:px-6">
+      <div ref={containerRef} onScroll={handleScroll} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 [-webkit-overflow-scrolling:touch] lg:px-6">
         {loading && (
           <SummitLoader label="Loading messages..." className="py-20" />
         )}
 
         {!loading && channelMessages.length === 0 && (
           <div className="text-center py-20 px-4">
-            <p className="text-lg font-semibold text-foreground/20">No messages yet</p>
-            <p className="text-sm text-muted-foreground/20 mt-1">Start the conversation</p>
+            <p className="text-[15px] font-semibold text-white/70 [.light_&]:text-foreground">No messages yet</p>
+            <p className="mt-1 text-[13px] text-white/45 [.light_&]:text-muted-foreground">Say something to start the conversation.</p>
           </div>
         )}
 

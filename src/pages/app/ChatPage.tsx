@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MessageCircle, MessageSquarePlus, Search, UserSearch, X } from 'lucide-react';
+import { PenSquare, Search, UserSearch, X } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CommunityChat } from '@/components/dashboard/CommunityChat';
 import { useChatChannels } from '@/hooks/useChatChannels';
@@ -8,7 +8,7 @@ import { PeopleSearch } from '@/components/chat/PeopleSearch';
 import { ChatList, type ChatFilter } from '@/components/chat/ChatList';
 import { ChannelAvatar } from '@/components/chat/ChannelAvatar';
 import { ChannelSheet } from '@/components/chat/ChannelSheet';
-import { KnockingNow } from '@/components/chat/KnockingNow';
+import { CHAT } from '@/components/chat/chatTheme';
 import { NewChatSheet } from '@/components/chat/NewChatSheet';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { cn } from '@/lib/utils';
@@ -120,40 +120,67 @@ export default function ChatPage() {
 
   /** The list column: title, search, filter chips, then every chat. */
   const listPane = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex flex-shrink-0 items-center gap-2 bg-background px-5 pt-3 pb-2">
-        <h1 className="flex-1 text-[20px] font-bold tracking-tight">Chats</h1>
+    <div className={cn('flex h-full min-h-0 flex-col overflow-hidden', CHAT.canvas)}>
+      <div className="flex flex-shrink-0 items-center gap-2 px-5 pb-1 pt-3">
+        <h1 className={cn('flex-1 text-[22px] font-semibold tracking-tight', CHAT.text)}>Chats</h1>
         <button
           onClick={() => setNewOpen(true)}
           aria-label="New chat"
           title="New chat"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
+          className={cn('flex h-11 w-11 items-center justify-center rounded-full transition-colors', CHAT.iconButton)}
         >
-          <MessageSquarePlus className="h-5 w-5" />
+          <PenSquare className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </button>
       </div>
 
-      <div className="flex-shrink-0 space-y-2.5 px-5 pb-3">
+      <div className="flex-shrink-0 space-y-3 px-5 pb-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className={cn('pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2', CHAT.textMuted)} strokeWidth={1.75} />
           <input
             value={listQuery}
             onChange={(e) => setListQuery(e.target.value)}
-            placeholder="Search chats"
+            placeholder="Search"
             aria-label="Search chats"
-            className="h-11 w-full rounded-full border border-border/60 bg-card pl-10 pr-10 text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className={cn(
+              'h-10 w-full rounded-xl border pl-9 pr-10 text-[15px] placeholder:text-white/35 focus:border-white/20 focus:outline-none [.light_&]:placeholder:text-muted-foreground',
+              CHAT.surface, CHAT.border, CHAT.text
+            )}
           />
           {listQuery && (
             <button
               onClick={() => setListQuery('')}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+              className={cn('absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full', CHAT.textMuted)}
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
-        {/* Dec 16: the All / Unread / Groups / Direct chips (FILTERS) are kept in code, not rendered. */}
+        <div role="tablist" aria-label="Filter chats" className={cn('flex rounded-xl border p-0.5', CHAT.surface, CHAT.border)}>
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setFilter(f.key)}
+                className={cn(
+                  'flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium transition-colors',
+                  on
+                    ? 'bg-white/[0.10] text-white [.light_&]:bg-background [.light_&]:text-foreground [.light_&]:shadow-sm'
+                    : CHAT.textMuted
+                )}
+              >
+                {f.label}
+                {f.key === 'unread' && unreadRooms > 0 && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF6A00]" aria-label={`${unreadRooms} unread`} />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {searchOpen && (
@@ -168,7 +195,7 @@ export default function ChatPage() {
         {loading ? (
           <div
             data-chat-skeleton="true"
-            className={cn('w-full overflow-hidden bg-card', !split && 'mx-auto max-w-2xl')}
+            className={cn('w-full overflow-hidden', !split && 'mx-auto max-w-2xl')}
           >
             <LoadingList rows={6} />
           </div>
@@ -192,7 +219,7 @@ export default function ChatPage() {
     const isDm = active?.kind === 'dm';
     const label = active?.label || 'Chat';
     return (
-        <div className="flex h-full min-h-0 flex-col overflow-hidden">
+        <div className={cn('flex h-full min-h-0 flex-col overflow-hidden', CHAT.canvas)}>
           <div className="min-h-0 flex-1">
             <CommunityChat
               channelSlug={openSlug}
@@ -209,7 +236,6 @@ export default function ChatPage() {
                 />
               }
               onHeaderTitleClick={() => setMembersOpen(true)}
-              topSlot={active?.kind === 'team' ? <KnockingNow /> : null}
               composerPlaceholder={`Message ${label}`}
             />
           </div>
@@ -230,18 +256,15 @@ export default function ChatPage() {
       <AppLayout fullHeight>
         <NewChatSheet open={newOpen} onOpenChange={setNewOpen} onOpenRoom={openDm} />
         <div className="flex h-full min-h-0 overflow-hidden" data-chat-split="true">
-          <div className="flex h-full min-h-0 w-[360px] flex-shrink-0 flex-col border-r border-border/60 xl:w-[400px]">
+          <div className={cn('flex h-full min-h-0 w-[360px] flex-shrink-0 flex-col border-r xl:w-[400px]', CHAT.border)}>
             {listPane}
           </div>
-          <div className="min-h-0 min-w-0 flex-1">
+          <div className={cn('min-h-0 min-w-0 flex-1', CHAT.canvas)}>
             {roomPane ?? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <MessageCircle className="h-7 w-7" />
-                </span>
-                <p className="text-[17px] font-semibold text-foreground">Pick a chat</p>
-                <p className="max-w-xs text-[13px] text-muted-foreground">
-                  Choose a room or a person on the left. Start a new one with the button at the top.
+              <div className="flex h-full flex-col items-center justify-center gap-1.5 px-8 text-center">
+                <p className={cn('text-[15px] font-semibold', CHAT.text)}>No chat selected</p>
+                <p className={cn('max-w-xs text-[13px]', CHAT.textMuted)}>
+                  Choose a room or a person on the left, or start a new chat.
                 </p>
               </div>
             )}

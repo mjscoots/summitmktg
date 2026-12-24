@@ -406,10 +406,8 @@ export function ChatBubble({
             hasMediaContent ? "rounded-2xl" : cn(
               "px-3 py-[7px]",
               isOwn
-                ? "bubble-own"
-                : message.is_ai
-                  ? "bg-accent/30 border border-accent/20"
-                  : "bubble-other",
+                ? "bg-[#FF6A00] text-white"
+                : "border border-white/[0.07] bg-[#161619] text-white/95 [.light_&]:border-border [.light_&]:bg-card [.light_&]:text-foreground",
               // iMessage corner rounding
               isOwn ? cn(
                 "rounded-[18px]",
@@ -423,15 +421,15 @@ export function ChatBubble({
                 !isFirstInGroup && isLastInGroup && "rounded-tl-[5px]",
               ),
             ),
-            message.is_pinned && "ring-1 ring-amber-500/20",
+            message.is_pinned && "ring-1 ring-white/20",
           )}>
 
             {message.is_ai && isFirstInGroup && (
-              <span className="text-[11px] font-semibold text-primary/70 block mb-0.5">Trinity AI</span>
+              <span className="mb-0.5 block text-[11px] font-semibold text-[#FF6A00]">Trinity AI</span>
             )}
             {renderContent()}
             {!hasMediaContent && !isEditing && (
-              <span className={cn("ml-2 inline-flex select-none items-center gap-1 align-bottom text-[11px]", isOwn ? "text-white/70" : "text-muted-foreground/60")}>
+              <span className={cn("ml-2 inline-flex select-none items-center gap-1 align-bottom text-[11px]", isOwn ? "text-white/75" : "text-white/40 [.light_&]:text-muted-foreground")}>
                 {message.edited_at && <span>edited</span>}
                 <span>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
                 {isOwn && readTick === 'read' && <CheckCheck className="h-3 w-3" aria-label="Read" />}
@@ -441,11 +439,7 @@ export function ChatBubble({
           </div>
 
           {/* Double-tap fire animation */}
-          {showFireAnim && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <span className="text-4xl animate-ping" style={{ animationDuration: '0.6s', animationIterationCount: 1 }}>⛰️</span>
-            </div>
-          )}
+          {/* Dec 24: the double-tap burst is gone; the reaction itself still lands under the bubble. */}
 
           {/* Hover actions - desktop only */}
           {hovered && !isEditing && (

@@ -71,3 +71,15 @@ describe('who gets Team and the one Manage row', () => {
     }
   });
 });
+
+describe('off-season archive', () => {
+  it('Doors mode is in no menu for anyone, in any workspace', () => {
+    for (const vertical of ['Pest', 'Fiber', 'Life']) {
+      for (const [role, experience] of [['rookie', 'rookie'], ['rookie', 'veteran'], ['manager', 'veteran'], ['admin', 'veteran'], ['owner', 'veteran']]) {
+        const everything = everyMenu(vertical, role, experience);
+        expect(paths(everything)).not.toContain('/app/doors');
+        expect(labels(everything)).not.toContain('Doors mode');
+      }
+    }
+  });
+});

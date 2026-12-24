@@ -1,5 +1,12 @@
 # Roadmap
 
+## December 24 signed-in app overhaul (batch 1)
+- [x] Archive Doors mode, Log a sale and Knocking now
+- [x] Phone tab bar redesign
+- [x] Minimal loaders, cache defaults, tab preloading
+- [x] Chat overhaul
+- [x] Notifications overhaul
+
 ## December 24 surgical public frontend fixes (not published)
 - [x] Update 2027 seat copy, login labels, hero contrast and Body Language note
 - [x] Move recruiting paths higher and remove empty mobile gaps

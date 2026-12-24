@@ -25,7 +25,6 @@ import { VerticalMoneyCards } from '@/components/money/VerticalMoneyCards';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { FiberStackView } from '@/components/money/FiberStackView';
 import { DashboardFunnelTracker } from '@/components/dashboard/DashboardFunnelTracker';
-import { LogSaleButton } from '@/components/sales/LogSaleButton';
 import { AllMoneyCard } from '@/components/money/AllMoneyCard';
 import { YourStacksCard } from '@/components/money/YourStacksCard';
 
@@ -202,7 +201,7 @@ export default function MyMoneyPage() {
           </section>
         )}
 
-        <LogSaleButton />
+        {/* Dec 24: Log a sale is archived for the off-season (component and table kept). */}
 
 
         <VerticalMoneyCards
