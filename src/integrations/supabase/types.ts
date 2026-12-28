@@ -2479,6 +2479,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          email: string | null
           experience_level: Database["public"]["Enums"]["experience_level"]
           expires_at: string
           id: string
@@ -2503,6 +2504,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          email?: string | null
           experience_level?: Database["public"]["Enums"]["experience_level"]
           expires_at?: string
           id?: string
@@ -2526,6 +2528,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          email?: string | null
           experience_level?: Database["public"]["Enums"]["experience_level"]
           expires_at?: string
           id?: string
@@ -8078,6 +8081,7 @@ export type Database = {
       }
       create_invite: {
         Args: {
+          _email?: string
           _first_name: string
           _last_name?: string
           _manager_id?: string
@@ -8098,6 +8102,7 @@ export type Database = {
       }
       create_manager_invite: {
         Args: {
+          _email?: string
           _first_name: string
           _last_name?: string
           _phone?: string
