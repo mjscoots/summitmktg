@@ -3,7 +3,8 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Activity, Users, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, Users, Clock, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DownlineTab } from '@/components/warroom/DownlineTab';
 import { PulseTab } from '@/components/warroom/PulseTab';
@@ -30,6 +31,15 @@ export default function WarRoomPage() {
           <PageHeader
             title="Team stats"
             context="Training, progress and accountability across your teams."
+            action={
+              <Link
+                to="/app/hiring?tab=onboard"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-4 text-sm font-semibold text-primary"
+              >
+                <UserPlus className="h-4 w-4" strokeWidth={1.75} />
+                Onboard new reps
+              </Link>
+            }
             className="mb-6"
           />
 

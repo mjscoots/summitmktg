@@ -93,6 +93,7 @@ const LeaderboardPage = lazyRoute(() => import("./pages/app/LeaderboardPage"));
 const EventsPage = lazyRoute(() => import("./pages/app/EventsPage"));
 const MyTeamPage = lazyRoute(() => import("./pages/app/MyTeamPage"));
 const MyTreePage = lazyRoute(() => import('./pages/app/MyTreePage'));
+const HiringPage = lazyRoute(() => import('./pages/app/HiringPage'));
 const OwnerAccessPage = lazyRoute(() => import('./pages/app/OwnerAccessPage'));
 const PersonAppLayout = lazyRoute(() => import('./components/layout/AppLayout').then((module) => ({ default: module.AppLayout })));
 
@@ -797,6 +798,12 @@ function LazyFallback() {
               <Route path="/app/manage" element={
                 <ProtectedRoute>
                   <ManageAccessGate><ManagePage /></ManageAccessGate>
+                </ProtectedRoute>
+              } />
+              {/* Hiring: interview forms and onboarding links, the same audience as Manage */}
+              <Route path="/app/hiring" element={
+                <ProtectedRoute>
+                  <ManageAccessGate><HiringPage /></ManageAccessGate>
                 </ProtectedRoute>
               } />
               {/* Legacy recruit pipeline routes now point at the unified leads funnel */}

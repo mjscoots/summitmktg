@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { manageRow, moreGroups, moreTopRows, ownerAccessRow, phoneBar, type NavDest } from '@/lib/appNav';
+import { hiringRow, manageRow, moreGroups, moreTopRows, ownerAccessRow, phoneBar, type NavDest } from '@/lib/appNav';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { InstallAppHint } from '@/components/shared/InstallAppHint';
 import { ViewAsSwitcher } from '@/components/layout/ViewAsSwitcher';
@@ -45,6 +45,7 @@ export default function MorePage() {
   const topRows = moreTopRows(role, profile?.experience);
   const manage = manageRow(role, profile?.experience);
   const ownerAccess = ownerAccessRow(role);
+  const hiring = hiringRow(role, profile?.experience);
   // Places already on the phone bar or in the first rows are not listed twice.
   const shownElsewhere = new Set([...phoneBar(), ...topRows].map((item) => item.path));
   const groups = moreGroups(activeVertical, role, profile?.experience)
@@ -154,6 +155,8 @@ export default function MorePage() {
           );
         })}
         </div>
+
+        {hiring && <PlainRow item={hiring} onOpen={navigate} />}
 
         {ownerAccess && <PlainRow item={ownerAccess} onOpen={navigate} />}
 

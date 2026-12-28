@@ -23,6 +23,7 @@ import {
   Lock,
   Network,
   ShieldCheck,
+  UserPlus,
 
   type LucideIcon,
 } from 'lucide-react';
@@ -246,6 +247,14 @@ const ALL: Record<string, NavDest> = {
   //   icon: Video,
   //   minTier: 'manager',
   // },
+  hiring: {
+    key: 'hiring',
+    label: 'Hiring',
+    path: '/app/hiring',
+    icon: UserPlus,
+    minTier: 'manager',
+    purpose: 'Interview recruits and send onboarding links.',
+  },
   ownerAccess: {
     key: 'ownerAccess',
     label: 'Owner Access',
@@ -336,16 +345,23 @@ export function manageRow(role: string | null | undefined, experience?: string |
   return canOpenManage(role, experience) ? ALL.manage : null;
 }
 
+/** Hiring has the same audience as Manage: managers and up plus returning reps, never a first-year rep. */
+export function hiringRow(role: string | null | undefined, experience?: string | null): NavDest | null {
+  return canOpenManage(role, experience) ? ALL.hiring : null;
+}
+
 /** Owner Access is a row of its own for the owner only; its route refuses everyone else. */
 export function ownerAccessRow(role: string | null | undefined): NavDest | null {
   return role === 'owner' ? ALL.ownerAccess : null;
 }
 
-/** The sidebar list: the workspace's main places, Team for everyone, then Manage last for those who may open it. */
+/** The sidebar list: the workspace's main places, Hiring for those who may open it, Team for everyone, then Manage last. */
 export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
   const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
   const manage = manageRow(role, experience);
-  return manage ? [...items, ALL.team, manage] : [...items, ALL.team];
+  const hiring = hiringRow(role, experience);
+  const main = hiring ? [...items, hiring, ALL.team] : [...items, ALL.team];
+  return manage ? [...main, manage] : main;
 }
 
 /**
