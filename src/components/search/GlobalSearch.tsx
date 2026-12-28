@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { useNavigate } from 'react-router-dom';
 import { Search, User, Target, GraduationCap, FileText, Loader2 } from 'lucide-react';
 import {
@@ -73,6 +74,7 @@ export function GlobalSearch() {
       (supabase as any).from('scripts').select('id, title, category').or(verticalFilter(activeVertical)).ilike('title', like).limit(6),
     ]);
 
+    if ((reps as any)?.data) (reps as any).data = await keepVisibleMembers((reps as any).data as any[]);
     if (reqId !== reqRef.current) return;
     // #1240: hidden training text never shows in search.
     if ((lessons as any)?.data) (lessons as any).data = ((lessons as any).data as any[]).filter((l) => !isHiddenLesson(l.id));

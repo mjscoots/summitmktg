@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { Bell, BellOff, Camera, Loader2, Pencil, Trash2, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,7 +66,8 @@ export function ChannelSheet({
   const load = useCallback(async () => {
     const { data, error } = await (supabase as any).rpc('get_channel_details', { _slug: slug });
     if (error || !data || data.error) return;
-    setDetails(data as Details);
+    const next = data as Details;
+    setDetails({ ...next, members: await keepVisibleMembers(next.members) });
   }, [slug]);
 
   useEffect(() => {

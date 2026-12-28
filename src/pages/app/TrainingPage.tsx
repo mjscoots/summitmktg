@@ -10,6 +10,7 @@ import { ProgressRing } from '@/components/shared/ProgressRing';
 import { OBSIDIAN } from '@/lib/obsidian';
 import { useAuth } from '@/hooks/useAuth';
 import { canSeeManagerTraining } from '@/lib/trainingAccess';
+import { ManagerVideoCard } from '@/components/training/ManagerVideoCard';
 import { useRookieView } from '@/contexts/RookieViewContext';
 import { cn } from '@/lib/utils';
 
@@ -130,6 +131,8 @@ export default function TrainingPage() {
                 icon="videos"
               />
             </div>
+
+            {!isRookieView && <ManagerVideoCard className="mt-8" />}
 
             {showManagerTraining && (
               <section className="mt-8 rounded-2xl border border-blue-500/40 bg-blue-950/25 p-4" aria-label="Manager Material">

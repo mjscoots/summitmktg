@@ -1,4 +1,5 @@
 import { LockedInBadge } from '@/components/badges/LockedInBadge';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,7 +23,7 @@ export function WorkspaceLeaderboard({ vertical, unit }: { vertical: string; uni
     if (vertical !== 'Fiber') return;
     (async () => {
       const { data } = await (supabase as any).rpc('get_fiber_leaderboard', { p_week_start: null });
-      setRows((data as Row[]) || []);
+      setRows(await keepVisibleMembers((data as Row[]) || []));
       setLoading(false);
     })();
   }, [vertical]);

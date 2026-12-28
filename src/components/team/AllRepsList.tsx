@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -55,6 +56,7 @@ export function AllRepsList() {
         all.push(...((data as RepRow[]) ?? []));
         if (!data || data.length < PAGE) break;
       }
+      const shown = await keepVisibleMembers(all);
       const [roleRows, teamRows] = await Promise.all([
         supabase.from('user_roles').select('user_id, role'),
         supabase.from('teams').select('id, name'),
@@ -67,7 +69,7 @@ export function AllRepsList() {
       }
       setRoles(roleMap);
       setTeams(new Map((teamRows.data ?? []).map((team) => [team.id, team.name])));
-      setRows(all);
+      setRows(shown);
     };
     void load();
     return () => {

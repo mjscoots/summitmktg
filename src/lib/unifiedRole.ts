@@ -6,7 +6,7 @@
 export type UnifiedRole = 'manager' | 'rookie';
 
 export const UNIFIED_ROLE_LABEL: Record<UnifiedRole, string> = {
-  manager: 'Manager / Veteran',
+  manager: 'Manager',
   rookie: 'Rookie',
 };
 

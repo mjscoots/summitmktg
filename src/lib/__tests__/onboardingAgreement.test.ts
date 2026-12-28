@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_REP_SINCE, isNewRep, usesNewRepFlow } from '@/lib/onboardingAgreement';
+import { NEW_REP_SINCE, isNewRep, isPaperworkExempt, usesNewRepFlow } from '@/lib/onboardingAgreement';
 
 describe('new rep entry gate eligibility', () => {
   it('starts at Dec 17 2026 00:00 Arizona', () => {
@@ -18,5 +18,14 @@ describe('new rep entry gate eligibility', () => {
     expect(usesNewRepFlow(created, 'admin', false)).toBe(false);
     expect(usesNewRepFlow(created, 'rookie', true)).toBe(false);
     expect(usesNewRepFlow('2026-12-01T00:00:00Z', 'rookie', false)).toBe(false);
+  });
+});
+
+describe('who must sign paperwork', () => {
+  it('exempts only the owner', () => {
+    expect(isPaperworkExempt('owner')).toBe(true);
+    for (const role of ['admin', 'president', 'manager', 'rookie', 'spectator', '', undefined, null]) {
+      expect(isPaperworkExempt(role)).toBe(false);
+    }
   });
 });

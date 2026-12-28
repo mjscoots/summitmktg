@@ -576,7 +576,7 @@ export default function TeamPage() {
             <div className="flex items-center gap-6 mb-6 text-sm">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-primary" />
-                <span className="text-muted-foreground">Manager / Veteran</span>
+                <span className="text-muted-foreground">Manager</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-primary" />

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -44,7 +45,7 @@ export function TrainingLeaderboardPanel() {
         }
 
         // Map server response - NO re-sorting, server order is authoritative
-        const leaderboard: LeaderboardEntry[] = (data || []).map((row: any) => ({
+        const leaderboard: LeaderboardEntry[] = (await keepVisibleMembers(data as any[])).map((row: any) => ({
           userId: row.user_id,
           name: row.full_name,
           nickname: row.nickname || null,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { Check, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { UserAvatar } from '@/components/shared/UserAvatar';
@@ -34,7 +35,7 @@ export function MemberPicker({
   const load = useCallback(async () => {
     const { data } = await (supabase as any).rpc('channel_member_options', { _slug: slug, _q: q });
     if (!data || data.error) { setPeople([]); return; }
-    setPeople((data.people as MemberOption[]) || []);
+    setPeople(await keepVisibleMembers((data.people as MemberOption[]) || []));
   }, [slug, q]);
 
   useEffect(() => {

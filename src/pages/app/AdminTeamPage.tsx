@@ -1,4 +1,5 @@
 import { LoadingList } from '@/components/shared/LoadingList';
+import { isSignedOrOwner } from '@/lib/contractVisibility';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -156,7 +157,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
   const fetchData = async () => {
     setLoading(true);
     const [profilesRes, bootcampRes, roleRes, teamsRes, settingsRes] = await Promise.all([
-      supabase.from('profiles').select('user_id, full_name, email, phone, direct_manager, referred_by, status, approved, created_at, team_id, experience, avatar_url, onboarding_status, organization, last_active_at, region, office_name, recruiter, archived, archived_at, archived_reason, office_id, vertical, runs_vertical, rep_year, recruited_by_name, status_detail').order('created_at', { ascending: false }),
+      supabase.from('profiles').select('user_id, contract_signed_at, full_name, email, phone, direct_manager, referred_by, status, approved, created_at, team_id, experience, avatar_url, onboarding_status, organization, last_active_at, region, office_name, recruiter, archived, archived_at, archived_reason, office_id, vertical, runs_vertical, rep_year, recruited_by_name, status_detail').order('created_at', { ascending: false }),
       supabase.from('bootcamp_progress').select('user_id, bootcamp_completed'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('teams').select('id, name, slug, created_at, leader_id, retired').order('name'),
@@ -166,7 +167,9 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
     const bootcampMap = new Map((bootcampRes.data || []).map(b => [b.user_id, b.bootcamp_completed]));
     const roleMap = new Map((roleRes.data || []).map(r => [r.user_id, r.role]));
 
-    const users: UserRow[] = (profilesRes.data || []).map(p => {
+    // Unsigned accounts are listed only in Owner Access, never on this roster.
+    const signedProfiles = (profilesRes.data || []).filter(p => isSignedOrOwner({ contract_signed_at: (p as any).contract_signed_at, role: roleMap.get(p.user_id) }));
+    const users: UserRow[] = signedProfiles.map(p => {
       const userRole = roleMap.get(p.user_id) || 'rookie';
       const isManagerOrAdmin = ['manager', 'admin', 'owner', 'spectator'].includes(userRole);
       return {
@@ -1010,7 +1013,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               <div><label className="block text-sm font-medium text-foreground mb-1">Assigned Manager</label>
                 <select className="input-field w-full" value={editForm.direct_manager} onChange={e => setEditForm(f => ({ ...f, direct_manager: e.target.value }))}><option value="">None</option>{managers.map(m => <option key={m.user_id} value={m.full_name}>{m.full_name}</option>)}</select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Role</label>
-                <select className="input-field w-full" value={editForm.role} onChange={e => { const r = e.target.value; setEditForm(f => ({ ...f, role: r, experience: r === 'manager' || r === 'admin' || r === 'owner' ? 'veteran' : 'rookie' })); }}><option value="rookie">Rookie</option><option value="manager">Manager / Veteran</option><option value="admin">Admin</option></select></div>
+                <select className="input-field w-full" value={editForm.role} onChange={e => { const r = e.target.value; setEditForm(f => ({ ...f, role: r, experience: r === 'manager' || r === 'admin' || r === 'owner' ? 'veteran' : 'rookie' })); }}><option value="rookie">Rookie</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Status</label>
                 <select className="input-field w-full" value={editForm.status} onChange={e => setEditForm(f => ({ ...f, status: e.target.value }))}><option value="active">Active</option><option value="nlc">Disabled (NLC)</option></select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Progress Status</label>

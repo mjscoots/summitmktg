@@ -7,7 +7,10 @@ export function isNewRep(createdAt?: string | null): boolean {
   return Number.isFinite(created) && created >= Date.parse(NEW_REP_SINCE);
 }
 
-/** Owners, admins and anyone previewing another account never see the new-rep entry gate. */
+/**
+ * Who gets the "confirm your info" step before paperwork: new accounts only, never owners,
+ * admins or a preview. The paperwork step itself is for everyone but the owner and has no skip.
+ */
 export function usesNewRepFlow(
   createdAt: string | null | undefined,
   realRole: string,
@@ -16,25 +19,7 @@ export function usesNewRepFlow(
   return !isViewingAs && realRole !== 'owner' && realRole !== 'admin' && isNewRep(createdAt);
 }
 
-/** Signing is optional: a skip is remembered on this device for one person and one paperwork version. */
-export function agreementSkipKey(userId: string, versionId: string): string {
-  return `agreement_skipped_${userId}_${versionId}`;
-}
-
-export function hasSkippedAgreement(userId?: string | null, versionId?: string | null): boolean {
-  if (!userId || !versionId) return false;
-  try {
-    return localStorage.getItem(agreementSkipKey(userId, versionId)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function skipAgreement(userId?: string | null, versionId?: string | null): void {
-  if (!userId || !versionId) return;
-  try {
-    localStorage.setItem(agreementSkipKey(userId, versionId), '1');
-  } catch {
-    /* Without device storage the skip lasts for this visit only. */
-  }
+/** Owner rule, Dec 28 2026: only the owner is exempt from signing paperwork. Every other role signs. */
+export function isPaperworkExempt(realRole: string | null | undefined): boolean {
+  return realRole === 'owner';
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useNavigate } from 'react-router-dom';
 import { Phone, MessageCircle } from 'lucide-react';
@@ -78,7 +79,7 @@ export function FiberTeam() {
         (supabase as any).rpc('get_fiber_leaderboard', { p_week_start: weekStart() }),
       ]);
       setRegions((r.data as Region[]) || []);
-      setPeople((p.data as Person[]) || []);
+      setPeople(await keepVisibleMembers((p.data as Person[]) || []));
       const map: Record<string, number> = {};
       ((f.data as { user_id: string; installs: number }[]) || []).forEach((row) => {
         map[row.user_id] = row.installs;

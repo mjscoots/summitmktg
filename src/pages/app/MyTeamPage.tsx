@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, useRef, type ChangeEvent } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -269,8 +270,9 @@ export default function MyTeamPage() {
           .eq('edge_type', 'manages'),
       ]);
 
-      const directoryRows = ((dir.data as DirectoryRow[] | null) ?? []);
-      const fullRows = ((p.data as ProfileRow[] | null) ?? []).filter(x => x.status !== 'nlc');
+      // People who have not signed paperwork are not listed here, for anyone.
+      const directoryRows = await keepVisibleMembers((dir.data as DirectoryRow[] | null) ?? []);
+      const fullRows = await keepVisibleMembers(((p.data as ProfileRow[] | null) ?? []).filter(x => x.status !== 'nlc'));
       setProfiles(
         isManagerRole
           ? fullRows
@@ -582,7 +584,7 @@ export default function MyTeamPage() {
     return [...list].sort((a, b) => a.full_name.localeCompare(b.full_name));
   }, [rosterProfiles, teamFilter, memberSearch]);
 
-  /** One label per person: Owner, or Manager / Veteran, or Rookie. */
+  /** One label per person: Owner, or Manager, or Rookie. */
   const roleLabel = (userId: string) => roleDisplay(roleByUser.get(userId) ?? (managerIds.has(userId) ? 'manager' : 'rookie'));
   const unifiedRoleOf = (userId: string): UnifiedRole => (managerIds.has(userId) ? 'manager' : 'rookie');
 

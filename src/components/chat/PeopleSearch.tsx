@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { useNavigate } from 'react-router-dom';
 import { Search, Phone, MessageSquare, Mail, CalendarClock, Bot, BookOpen, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -163,11 +164,12 @@ export function PeopleSearch({
         .or(`title.ilike.%${t}%,body.ilike.%${t}%,tags.cs.{${t}}`)
         .limit(5),
     ]);
+    const people = await keepVisibleMembers((data?.people || []) as PersonResult[]);
     if (id !== reqRef.current) return;
     setLoading(false);
     if (error || !data || data.error) { setResults(EMPTY); return; }
     setResults({
-      people: data.people || [],
+      people,
       directory: data.directory || [],
       emails: data.emails || [],
       events: data.events || [],
@@ -194,7 +196,8 @@ export function PeopleSearch({
 
       const { data: found } = await (supabase as any).rpc('search_people', { _q: row.full_name });
       if (cancelled) return;
-      const hit = ((found?.people || []) as PersonResult[]).find((p) => p.user_id === openPersonId);
+      const hit = (await keepVisibleMembers((found?.people || []) as PersonResult[])).find((p) => p.user_id === openPersonId);
+      if (cancelled) return;
       if (hit) setPerson(hit);
       onPersonHandled?.();
     })();

@@ -9662,6 +9662,10 @@ export type Database = {
           slug: string
         }[]
       }
+      visible_member_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       withdraw_vertical_request: { Args: { _vertical: string }; Returns: Json }
       write_audit: {
         Args: {

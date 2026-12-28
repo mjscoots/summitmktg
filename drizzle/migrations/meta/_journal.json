@@ -113,6 +113,13 @@
       "when": 1798498210162,
       "tag": "0015_signed_contracts_and_visible_members",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798498522635,
+      "tag": "0016_visible_member_ids",
+      "breakpoints": true
     }
   ]
 }

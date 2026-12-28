@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface DownlineMember {
@@ -51,7 +52,8 @@ export function useDownline(userId: string | undefined, managerName: string | un
           members.filter(m => m.status !== 'nlc');
 
         if (!edgeErr && edgeData && edgeData.length > 0) {
-          if (!cancelled) setDownline(filterActive(edgeData as DownlineMember[]));
+          const shown = await keepVisibleMembers(filterActive(edgeData as DownlineMember[]));
+          if (!cancelled) setDownline(shown);
         } else {
           // Fall back to text-based
           const { data: textData, error: textErr } = await supabase.rpc(
@@ -60,7 +62,8 @@ export function useDownline(userId: string | undefined, managerName: string | un
           );
 
           if (textErr) throw textErr;
-          if (!cancelled) setDownline(filterActive((textData || []) as DownlineMember[]));
+          const shown = await keepVisibleMembers(filterActive((textData || []) as DownlineMember[]));
+          if (!cancelled) setDownline(shown);
         }
       } catch (err: any) {
         console.error('useDownline error:', err);

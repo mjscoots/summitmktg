@@ -68,7 +68,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [vertical, setVertical] = useState<string>(activeVertical || 'Pest');
-  // One choice: Rookie, or Manager / Veteran. Managers, admins and the owner can make either.
+  // One choice: Rookie, or Manager. Managers, admins and the owner can make either.
   const [linkRole, setLinkRole] = useState<UnifiedRole>('rookie');
   const [madeRole, setMadeRole] = useState<UnifiedRole>('rookie');
   const [madeFirstName, setMadeFirstName] = useState('');
@@ -213,7 +213,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     }
     setSaving(true);
     setLink(null);
-    // Manager / Veteran is saved as role manager with veteran experience; Rookie as rep with rookie experience.
+    // Manager is saved as role manager with veteran experience; Rookie as rep with rookie experience.
     const settings = inviteSettingsFor(linkRole);
     const makeManager = settings.role === 'manager';
     const inviteParams: Record<string, string | null> = {
@@ -302,7 +302,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
           <DialogTitle>Invite by link</DialogTitle>
           <DialogDescription>
             This makes a single use signup link. You send it yourself, we send no text message.
-            {' A Manager / Veteran link makes a manager account right away. A Rookie link makes a rookie under you.'}
+            {' A Manager link makes a manager account right away. A Rookie link makes a rookie under you.'}
           </DialogDescription>
         </DialogHeader>
 

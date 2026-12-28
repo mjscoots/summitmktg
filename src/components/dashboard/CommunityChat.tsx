@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo, DragEvent } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { hideSignedCount } from '@/lib/chatRedact';
 import { supabase } from '@/integrations/supabase/client';
 import { withArchivedSuffix } from '@/lib/archived';
@@ -558,7 +559,7 @@ export function CommunityChat({ onNewMessage, channelSlug, onBack, roomLabel, hi
       // Only members of the active workspace can be mentioned into its channels.
       const { data } = await (supabase as any).rpc('get_workspace_mentionables');
       setMentionables(
-        ((data || []) as { user_id: string; full_name: string }[])
+        (await keepVisibleMembers((data || []) as { user_id: string; full_name: string }[]))
           .filter(p => p.full_name && p.user_id && p.user_id !== user?.id)
           .map(p => ({ user_id: p.user_id, full_name: p.full_name }))
       );

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Trophy } from 'lucide-react';
@@ -28,7 +29,7 @@ export function RecruitingLeaderboard() {
   useEffect(() => {
     (async () => {
       const { data, error } = await (supabase as any).rpc('get_recruiting_leaderboard', { _limit: 20 });
-      if (!error && data) setEntries(data as RecruitingEntry[]);
+      if (!error && data) setEntries(await keepVisibleMembers(data as RecruitingEntry[]));
       setLoading(false);
     })();
   }, []);

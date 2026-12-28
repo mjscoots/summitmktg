@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { supabase } from '@/integrations/supabase/client';
 import { MANAGER_TRAINING_COURSES } from '@/lib/trainingAccess';
+import { ManagerVideoCard } from '@/components/training/ManagerVideoCard';
 
 /** How many active lessons each manager course holds, so an empty one says so instead of opening to nothing. */
 async function loadLessonCounts(): Promise<Record<string, number>> {
@@ -58,6 +59,8 @@ export default function ManagerTrainingPage() {
       <div className="mx-auto min-h-full max-w-3xl bg-[#0D0A08] px-4 py-6">
         <PageBackButton to="/app/training" label="Learn" />
         <PageHeader title="Manager training" context="For managers. First-year reps do not see this part of Learn." className="mb-6" />
+
+        <ManagerVideoCard className="mb-6" />
 
         <section aria-label="Courses">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Courses</h2>

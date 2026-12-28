@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -80,7 +81,8 @@ export default function MyTreePage() {
         const result = await supabase.rpc('get_downline_from_edges', { _manager_user_id: rootId });
         if (result.error) throw result.error;
         if (cancelled) return;
-        const members = (result.data || []) as DownlineMember[];
+        const members = await keepVisibleMembers((result.data || []) as DownlineMember[]);
+        if (cancelled) return;
         setRows(members);
         if (staff && rootId === user.id) {
           const direct = await supabase.from('profiles').select('user_id, full_name, direct_manager')

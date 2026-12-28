@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { isManagerOrAbove, isAdminOrAbove } from '@/lib/roles';
@@ -151,6 +152,8 @@ export function useTeamData(): TeamData {
           setIsLoading(false);
           return;
         }
+
+        membersData = await keepVisibleMembers(membersData || []);
 
         // Filter to only reps who completed bootcamp AND have logged in
         const { data: bootcampData } = await supabase

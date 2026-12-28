@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/shared/EmptyState';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -43,7 +44,7 @@ export function StreakLeaderboard() {
         }
 
         // Map server response - NO re-sorting, server order is authoritative
-        const leaderboard: StreakEntry[] = (data || []).map((row: any) => ({
+        const leaderboard: StreakEntry[] = (await keepVisibleMembers(data as any[])).map((row: any) => ({
           user_id: row.user_id,
           full_name: row.full_name,
           nickname: row.nickname || null,

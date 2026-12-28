@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { isPaperworkExempt } from '@/lib/onboardingAgreement';
 import { agreementFor, agreementKey, clearAgreementCache, reloadAgreement, type AgreementState, type AgreementVersion } from '@/lib/entryChecks';
 
 export type { AgreementVersion };
@@ -11,7 +11,8 @@ export function useAgreementGate() {
   const { user, session, realRole, isLoading: authLoading } = useAuth();
   const userId = user?.id;
   const key = userId ? agreementKey(userId, session?.user.last_sign_in_at) : null;
-  const bypass = ['owner', 'admin', 'manager', 'president'].includes(realRole);
+  // Owner rule, Dec 28 2026: only the owner is exempt. Managers, admins and presidents sign like everyone else.
+  const bypass = isPaperworkExempt(realRole);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{
     key: string | null;

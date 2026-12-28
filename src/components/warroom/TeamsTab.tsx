@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { isSignedOrOwner } from '@/lib/contractVisibility';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { SummitLoader } from '@/components/shared/SummitLoader';
@@ -25,9 +26,11 @@ export function TeamsTab({ managerName }: { managerName: string }) {
         supabase.from('teams').select('*').order('name'),
         supabase.from('user_roles').select('user_id, role'),
       ]);
-      const profiles = profilesRes.data || [];
       const teams = teamsRes.data || [];
       const roles = rolesRes.data || [];
+      const ownerIds = new Set(roles.filter(r => r.role === 'owner').map(r => r.user_id));
+      // Unsigned accounts are listed only in Owner Access.
+      const profiles = (profilesRes.data || []).filter(p => isSignedOrOwner(p as any, ownerIds, p.user_id));
       setProfilesRaw(profiles);
       const managerIds = new Set(roles.filter(r => r.role === 'manager' || r.role === 'admin').map(r => r.user_id));
       setManagerRoles(managerIds);

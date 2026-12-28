@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { formatLastActive, isActiveNow } from '@/lib/lastActive';
 import { inviteSettingsFor, roleDisplay } from '@/lib/unifiedRole';
 import { missingProfileBasics, profileSetupRequired } from '@/lib/profileBasics';
-import { agreementSkipKey, hasSkippedAgreement, skipAgreement } from '@/lib/onboardingAgreement';
 
 const NOW = Date.parse('2026-12-22T12:00:00Z');
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -25,14 +24,14 @@ describe('last active', () => {
 });
 
 describe('one role per person', () => {
-  it('labels a manager as Manager / Veteran, a rookie as Rookie, and keeps Owner', () => {
-    expect(roleDisplay('manager')).toBe('Manager / Veteran');
+  it('labels a manager as Manager, a rookie as Rookie, and keeps Owner', () => {
+    expect(roleDisplay('manager')).toBe('Manager');
     expect(roleDisplay('rookie')).toBe('Rookie');
     expect(roleDisplay(undefined)).toBe('Rookie');
     expect(roleDisplay('owner')).toBe('Owner');
   });
 
-  it('creates Manager / Veteran invites as manager + veteran and Rookie invites as rep + rookie', () => {
+  it('creates Manager invites as manager + veteran and Rookie invites as rep + rookie', () => {
     expect(inviteSettingsFor('manager')).toEqual({ role: 'manager', experience_level: 'veteran' });
     expect(inviteSettingsFor('rookie')).toEqual({ role: 'rep', experience_level: 'rookie' });
   });
@@ -55,25 +54,5 @@ describe('required profile', () => {
     expect(profileSetupRequired(noPhoto, 'owner', false)).toBe(false);
     expect(profileSetupRequired(noPhoto, 'manager', true)).toBe(false);
     expect(profileSetupRequired(full, 'rookie', false)).toBe(false);
-  });
-});
-
-describe('skipping paperwork', () => {
-  beforeEach(() => {
-    const store = new Map<string, string>();
-    (globalThis as any).localStorage = {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); },
-      clear: () => store.clear(),
-    };
-  });
-
-  it('remembers a skip for one person and one version only', () => {
-    expect(hasSkippedAgreement('u1', 'v1')).toBe(false);
-    skipAgreement('u1', 'v1');
-    expect(localStorage.getItem(agreementSkipKey('u1', 'v1'))).toBe('1');
-    expect(hasSkippedAgreement('u1', 'v1')).toBe(true);
-    expect(hasSkippedAgreement('u1', 'v2')).toBe(false);
-    expect(hasSkippedAgreement('u2', 'v1')).toBe(false);
   });
 });

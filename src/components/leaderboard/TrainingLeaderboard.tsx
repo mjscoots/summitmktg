@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/shared/EmptyState';
+import { keepVisibleMembers } from '@/lib/contractVisibility';
 import { LoadingList } from '@/components/shared/LoadingList';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -134,7 +135,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
             console.warn('[Leaderboard] All-time RPC returned empty data - possible BigInt/type issue or no activity recorded');
           }
 
-          leaderboard = (data || []).map((row: any) => ({
+          leaderboard = (await keepVisibleMembers(data as any[])).map((row: any) => ({
             user_id: row.user_id,
             full_name: row.full_name,
             nickname: row.nickname || null,
@@ -175,7 +176,7 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
           }
 
           // Every active member is on the board, including people at 0.
-          leaderboard = (data || [])
+          leaderboard = (await keepVisibleMembers(data as any[]))
             .map((row: any) => ({
               user_id: row.user_id,
               full_name: row.full_name,
