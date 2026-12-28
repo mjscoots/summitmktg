@@ -4036,6 +4036,7 @@ export type Database = {
           can_recruit: boolean
           commitment_terms: string | null
           committed_last_day: string | null
+          contract_signed_at: string | null
           created_at: string | null
           cumulative_points: number | null
           departure_reason: string | null
@@ -4060,6 +4061,7 @@ export type Database = {
           legacy_points_snapshot: number | null
           manager_id: string | null
           manager_intro: string | null
+          manager_video_url: string | null
           mentee_capacity: number | null
           next_year_notes: string | null
           next_year_status: string | null
@@ -4119,6 +4121,7 @@ export type Database = {
           can_recruit?: boolean
           commitment_terms?: string | null
           committed_last_day?: string | null
+          contract_signed_at?: string | null
           created_at?: string | null
           cumulative_points?: number | null
           departure_reason?: string | null
@@ -4143,6 +4146,7 @@ export type Database = {
           legacy_points_snapshot?: number | null
           manager_id?: string | null
           manager_intro?: string | null
+          manager_video_url?: string | null
           mentee_capacity?: number | null
           next_year_notes?: string | null
           next_year_status?: string | null
@@ -4201,6 +4205,7 @@ export type Database = {
           can_recruit?: boolean
           commitment_terms?: string | null
           committed_last_day?: string | null
+          contract_signed_at?: string | null
           created_at?: string | null
           cumulative_points?: number | null
           departure_reason?: string | null
@@ -4225,6 +4230,7 @@ export type Database = {
           legacy_points_snapshot?: number | null
           manager_id?: string | null
           manager_intro?: string | null
+          manager_video_url?: string | null
           mentee_capacity?: number | null
           next_year_notes?: string | null
           next_year_status?: string | null
@@ -5165,6 +5171,12 @@ export type Database = {
         Row: {
           accepted_at: string
           id: string
+          pdf_storage_path: string | null
+          signature_data_url: string | null
+          signed_email_error: string | null
+          signed_email_sent_at: string | null
+          signed_email_status: string | null
+          signer_ip: string | null
           typed_name: string
           user_agent: string | null
           user_id: string
@@ -5174,6 +5186,12 @@ export type Database = {
         Insert: {
           accepted_at?: string
           id?: string
+          pdf_storage_path?: string | null
+          signature_data_url?: string | null
+          signed_email_error?: string | null
+          signed_email_sent_at?: string | null
+          signed_email_status?: string | null
+          signer_ip?: string | null
           typed_name: string
           user_agent?: string | null
           user_id?: string
@@ -5182,6 +5200,12 @@ export type Database = {
         Update: {
           accepted_at?: string
           id?: string
+          pdf_storage_path?: string | null
+          signature_data_url?: string | null
+          signed_email_error?: string | null
+          signed_email_sent_at?: string | null
+          signed_email_status?: string | null
+          signer_ip?: string | null
           typed_name?: string
           user_agent?: string | null
           user_id?: string
@@ -8900,6 +8924,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_signed_contract: { Args: { _uid: string }; Returns: boolean }
       identity_chips: { Args: { _user_ids: string[] }; Returns: Json }
       ingest_fiber_week: { Args: { batch: Json }; Returns: Json }
       ingest_pest_revenue: { Args: { batch: Json }; Returns: Json }
@@ -8967,6 +8992,7 @@ export type Database = {
         Args: { _user: string; _vertical: string }
         Returns: boolean
       }
+      is_visible_member: { Args: { _uid: string }; Returns: boolean }
       join_blitz_waitlist: { Args: { p_event_id: string }; Returns: Json }
       lead_add_tag: {
         Args: { _lead: string; _tag: string }
