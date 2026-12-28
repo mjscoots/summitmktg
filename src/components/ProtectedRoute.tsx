@@ -134,6 +134,10 @@ export function ProtectedRoute({ children, requiredRole, skipAppGates = false, a
     return <Navigate to="/app" replace />;
   }
 
+  if (requiredRole === 'owner' && !isOwner) {
+    return <Navigate to="/app" replace />;
+  }
+
   if (requiredRole === 'admin' && !isAdmin && !(isPresident && location.pathname.startsWith('/admin'))) {
     return <Navigate to="/app" replace />;
   }

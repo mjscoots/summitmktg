@@ -15,6 +15,7 @@ const NAMED: Record<string, string> = {
   '/app/agreement': 'Paperwork',
   '/app/chat-look': 'Chat look',
   '/app/tree': 'My tree',
+  '/app/owner-access': 'Owner Access',
   '/app/rep-pipeline': 'Rep pipeline',
   '/app/week': 'This week',
   '/app/fiber/ladder': 'Ladder',

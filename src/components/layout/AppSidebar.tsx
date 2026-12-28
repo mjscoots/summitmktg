@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
-import { desktopMain, type NavDest } from '@/lib/appNav';
+import { desktopMain, ownerAccessRow, type NavDest } from '@/lib/appNav';
 import { isLearnPath, isManagePath, isTeamPath, under } from '@/lib/navActive';
 
 
@@ -81,6 +81,7 @@ export function AppSidebar() {
 
   // One flat list: the main places, Team, then Manage last for everyone who is not a first-year rep.
   const visibleMainNavItems: NavItem[] = desktopMain(activeVertical, role, profile?.experience);
+  const ownerAccess = ownerAccessRow(role);
 
 
 
@@ -178,6 +179,18 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {ownerAccess && (
+          <SidebarGroup className="mt-1 border-t pt-2" style={{ borderColor: 'hsl(var(--border))' }}>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <NavButton item={ownerAccess} active={isActive(ownerAccess.path)} badge={0} />
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {/* Spacer */}
         <div className="flex-1" />

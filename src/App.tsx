@@ -93,6 +93,7 @@ const LeaderboardPage = lazyRoute(() => import("./pages/app/LeaderboardPage"));
 const EventsPage = lazyRoute(() => import("./pages/app/EventsPage"));
 const MyTeamPage = lazyRoute(() => import("./pages/app/MyTeamPage"));
 const MyTreePage = lazyRoute(() => import('./pages/app/MyTreePage'));
+const OwnerAccessPage = lazyRoute(() => import('./pages/app/OwnerAccessPage'));
 const PersonAppLayout = lazyRoute(() => import('./components/layout/AppLayout').then((module) => ({ default: module.AppLayout })));
 
 const ProfilePage = lazyRoute(() => import("./pages/app/ProfilePage"));
@@ -526,6 +527,8 @@ function LazyFallback() {
 
               {/* My tree is managers only; the Team list is open to every signed-in member */}
               <Route path="/app/tree" element={<ProtectedRoute requiredRole="manager"><MyTreePage /></ProtectedRoute>} />
+              {/* Owner Access: every signed contract and who has not signed; the owner only */}
+              <Route path="/app/owner-access" element={<ProtectedRoute requiredRole="owner"><OwnerAccessPage /></ProtectedRoute>} />
               <Route path="/app/team" element={
                 <ProtectedRoute>
                   <MyTeamPage />

@@ -22,6 +22,7 @@ import {
   Gift,
   Lock,
   Network,
+  ShieldCheck,
 
   type LucideIcon,
 } from 'lucide-react';
@@ -245,6 +246,14 @@ const ALL: Record<string, NavDest> = {
   //   icon: Video,
   //   minTier: 'manager',
   // },
+  ownerAccess: {
+    key: 'ownerAccess',
+    label: 'Owner Access',
+    path: '/app/owner-access',
+    icon: ShieldCheck,
+    minTier: 'owner',
+    purpose: 'Every signed contract, and who has not signed yet.',
+  },
   managerMeeting: {
     key: 'managerMeeting',
     label: 'Manager meeting',
@@ -325,6 +334,11 @@ const MAIN_KEYS: Record<Workspace, string[]> = {
  */
 export function manageRow(role: string | null | undefined, experience?: string | null): NavDest | null {
   return canOpenManage(role, experience) ? ALL.manage : null;
+}
+
+/** Owner Access is a row of its own for the owner only; its route refuses everyone else. */
+export function ownerAccessRow(role: string | null | undefined): NavDest | null {
+  return role === 'owner' ? ALL.ownerAccess : null;
 }
 
 /** The sidebar list: the workspace's main places, Team for everyone, then Manage last for those who may open it. */
