@@ -12,14 +12,13 @@ import { setPageMeta } from '@/lib/pageMeta';
 
 type Preview =
   | { status: 'ok'; role: string; vertical: string | null; team_name: string | null; region: string | null; inviter: string | null }
-  | { status: 'invalid' | 'used' | 'revoked' | 'expired' | 'pending_approval' | 'declined' };
+  | { status: 'invalid' | 'used' | 'revoked' | 'expired' | 'declined' };
 
-/** What a link that cannot be used says. A Manager offer has no working link until the owner approves it. */
+/** What a link that cannot be used says. Declined is kept for old declined offers only. */
 export function inviteStatusLine(status: string | null | undefined): string {
   if (status === 'used') return 'This invite has already been used.';
   if (status === 'revoked') return 'This invite was cancelled.';
   if (status === 'expired') return 'This invite has expired.';
-  if (status === 'pending_approval') return 'This manager offer is waiting for owner approval.';
   if (status === 'declined') return 'This offer is no longer available.';
   return 'This invite link is not valid.';
 }
@@ -146,7 +145,7 @@ const InvitePage = () => {
       setSubmitting(false);
       if (result.status === 'rate_limited') {
         setError('Too many attempts. Try again later.');
-      } else if (result.status === 'used' || result.status === 'revoked' || result.status === 'expired' || result.status === 'pending_approval' || result.status === 'declined') {
+      } else if (result.status === 'used' || result.status === 'revoked' || result.status === 'expired' || result.status === 'declined') {
         setPreview({ status: result.status });
       } else {
         setError(result.message || 'This link did not work.');

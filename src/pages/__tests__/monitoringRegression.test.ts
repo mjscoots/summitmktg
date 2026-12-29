@@ -44,8 +44,8 @@ describe('Project monitoring regressions', () => {
 });
 
 describe('what an invite link that cannot be used says', () => {
-  it('names a Manager offer waiting for the owner and a declined offer, and keeps the older lines', () => {
-    expect(inviteStatusLine('pending_approval')).toBe('This manager offer is waiting for owner approval.');
+  it('names an old declined offer, keeps the older lines, and has no waiting-for-approval line', () => {
+    expect(inviteStatusLine('pending_approval')).toBe('This invite link is not valid.');
     expect(inviteStatusLine('declined')).toBe('This offer is no longer available.');
     expect(inviteStatusLine('used')).toBe('This invite has already been used.');
     expect(inviteStatusLine('revoked')).toBe('This invite was cancelled.');

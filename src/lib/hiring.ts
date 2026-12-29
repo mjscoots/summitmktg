@@ -1,15 +1,14 @@
 import { UNIFIED_ROLE_LABEL } from '@/lib/unifiedRole';
 
-export type HiringStatus = 'Needs owner approval' | 'Sent' | 'Opened' | 'Signed' | 'Expired' | 'Cancelled' | 'Declined';
-export const HIRING_STATUSES: HiringStatus[] = ['Needs owner approval', 'Sent', 'Opened', 'Signed', 'Expired', 'Cancelled', 'Declined'];
+/** Declined is history only: no offer can be declined any more, but old declined rows still show. */
+export type HiringStatus = 'Sent' | 'Opened' | 'Signed' | 'Expired' | 'Cancelled' | 'Declined';
+export const HIRING_STATUSES: HiringStatus[] = ['Sent', 'Opened', 'Signed', 'Expired', 'Cancelled', 'Declined'];
 export type HiringFilter = 'All' | HiringStatus;
 
 export interface HiringInvite {
   id: string;
-  /** Null while a Manager offer waits for the owner: there is no link until it is approved. */
   token: string | null;
   hiring_status: HiringStatus;
-  approval_status?: string | null;
   role?: string | null;
   experience_level?: string | null;
   first_name: string | null;
@@ -35,25 +34,30 @@ export function smsHref(phone: string | null | undefined, firstName: string | nu
 }
 
 /**
- * A link can be sent again only while it exists and still works: sent or opened. Never while a
- * Manager offer waits for the owner, after it was declined, or once signed, expired or cancelled.
+ * A link can be sent again only while it exists and still works: sent or opened. Never once it is
+ * signed, expired or cancelled, and never for an old declined offer.
  */
 export const canResend = (invite: Pick<HiringInvite, 'hiring_status' | 'token'>) =>
   Boolean(invite.token) && (invite.hiring_status === 'Sent' || invite.hiring_status === 'Opened');
 
-/** A Manager offer the owner has not answered yet. It has no link. */
-export const needsOwnerApproval = (invite: Pick<HiringInvite, 'hiring_status'>) => invite.hiring_status === 'Needs owner approval';
-
-/** Only the owner approves or declines a Manager offer. */
-export const canDecideOffer = (invite: Pick<HiringInvite, 'hiring_status'>, role: string | null | undefined) =>
-  needsOwnerApproval(invite) && role === 'owner';
-
-/** Anything not already signed, cancelled or declined can be cancelled, a waiting Manager offer included. */
+/** Anything not already signed, cancelled or declined can be cancelled. */
 export const canCancel = (status: HiringStatus) => status !== 'Signed' && status !== 'Cancelled' && status !== 'Declined';
 
-/** create_manager_invite answers this when the offer has to wait for the owner: no token comes back. */
-export const isPendingOwnerResult = (data: { token?: string | null; approval_status?: string | null } | null | undefined) =>
-  data?.approval_status === 'pending_owner' && !data?.token;
+/**
+ * The link token from what create_invite or create_manager_invite answers. Every offer, Manager or
+ * Rookie, comes back with one right away; null means the answer held no link at all.
+ */
+export function createdInviteToken(data: unknown): string | null {
+  const row = Array.isArray(data) ? data[0] : data;
+  const token = typeof row === 'string' ? row : (row as { token?: unknown } | null | undefined)?.token;
+  return typeof token === 'string' && token.trim() ? token.trim() : null;
+}
+
+/** The pills above the Sent list. Declined shows only when old declined rows exist. */
+export function statusFilters(rows: ReadonlyArray<Pick<HiringInvite, 'hiring_status'>>): HiringFilter[] {
+  const declined = rows.some((row) => row.hiring_status === 'Declined');
+  return ['All', ...HIRING_STATUSES.filter((status) => status !== 'Declined' || declined)];
+}
 
 /** The database refuses a phone or email that already belongs to a rep or an open offer, and says whose. */
 export const isDuplicateInviteError = (message: string | null | undefined) => /^\s*duplicate\b/i.test(message ?? '');
@@ -67,7 +71,7 @@ export function inviteRoleLabel(row: Pick<HiringInvite, 'role' | 'experience_lev
 }
 
 export function statusCounts(rows: ReadonlyArray<Pick<HiringInvite, 'hiring_status'>>): Record<HiringFilter, number> {
-  const counts: Record<HiringFilter, number> = { All: rows.length, 'Needs owner approval': 0, Sent: 0, Opened: 0, Signed: 0, Expired: 0, Cancelled: 0, Declined: 0 };
+  const counts: Record<HiringFilter, number> = { All: rows.length, Sent: 0, Opened: 0, Signed: 0, Expired: 0, Cancelled: 0, Declined: 0 };
   for (const row of rows) if (row.hiring_status in counts) counts[row.hiring_status] += 1;
   return counts;
 }

@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { Copy, Loader2, Share2, UserPlus } from 'lucide-react';
 import { UNIFIED_ROLE_LABEL, inviteSettingsFor, type UnifiedRole } from '@/lib/unifiedRole';
+import { createdInviteToken, isDuplicateInviteError } from '@/lib/hiring';
 
 type ExperienceLevel = 'rookie' | 'veteran';
 
@@ -35,7 +36,7 @@ type ManagerOption = {
 
 type InviteRow = {
   id: string;
-  token: string;
+  token: string | null;
   status: 'Sent' | 'Opened' | 'Joined' | 'Revoked';
   first_name: string | null;
   last_name: string | null;
@@ -73,6 +74,8 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
   const [madeRole, setMadeRole] = useState<UnifiedRole>('rookie');
   const [madeFirstName, setMadeFirstName] = useState('');
   const [link, setLink] = useState<string | null>(null);
+  // A phone that already belongs to someone: the database's own answer stays on screen.
+  const [duplicate, setDuplicate] = useState<string | null>(null);
   const [rows, setRows] = useState<InviteRow[]>([]);
   const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
   const [selectedManagerId, setSelectedManagerId] = useState('');
@@ -213,6 +216,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     }
     setSaving(true);
     setLink(null);
+    setDuplicate(null);
     // Manager is saved as role manager with veteran experience; Rookie as rep with rookie experience.
     const settings = inviteSettingsFor(linkRole);
     const makeManager = settings.role === 'manager';
@@ -227,13 +231,15 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
     const { data, error } = await (supabase as any).rpc(makeManager ? 'create_manager_invite' : 'create_invite', inviteParams);
     if (error) {
       setSaving(false);
+      if (isDuplicateInviteError(error.message)) setDuplicate(error.message.trim());
       toast.error('Could not create the invite', { description: error.message });
       return;
     }
-    const token = (data as { token?: string } | null)?.token;
+    // Every offer, Manager or Rookie, comes back with its link right away.
+    const token = createdInviteToken(data);
     if (!token) {
       setSaving(false);
-      toast.error('Could not create the invite');
+      toast.error('Could not create the invite', { description: 'No link was returned. Please try again.' });
       return;
     }
 
@@ -285,6 +291,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
       setOpen(next);
       if (!next) {
         setLink(null);
+        setDuplicate(null);
         setFirstName('');
         setLinkRole('rookie');
         setMadeFirstName('');
@@ -406,6 +413,12 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
               </Select>
             </div>
 
+            {duplicate && (
+              <p role="alert" data-testid="invite-duplicate-alert" className="break-words rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">
+                {duplicate}
+              </p>
+            )}
+
             <Button onClick={create} disabled={saving} className="min-h-11 w-full">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create signup link
@@ -444,7 +457,7 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chipTone(r.status)}`}>
                         {r.status}
                       </span>
-                      {(r.status === 'Sent' || r.status === 'Opened') && (
+                      {r.token && (r.status === 'Sent' || r.status === 'Opened') && (
                         <>
                           <Button
                             variant="ghost"
