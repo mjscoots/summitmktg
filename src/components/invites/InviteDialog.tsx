@@ -38,6 +38,8 @@ type InviteRow = {
   id: string;
   token: string | null;
   status: 'Sent' | 'Opened' | 'Joined' | 'Revoked';
+  /** Only read to spot an old declined offer, which keeps its label and gets no actions. */
+  hiring_status?: string | null;
   first_name: string | null;
   last_name: string | null;
   vertical: string | null;
@@ -454,10 +456,10 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                           {UNIFIED_ROLE_LABEL[r.experience_level === 'veteran' ? 'manager' : 'rookie']}
                         </span>
                       )}
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chipTone(r.status)}`}>
-                        {r.status}
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${chipTone(r.hiring_status === 'Declined' ? 'Revoked' : r.status)}`}>
+                        {r.hiring_status === 'Declined' ? 'Declined' : r.status}
                       </span>
-                      {r.token && (r.status === 'Sent' || r.status === 'Opened') && (
+                      {r.token && r.hiring_status !== 'Declined' && (r.status === 'Sent' || r.status === 'Opened') && (
                         <>
                           <Button
                             variant="ghost"
