@@ -2477,8 +2477,13 @@ export type Database = {
       }
       invites: {
         Row: {
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           created_by: string
+          declined_at: string | null
+          declined_by: string | null
           email: string | null
           experience_level: Database["public"]["Enums"]["experience_level"]
           expires_at: string
@@ -2502,8 +2507,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           created_by: string
+          declined_at?: string | null
+          declined_by?: string | null
           email?: string | null
           experience_level?: Database["public"]["Enums"]["experience_level"]
           expires_at?: string
@@ -2526,8 +2536,13 @@ export type Database = {
           vertical?: string | null
         }
         Update: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           created_by?: string
+          declined_at?: string | null
+          declined_by?: string | null
           email?: string | null
           experience_level?: Database["public"]["Enums"]["experience_level"]
           expires_at?: string
@@ -7929,6 +7944,7 @@ export type Database = {
         Returns: Json
       }
       apply_winback_gold: { Args: { _rows: Json }; Returns: Json }
+      approve_manager_invite: { Args: { _id: string }; Returns: Json }
       approve_vertical_step: {
         Args: { _notes?: string; _step_id: string; _user_id: string }
         Returns: Json
@@ -8040,6 +8056,10 @@ export type Database = {
         Args: { _object_name: string }
         Returns: boolean
       }
+      check_invite_duplicate: {
+        Args: { _email?: string; _phone?: string }
+        Returns: Json
+      }
       check_rate_limit: {
         Args: {
           p_key: string
@@ -8140,6 +8160,7 @@ export type Database = {
         Args: { _application_id: string; _decision: string; _note?: string }
         Returns: Json
       }
+      decline_manager_invite: { Args: { _id: string }; Returns: Json }
       delete_calendar_event: {
         Args: { p_event_id: string; p_series?: boolean }
         Returns: number
@@ -9222,6 +9243,7 @@ export type Database = {
       my_your_three: { Args: Record<PropertyKey, never>; Returns: Json }
       new_invite_token: { Args: Record<PropertyKey, never>; Returns: string }
       norm_person_name: { Args: { _t: string }; Returns: string }
+      normalize_us_phone: { Args: { p: string }; Returns: string }
       notification_deliver_at: { Args: { _urgent: boolean }; Returns: string }
       notify_chat_mentions: {
         Args: { _message_id: string; _user_ids: string[] }
