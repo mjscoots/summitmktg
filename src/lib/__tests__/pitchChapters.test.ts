@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CHAPTER_PASS_SCORE, PITCH_CHAPTERS, PITCH_FORK_ANSWERS, PITCH_FORK_QUESTION, buildPitchChapters, chapterComplete, chapterLocked, chapterLockedLine, currentChapterIndex, firstSpokenLine, getPitchStepPath, pitchTrackComplete } from '@/lib/pitchChapters';
+import { CHAPTER_PASS_SCORE, PITCH_CHAPTERS, PITCH_FORK_ANSWERS, PITCH_FORK_QUESTION, buildPitchChapters, chapterComplete, chapterLocked, chapterLockedLine, chapterReadLockedLine, chapterReadable, chapterState, currentChapterIndex, readingAheadLine, firstSpokenLine, getPitchStepPath, pitchTrackComplete } from '@/lib/pitchChapters';
 
 type Step = { id: string; step_key: string };
 const allKeys = PITCH_CHAPTERS.flatMap((chapter) => chapter.keys);
@@ -64,6 +64,41 @@ describe('pitch chapters', () => {
     expect(chapterLocked(chapters, 3, new Map([[1, { score: 80 }], [4, { score: 95 }]]))).toBe(true);
     // A stray chapter 2 row from the old Roadmap cannot open anything.
     expect(chapterLocked(chapters, 1, new Map([[2, { score: 100 }]]))).toBe(true);
+  });
+
+  test('a first-year rep has four states and reads exactly one section ahead, never two', () => {
+    const chapters = buildPitchChapters(steps);
+    const states = (checks: Checks) => chapters.map((_, index) => chapterState(chapters, index, checks));
+    const readable = (checks: Checks) => chapters.map((_, index) => chapterReadable(chapters, index, checks));
+
+    expect(states(new Map())).toEqual(['working', 'reading-ahead', 'locked', 'locked', 'locked', 'locked']);
+    expect(readable(new Map())).toEqual([true, true, false, false, false, false]);
+
+    // A failed Intro check changes nothing: still working on Intro, still one ahead.
+    expect(states(new Map([[1, { score: 74 }]]))).toEqual(['working', 'reading-ahead', 'locked', 'locked', 'locked', 'locked']);
+
+    // Each pass moves the window one section along.
+    const checks: Checks = new Map();
+    [1, 3, 4, 5].forEach((number, position) => {
+      checks.set(number, { score: 75 });
+      const expected = chapters.map((_, index) =>
+        index <= position ? 'passed' : index === position + 1 ? 'working' : index === position + 2 ? 'reading-ahead' : 'locked');
+      expect(states(checks)).toEqual(expected);
+      expect(readable(checks)).toEqual(expected.map((state) => state !== 'locked'));
+    });
+    checks.set(6, { score: 75 });
+    expect(states(checks)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed', 'working']);
+    checks.set(7, { score: 75 });
+    expect(states(checks)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed', 'passed']);
+
+    // Reading ahead never opens the video check: that still needs the section before it passed.
+    expect(chapterState(chapters, 1, new Map())).toBe('reading-ahead');
+    expect(chapterLocked(chapters, 1, new Map())).toBe(true);
+    expect(readingAheadLine(chapters, 1)).toBe('Read ahead now. Pass the Intro video check to record this one.');
+    // A locked section names the section that has to pass before its lessons open.
+    expect(chapterReadLockedLine(chapters, 2, new Map())).toBe('Complete Intro to unlock');
+    expect(chapterReadLockedLine(chapters, 3, new Map([[1, { score: 75 }]]))).toBe('Complete DIY / Fresh to unlock');
+    expect(chapterReadLockedLine(chapters, 3, new Map([[1, { score: 75 }], [3, { score: 60 }]]))).toBe('Pass the DIY / Fresh video check to unlock');
   });
 
   test('a failed latest attempt locks the next chapter again', () => {

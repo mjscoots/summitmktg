@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Loader2, MessageSquare, Send, X } from 'lucide-react';
+import { Check, Clock, Copy, Loader2, MessageSquare, Send, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -14,7 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import {
-  HIRING_STATUSES, canCancel, canResend, inviteName, inviteRoleLabel, inviteUrl, isValidInviteEmail, smsHref, statusCounts,
+  HIRING_STATUSES, canCancel, canDecideOffer, canResend, isDuplicateInviteError, isPendingOwnerResult, needsOwnerApproval, inviteName, inviteRoleLabel, inviteUrl, isValidInviteEmail, smsHref, statusCounts,
   type HiringFilter, type HiringInvite, type HiringStatus,
 } from '@/lib/hiring';
 import { UNIFIED_ROLE_LABEL, UNIFIED_ROLES, type UnifiedRole } from '@/lib/unifiedRole';
@@ -71,7 +71,8 @@ function StatusBadge({ status }: { status: HiringStatus }) {
       className={cn(
         'rounded-full border px-2 py-0.5 text-[11px] font-semibold',
         status === 'Signed' && 'border-primary/40 bg-primary/10 text-primary',
-        (status === 'Expired' || status === 'Cancelled') && 'border-border bg-muted/40 text-muted-foreground',
+        (status === 'Expired' || status === 'Cancelled' || status === 'Declined') && 'border-border bg-muted/40 text-muted-foreground',
+        status === 'Needs owner approval' && 'border-[#FF6A00]/40 bg-[#FF6A00]/10 text-[#FF8A33]',
         (status === 'Sent' || status === 'Opened') && 'border-border text-foreground',
       )}
     >
@@ -80,7 +81,8 @@ function StatusBadge({ status }: { status: HiringStatus }) {
   );
 }
 
-interface Made { url: string; firstName: string; phone: string; role: UnifiedRole }
+/** url is null when a Manager offer is waiting for the owner: there is no link to send yet. */
+interface Made { url: string | null; firstName: string; phone: string; role: UnifiedRole }
 
 function OnboardForm({ onCreated }: { onCreated: () => void }) {
   const { activeVertical } = useWorkspace();
@@ -90,6 +92,8 @@ function OnboardForm({ onCreated }: { onCreated: () => void }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<UnifiedRole>('rookie');
   const [made, setMade] = useState<Made | null>(null);
+  // A phone or email that already belongs to someone: the exact answer stays on screen under the form.
+  const [duplicate, setDuplicate] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: async () => {
@@ -101,19 +105,39 @@ function OnboardForm({ onCreated }: { onCreated: () => void }) {
         _vertical: activeVertical,
       });
       if (error) throw error;
-      const token = (data as { token?: string } | null)?.token;
-      if (!token) throw new Error('No link was returned.');
-      return token;
+      const result = data as { token?: string | null; approval_status?: string | null } | null;
+      // A Manager offer from a non-owner waits for the owner and comes back without a link.
+      if (isPendingOwnerResult(result)) return null;
+      if (!result?.token) throw new Error('No link was returned.');
+      return result.token;
     },
+    onMutate: () => setDuplicate(null),
     onSuccess: (token) => {
-      setMade({ url: inviteUrl(window.location.origin, token), firstName: firstName.trim(), phone: phone.trim(), role });
+      setMade({ url: token ? inviteUrl(window.location.origin, token) : null, firstName: firstName.trim(), phone: phone.trim(), role });
       setFirstName(''); setLastName(''); setPhone(''); setEmail(''); setRole('rookie');
       onCreated();
     },
-    onError: (error: Error) => toast.error('Could not create the onboarding link', { description: error.message }),
+    // The form keeps what was typed, so the sender can see who it matches.
+    onError: (error: Error) => {
+      if (isDuplicateInviteError(error.message)) setDuplicate(error.message.trim());
+      toast.error('Could not create the onboarding link', { description: error.message });
+    },
   });
 
-  if (made) {
+  if (made && !made.url) {
+    return (
+      <section className={cn(CARD, 'p-5 sm:p-6')} aria-label="Waiting for owner approval" role="status">
+        <p className="micro-label flex items-center gap-1.5 !text-[#FF8A33]"><Clock className="h-3.5 w-3.5" strokeWidth={1.75} />Needs owner approval</p>
+        <h2 className="mt-1 text-lg font-semibold text-foreground">Manager offer for {made.firstName} is waiting for owner approval</h2>
+        <p className="mt-1 text-sm text-muted-foreground">No link is available until Mathew approves it. Once he does, the link shows in the Sent list below, ready to text or copy.</p>
+        <button type="button" onClick={() => setMade(null)} className="mt-4 min-h-11 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          Onboard someone else
+        </button>
+      </section>
+    );
+  }
+
+  if (made?.url) {
     return (
       <section className={cn(CARD, 'p-5 sm:p-6')} aria-label="Ready to send">
         <p className="micro-label !text-primary">Ready to send</p>
@@ -185,6 +209,12 @@ function OnboardForm({ onCreated }: { onCreated: () => void }) {
         </div>
       </div>
 
+      {duplicate && (
+        <p role="alert" data-testid="duplicate-alert" className="break-words rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">
+          {duplicate}
+        </p>
+      )}
+
       <button type="submit" disabled={!ready} className={cn(PRIMARY_BTN, 'w-full sm:w-auto')}>
         {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.75} />}
         Create onboarding link
@@ -193,11 +223,24 @@ function OnboardForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function InviteCard({ row, showInviter, onCancel, cancelling }: { row: HiringInvite; showInviter: boolean; onCancel: () => void; cancelling: boolean }) {
+interface InviteCardProps {
+  row: HiringInvite;
+  showInviter: boolean;
+  onCancel: () => void;
+  cancelling: boolean;
+  /** Only the owner decides a waiting Manager offer. */
+  canDecide: boolean;
+  onDecide: (approve: boolean) => void;
+  deciding: boolean;
+}
+
+function InviteCard({ row, showInviter, onCancel, cancelling, canDecide, onDecide, deciding }: InviteCardProps) {
   const [resend, setResend] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const url = inviteUrl(window.location.origin, row.token);
-  const active = canResend(row.hiring_status);
+  // No link exists while a Manager offer waits for the owner.
+  const active = canResend(row);
+  const url = active && row.token ? inviteUrl(window.location.origin, row.token) : '';
+  const waiting = needsOwnerApproval(row);
   return (
     <li className="min-w-0 rounded-2xl border border-border bg-card/40 p-4" data-invite-row={row.id}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -220,13 +263,27 @@ function InviteCard({ row, showInviter, onCancel, cancelling }: { row: HiringInv
             </button>
           )}
           {active && !resend && <CopyLinkButton url={url} className="flex-1 sm:flex-none" />}
-          {canCancel(row.hiring_status) && !confirming && (
+          {canDecide && (
+            <>
+              <button type="button" disabled={deciding} onClick={() => onDecide(true)} className={cn(PRIMARY_BTN, 'flex-1 sm:flex-none')}>
+                {deciding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                Approve
+              </button>
+              <button type="button" disabled={deciding} onClick={() => onDecide(false)} className={cn(OUTLINE_BTN, 'flex-1 text-muted-foreground sm:flex-none')}>
+                Decline
+              </button>
+            </>
+          )}
+          {canCancel(row.hiring_status) && !canDecide && !confirming && (
             <button type="button" onClick={() => setConfirming(true)} className={cn(OUTLINE_BTN, 'flex-1 text-muted-foreground sm:flex-none')}>
               Cancel
             </button>
           )}
         </div>
       </div>
+      {waiting && !canDecide && (
+        <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">Waiting for owner approval. No link is available until Mathew approves it.</p>
+      )}
       {resend && active && (
         <div className="mt-3 border-t border-border pt-3">
           <p className="mb-2 break-all text-xs text-muted-foreground">{url}</p>
@@ -281,6 +338,16 @@ function OnboardTab() {
     onError: () => toast.error('Could not cancel that link. Please try again.'),
   });
 
+  const decide = useMutation({
+    mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
+      const { error } = await (supabase as any).rpc(approve ? 'approve_manager_invite' : 'decline_manager_invite', { _id: id });
+      if (error) throw error;
+      return approve;
+    },
+    onSuccess: (approve) => { toast.success(approve ? 'Manager offer approved. The link is ready to send.' : 'Manager offer declined'); refresh(); },
+    onError: (error: Error) => toast.error('Could not save that decision. Please try again.', { description: error.message }),
+  });
+
   const rows = invites.data ?? [];
   const counts = statusCounts(rows);
   const shown = filter === 'All' ? rows : rows.filter((row) => row.hiring_status === filter);
@@ -324,7 +391,7 @@ function OnboardTab() {
             <LoadingList rows={4} />
           ) : shown.length === 0 ? (
             <p className="rounded-2xl border border-border px-4 py-10 text-center text-sm text-muted-foreground">
-              {rows.length === 0 ? 'No onboarding links yet.' : `No ${filter.toLowerCase()} links.`}
+              {rows.length === 0 ? 'No onboarding links yet.' : filter === 'Needs owner approval' ? 'Nothing is waiting for owner approval.' : `No ${filter.toLowerCase()} links.`}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -335,6 +402,9 @@ function OnboardTab() {
                   showInviter={isStaff}
                   cancelling={cancel.isPending && cancel.variables === row.id}
                   onCancel={() => cancel.mutate(row.id)}
+                  canDecide={canDecideOffer(row, role)}
+                  deciding={decide.isPending && decide.variables?.id === row.id}
+                  onDecide={(approve) => decide.mutate({ id: row.id, approve })}
                 />
               ))}
             </ul>

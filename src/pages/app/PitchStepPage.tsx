@@ -11,7 +11,7 @@ import { PitchScript } from '@/components/training/PitchScript';
 import { pitchStepUnlocked, usePitchTrack } from '@/hooks/usePitchTrack';
 import { usePitchRookieView } from '@/hooks/usePitchRookieView';
 import { PitchMiniMap } from '@/components/training/PitchRoadmap';
-import { PITCH_PATH_STYLES, chapterLockedLine, getPitchStepPath } from '@/lib/pitchChapters';
+import { PITCH_PATH_STYLES, chapterReadLockedLine, chapterState, getPitchStepPath, readingAheadLine } from '@/lib/pitchChapters';
 import { cn } from '@/lib/utils';
 import { usePageTitle } from '@/hooks/usePageTitle';
 
@@ -30,6 +30,8 @@ export default function PitchStepPage() {
   const next = chapter && partIndex >= 0 ? chapter.steps[partIndex + 1] ?? null : null;
   const previous = chapter && partIndex > 0 ? chapter.steps[partIndex - 1] : null;
   const unlocked = step ? pitchStepUnlocked(step, steps, latestByChapter, allOpen) : false;
+  // A first-year rep can read one section ahead; its video check opens when the section before it passes.
+  const readingAhead = !allOpen && chapterIndex >= 0 && chapterState(chapters, chapterIndex, latestByChapter) === 'reading-ahead';
   const passed = step ? Boolean(progress.get(step.id)?.passed) : false;
   const isLast = Boolean(step && steps[steps.length - 1]?.id === step.id);
   const path = step ? getPitchStepPath(step.step_key) : null;
@@ -62,7 +64,7 @@ export default function PitchStepPage() {
         <div className="min-h-full bg-[#0D0A08] mx-auto max-w-2xl px-4 py-10 text-center">
           {topBar}
           <Lock className="mx-auto mb-4 h-9 w-9 text-muted-foreground" />
-          <PageHeader title={step.title} context={chapterLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the section before this one to unlock'} className="mb-6 text-left" />
+          <PageHeader title={step.title} context={chapterReadLockedLine(chapters, chapterIndex, latestByChapter) || 'Finish the section before this one to unlock'} className="mb-6 text-left" />
           <Button asChild className="min-h-11 [background-image:linear-gradient(135deg,#FF8A33_0%,#FF6A00_52%,#E85D00_100%)] text-white shadow-[0_4px_12px_rgba(255,106,0,0.20)] hover:opacity-95"><Link to="/app/training/pitch">Back to Learn Your Pitch</Link></Button>
         </div>
       </AppLayout>
@@ -75,6 +77,11 @@ export default function PitchStepPage() {
         {topBar}
         {pathStyle && <span className={cn('mb-2 inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold', pathStyle.pill)}>{pathStyle.label}</span>}
         <PageHeader title={step.title} context={chapter ? `Part ${partIndex + 1} of ${chapter.steps.length} · ${chapter.title}` : undefined} className="mb-6" />
+        {readingAhead && (
+          <p data-reading-ahead className="mb-4 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">Reading ahead.</span> {readingAheadLine(chapters, chapterIndex).replace('Read ahead now. ', '')}
+          </p>
+        )}
 
         {step.script_md?.trim() ? (
           <div className={cn('rounded-[var(--radius)] border border-border bg-card shadow-[0_6px_18px_rgba(0,0,0,0.28)] p-5 sm:p-6', pathStyle ? pathStyle.cardBorder : '[&.bg-card]:!border-[rgba(255,106,0,0.18)]')}>

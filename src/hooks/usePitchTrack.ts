@@ -4,7 +4,7 @@ import { usePitchChapterChecks } from '@/hooks/usePitchChapterChecks';
 import { useUserResource } from '@/hooks/useUserResource';
 import { isFirstYearRep } from '@/lib/trainingAccess';
 import { pitchProgressResource, pitchStepsResource, type PitchStep, type PitchStepProgress } from '@/lib/pitchData';
-import { buildPitchChapters, chapterLocked, currentChapterIndex, pitchTrackComplete, type LatestChapterChecks } from '@/lib/pitchChapters';
+import { buildPitchChapters, chapterReadable, currentChapterIndex, pitchTrackComplete, type LatestChapterChecks } from '@/lib/pitchChapters';
 
 export type { PitchStep, PitchStepProgress };
 
@@ -14,7 +14,8 @@ const NO_PROGRESS: PitchStepProgress[] = [];
 export const stepRequiresPass = (step: PitchStep) => step.is_gated && Boolean(step.script_md?.trim());
 
 /**
- * A part is open when its chapter is unlocked: there is no part-to-part lock.
+ * A part is open when its section can be read: passed, being worked on, or one section ahead.
+ * There is no part-to-part lock.
  * `open` is true for everyone who is not a first-year rep: nothing is locked for them.
  */
 export function pitchStepUnlocked(
@@ -26,7 +27,7 @@ export function pitchStepUnlocked(
   if (open) return true;
   const chapters = buildPitchChapters(steps);
   const index = chapters.findIndex((chapter) => chapter.steps.some((candidate) => candidate.id === step.id));
-  return index >= 0 && !chapterLocked(chapters, index, latestChecks);
+  return index >= 0 && chapterReadable(chapters, index, latestChecks);
 }
 
 export function usePitchTrack() {

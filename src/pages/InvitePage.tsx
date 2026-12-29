@@ -12,7 +12,17 @@ import { setPageMeta } from '@/lib/pageMeta';
 
 type Preview =
   | { status: 'ok'; role: string; vertical: string | null; team_name: string | null; region: string | null; inviter: string | null }
-  | { status: 'invalid' | 'used' | 'revoked' | 'expired' };
+  | { status: 'invalid' | 'used' | 'revoked' | 'expired' | 'pending_approval' | 'declined' };
+
+/** What a link that cannot be used says. A Manager offer has no working link until the owner approves it. */
+export function inviteStatusLine(status: string | null | undefined): string {
+  if (status === 'used') return 'This invite has already been used.';
+  if (status === 'revoked') return 'This invite was cancelled.';
+  if (status === 'expired') return 'This invite has expired.';
+  if (status === 'pending_approval') return 'This manager offer is waiting for owner approval.';
+  if (status === 'declined') return 'This offer is no longer available.';
+  return 'This invite link is not valid.';
+}
 
 const VERTICAL_LABELS: Record<string, string> = {
   pest: 'Pest control',
@@ -136,7 +146,7 @@ const InvitePage = () => {
       setSubmitting(false);
       if (result.status === 'rate_limited') {
         setError('Too many attempts. Try again later.');
-      } else if (result.status === 'used' || result.status === 'revoked' || result.status === 'expired') {
+      } else if (result.status === 'used' || result.status === 'revoked' || result.status === 'expired' || result.status === 'pending_approval' || result.status === 'declined') {
         setPreview({ status: result.status });
       } else {
         setError(result.message || 'This link did not work.');
@@ -178,14 +188,7 @@ const InvitePage = () => {
   }
 
   if (!preview || preview.status !== 'ok') {
-    const line =
-      preview?.status === 'used'
-        ? 'This invite has already been used.'
-        : preview?.status === 'revoked'
-          ? 'This invite was cancelled.'
-          : preview?.status === 'expired'
-            ? 'This invite has expired.'
-            : 'This invite link is not valid.';
+    const line = inviteStatusLine(preview?.status);
     return shell(
       <div className="public-surface p-6">
         <p className="text-foreground">{line}</p>

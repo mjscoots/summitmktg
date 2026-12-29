@@ -7,7 +7,7 @@ mock.module('@/integrations/supabase/client', () => ({ supabase: { rpc: async (n
   return reply;
 } } }));
 mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
-const { inviteResult } = await import('../InvitePage');
+const { inviteResult, inviteStatusLine } = await import('../InvitePage');
 const { synchronizedWorkspace, persistWorkspace } = await import('@/contexts/WorkspaceContext');
 
 describe('Project monitoring regressions', () => {
@@ -40,5 +40,16 @@ describe('Project monitoring regressions', () => {
     calls.length = 0;
     expect(await synchronizedWorkspace('Pest', 'Pest')).toBe('Pest');
     expect(calls).toEqual([]);
+  });
+});
+
+describe('what an invite link that cannot be used says', () => {
+  it('names a Manager offer waiting for the owner and a declined offer, and keeps the older lines', () => {
+    expect(inviteStatusLine('pending_approval')).toBe('This manager offer is waiting for owner approval.');
+    expect(inviteStatusLine('declined')).toBe('This offer is no longer available.');
+    expect(inviteStatusLine('used')).toBe('This invite has already been used.');
+    expect(inviteStatusLine('revoked')).toBe('This invite was cancelled.');
+    expect(inviteStatusLine('expired')).toBe('This invite has expired.');
+    for (const other of ['invalid', '', null, undefined]) expect(inviteStatusLine(other)).toBe('This invite link is not valid.');
   });
 });

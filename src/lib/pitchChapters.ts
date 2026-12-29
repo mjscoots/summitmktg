@@ -182,6 +182,61 @@ export function currentChapterIndex(
   return index === -1 ? Math.max(0, chapters.length - 1) : index;
 }
 
+/**
+ * The four states a first-year rep sees on the map. A rep can read one section ahead of the
+ * one they are working on, never two; the video check of a section read ahead stays locked.
+ */
+export type ChapterState = 'passed' | 'working' | 'reading-ahead' | 'locked';
+
+export const CHAPTER_STATE_LABELS: Record<ChapterState, string> = {
+  passed: 'Passed',
+  working: 'Working on it',
+  'reading-ahead': 'Reading ahead',
+  locked: 'Locked',
+};
+
+export function chapterState(
+  chapters: GateChapter[],
+  index: number,
+  latestChecks: LatestChapterChecks,
+): ChapterState {
+  const chapter = chapters[index];
+  if (chapter && chapterComplete(chapter, latestChecks)) return 'passed';
+  const current = currentChapterIndex(chapters, latestChecks);
+  if (index === current) return 'working';
+  if (index === current + 1) return 'reading-ahead';
+  return 'locked';
+}
+
+/** Lessons can be opened in a passed section, the one being worked on, and the one after it. */
+export function chapterReadable(
+  chapters: GateChapter[],
+  index: number,
+  latestChecks: LatestChapterChecks,
+): boolean {
+  return chapterState(chapters, index, latestChecks) !== 'locked';
+}
+
+/** The line under a section whose lessons are closed: the section two before it has to pass first. */
+export function chapterReadLockedLine(
+  chapters: (GateChapter & Pick<PitchChapter, 'title'>)[],
+  index: number,
+  latestChecks: LatestChapterChecks,
+): string {
+  return chapterLockedLine(chapters, index - 1, latestChecks);
+}
+
+/** The line under a section read ahead: its lessons are open, its video check is not yet. */
+export function readingAheadLine(
+  chapters: (GateChapter & Pick<PitchChapter, 'title'>)[],
+  index: number,
+): string {
+  const previous = chapters.slice(0, index).reverse().find(hasVideoCheck);
+  return previous
+    ? `Read ahead now. Pass the ${previous.title} video check to record this one.`
+    : 'Read ahead now.';
+}
+
 /** Learn Your Pitch is complete when the last chapter's latest video check passed. */
 export function pitchTrackComplete(latestChecks: LatestChapterChecks): boolean {
   return chapterCheckPassed(latestChecks, PITCH_LAST_CHAPTER_NUMBER);

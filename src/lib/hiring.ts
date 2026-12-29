@@ -1,13 +1,15 @@
 import { UNIFIED_ROLE_LABEL } from '@/lib/unifiedRole';
 
-export type HiringStatus = 'Sent' | 'Opened' | 'Signed' | 'Expired' | 'Cancelled';
-export const HIRING_STATUSES: HiringStatus[] = ['Sent', 'Opened', 'Signed', 'Expired', 'Cancelled'];
+export type HiringStatus = 'Needs owner approval' | 'Sent' | 'Opened' | 'Signed' | 'Expired' | 'Cancelled' | 'Declined';
+export const HIRING_STATUSES: HiringStatus[] = ['Needs owner approval', 'Sent', 'Opened', 'Signed', 'Expired', 'Cancelled', 'Declined'];
 export type HiringFilter = 'All' | HiringStatus;
 
 export interface HiringInvite {
   id: string;
-  token: string;
+  /** Null while a Manager offer waits for the owner: there is no link until it is approved. */
+  token: string | null;
   hiring_status: HiringStatus;
+  approval_status?: string | null;
   role?: string | null;
   experience_level?: string | null;
   first_name: string | null;
@@ -32,11 +34,29 @@ export function smsHref(phone: string | null | undefined, firstName: string | nu
   return `sms:${digits}?&body=${encodeURIComponent(inviteText(firstName, url))}`;
 }
 
-/** A link can be sent again only while it still works: sent or opened, not signed, expired or cancelled. */
-export const canResend = (status: HiringStatus) => status === 'Sent' || status === 'Opened';
+/**
+ * A link can be sent again only while it exists and still works: sent or opened. Never while a
+ * Manager offer waits for the owner, after it was declined, or once signed, expired or cancelled.
+ */
+export const canResend = (invite: Pick<HiringInvite, 'hiring_status' | 'token'>) =>
+  Boolean(invite.token) && (invite.hiring_status === 'Sent' || invite.hiring_status === 'Opened');
 
-/** Anything not already signed or cancelled can be cancelled. */
-export const canCancel = (status: HiringStatus) => status !== 'Signed' && status !== 'Cancelled';
+/** A Manager offer the owner has not answered yet. It has no link. */
+export const needsOwnerApproval = (invite: Pick<HiringInvite, 'hiring_status'>) => invite.hiring_status === 'Needs owner approval';
+
+/** Only the owner approves or declines a Manager offer. */
+export const canDecideOffer = (invite: Pick<HiringInvite, 'hiring_status'>, role: string | null | undefined) =>
+  needsOwnerApproval(invite) && role === 'owner';
+
+/** Anything not already signed, cancelled or declined can be cancelled, a waiting Manager offer included. */
+export const canCancel = (status: HiringStatus) => status !== 'Signed' && status !== 'Cancelled' && status !== 'Declined';
+
+/** create_manager_invite answers this when the offer has to wait for the owner: no token comes back. */
+export const isPendingOwnerResult = (data: { token?: string | null; approval_status?: string | null } | null | undefined) =>
+  data?.approval_status === 'pending_owner' && !data?.token;
+
+/** The database refuses a phone or email that already belongs to a rep or an open offer, and says whose. */
+export const isDuplicateInviteError = (message: string | null | undefined) => /^\s*duplicate\b/i.test(message ?? '');
 
 export function inviteName(row: Pick<HiringInvite, 'first_name' | 'last_name' | 'joined_name'>): string {
   return [row.first_name, row.last_name].map((part) => part?.trim()).filter(Boolean).join(' ') || row.joined_name?.trim() || 'No name';
@@ -47,7 +67,7 @@ export function inviteRoleLabel(row: Pick<HiringInvite, 'role' | 'experience_lev
 }
 
 export function statusCounts(rows: ReadonlyArray<Pick<HiringInvite, 'hiring_status'>>): Record<HiringFilter, number> {
-  const counts: Record<HiringFilter, number> = { All: rows.length, Sent: 0, Opened: 0, Signed: 0, Expired: 0, Cancelled: 0 };
+  const counts: Record<HiringFilter, number> = { All: rows.length, 'Needs owner approval': 0, Sent: 0, Opened: 0, Signed: 0, Expired: 0, Cancelled: 0, Declined: 0 };
   for (const row of rows) if (row.hiring_status in counts) counts[row.hiring_status] += 1;
   return counts;
 }

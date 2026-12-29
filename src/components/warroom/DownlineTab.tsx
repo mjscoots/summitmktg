@@ -15,6 +15,10 @@ import {
   AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { getDisplayName, type TeamMember } from '@/lib/hierarchyUtils';
+import { isFirstYearRep } from '@/lib/trainingAccess';
+import { stuckByUser, type ChapterCheckRow, type StuckSummary } from '@/lib/pitchStuck';
+
+const CHECKS_PAGE = 1000;
 
 interface TeamMemberRow {
   user_id: string;
@@ -24,6 +28,8 @@ interface TeamMemberRow {
   checklistDone: boolean;
   teamName: string | null;
   pillarSlug: string | null;
+  /** Where a first-year rep is in Learn Your Pitch. Null for everyone else, and when the checks could not be read. */
+  pitch: StuckSummary | null;
 }
 
 function getDaysInactive(lastActiveAt: string | null): number {
@@ -49,7 +55,7 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
     if (repIds.length === 0) { setMembers([]); setLoading(false); return; }
 
     const fetchData = async () => {
-      const { data: profiles } = await supabase.from('profiles').select('user_id, full_name, last_active_at, team_id, pillar_slug').in('user_id', repIds);
+      const { data: profiles } = await supabase.from('profiles').select('user_id, full_name, last_active_at, team_id, pillar_slug, experience').in('user_id', repIds);
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
 
       const teamIds = [...new Set((profiles || []).map(p => p.team_id).filter(Boolean))] as string[];
@@ -62,6 +68,25 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
       const { data: bp } = await supabase.from('bootcamp_progress').select('user_id, bootcamp_completed').in('user_id', repIds);
       const checkMap = new Map((bp || []).map(b => [b.user_id, b.bootcamp_completed]));
 
+      // Video checks of the first-year reps, newest first, read in pages so none are cut off. Read only.
+      const roleOf = new Map(reps.map(r => [r.user_id, r.role]));
+      const firstYearIds = repIds.filter(uid => isFirstYearRep(roleOf.get(uid), profileMap.get(uid)?.experience));
+      const checkRows: ChapterCheckRow[] = [];
+      let checksRead = firstYearIds.length > 0;
+      for (let from = 0; checksRead; from += CHECKS_PAGE) {
+        const { data, error } = await supabase
+          .from('pitch_chapter_checks')
+          .select('user_id, chapter, score, passed, missed, created_at')
+          .in('user_id', firstYearIds)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + CHECKS_PAGE - 1);
+        if (error) { checksRead = false; checkRows.length = 0; break; }
+        checkRows.push(...(data ?? []));
+        if ((data ?? []).length < CHECKS_PAGE) break;
+      }
+      const pitchMap = checksRead ? stuckByUser(checkRows, firstYearIds) : new Map<string, StuckSummary>();
+
       const rows: TeamMemberRow[] = repIds.map(uid => {
         const p = profileMap.get(uid);
         return {
@@ -72,6 +97,7 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
           checklistDone: checkMap.get(uid) || false,
           teamName: p?.team_id ? teamMap.get(p.team_id) || null : null,
           pillarSlug: p?.pillar_slug || null,
+          pitch: pitchMap.get(uid) ?? null,
         };
       });
 
@@ -179,7 +205,8 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
           const isInactive3Plus = daysInactive >= 3;
           const teamColor = getTeamColor(m.teamName);
           return (
-            <div key={m.user_id} className={cn("grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 px-4 py-2.5 border-b border-border/10 hover:bg-muted/20 transition-colors items-center min-w-[560px]", isInactive3Plus && "bg-destructive/5 border-l-2 border-l-destructive/40")}>
+            <div key={m.user_id} className={cn("border-b border-border/10 min-w-[560px]", isInactive3Plus && "bg-destructive/5 border-l-2 border-l-destructive/40")}>
+            <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 px-4 py-2.5 hover:bg-muted/20 transition-colors items-center">
               <button onClick={() => setSelectedMember(toTeamMember(m))} className={cn("text-sm font-bold hover:underline truncate text-left", teamColor.text)}>{getDisplayName(m.full_name)}</button>
               <div className="flex items-center gap-2 min-w-[100px]">
                 <Progress value={m.trainingPct} className="h-1.5 flex-1 bg-muted max-w-[80px]" />
@@ -202,6 +229,29 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
                 <UserX className="w-3 h-3" />
                 NLC
               </button>
+            </div>
+            {m.pitch && (
+              // Where a first-year rep is stuck in Learn Your Pitch. Read only: a manager cannot pass a rep.
+              <div data-pitch-status={m.user_id} className="sticky left-0 max-w-[calc(100vw-2.5rem)] px-4 pb-3 text-xs text-muted-foreground">
+                <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  <span>Pitch section: <span className="font-semibold text-foreground">{m.pitch.section}</span></span>
+                  {!m.pitch.complete && (
+                    <>
+                      <span>Attempts: <span className="font-semibold tabular-nums text-foreground">{m.pitch.attempts}</span></span>
+                      <span>Last score: <span className="font-semibold tabular-nums text-foreground">{m.pitch.lastScore ?? '—'}</span></span>
+                    </>
+                  )}
+                </p>
+                {m.pitch.missed.length > 0 && (
+                  <div className="mt-1.5">
+                    <p className="font-semibold text-foreground">Missed on the last try</p>
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                      {m.pitch.missed.map((item, index) => <li key={index} className="break-words">{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
             </div>
           );
         })}

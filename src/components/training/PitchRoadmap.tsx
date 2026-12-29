@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, Check, GitFork, Lock, Repeat, Video } from 'lucide-react';
+import { ArrowDown, BookOpen, Check, GitFork, Lock, Repeat, Video } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { isManagerOrAbove } from '@/lib/roles';
 import type { PitchStep } from '@/hooks/usePitchTrack';
@@ -9,13 +9,16 @@ import { PitchForkModal } from '@/components/training/PitchForkModal';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   CHAPTER_PASS_SCORE,
+  CHAPTER_STATE_LABELS,
   PITCH_FORK_QUESTION,
   PITCH_PATH_STYLES,
   buildPitchChapters,
   chapterComplete,
   chapterLocked,
-  chapterLockedLine,
+  chapterReadLockedLine,
+  chapterState,
   currentChapterIndex,
+  readingAheadLine,
   pitchTrackComplete,
   type LatestChapterChecks,
   type PitchChapter,
@@ -68,9 +71,10 @@ const OBJECTION_NODES: MapNode[] = [
 
 /**
  * locked: cannot be opened. passed: latest video check passed. current: the section being worked on. open: viewable.
+ * reading-ahead: a first-year rep can read the lessons, one section ahead; the video check is still locked.
  * pending: the video checks have not arrived yet, so the real lock state is unknown: dimmed and closed, never open.
  */
-export type MapSectionState = 'locked' | 'passed' | 'current' | 'open' | 'pending';
+export type MapSectionState = 'locked' | 'passed' | 'current' | 'reading-ahead' | 'open' | 'pending';
 
 /**
  * The state of each section on the map. `allOpen` (everyone who is not a first-year rep)
@@ -83,9 +87,15 @@ export function pitchSectionStates(
 ): Map<number, MapSectionState> {
   const current = pitchTrackComplete(latestByChapter) ? -1 : currentChapterIndex(chapters, latestByChapter);
   return new Map(chapters.map((chapter, index) => {
+    if (!allOpen) {
+      // A first-year rep: passed, working on it, reading one ahead, or locked.
+      const own = chapterState(chapters, index, latestByChapter);
+      const state: MapSectionState = own === 'working' ? 'current' : own;
+      return [chapter.number, state];
+    }
     const locked = chapterLocked(chapters, index, latestByChapter);
     const state: MapSectionState = locked
-      ? (allOpen ? 'open' : 'locked')
+      ? 'open'
       : chapterComplete(chapter, latestByChapter) ? 'passed' : index === current ? 'current' : 'open';
     return [chapter.number, state];
   }));
@@ -112,6 +122,7 @@ function StateIcon({ state, path }: { state: MapSectionState; path?: PitchPath }
   if (state === 'pending') return <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-white/30 motion-reduce:animate-none" aria-hidden />;
   if (state === 'locked') return <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" />;
   if (state === 'passed') return <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Passed" />;
+  if (state === 'reading-ahead') return <BookOpen className="h-3.5 w-3.5 shrink-0 text-white/60" aria-label="Reading ahead" />;
   return <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', path ? PITCH_PATH_STYLES[path].dot : 'bg-[#FF6A00]')} aria-hidden />;
 }
 
@@ -219,7 +230,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     );
     const body = (
       <>
-        {state === 'locked' ? <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" /> : <Video className="h-3.5 w-3.5 shrink-0 text-white/70" aria-hidden />}
+        {state === 'locked' || state === 'reading-ahead' ? <Lock className="h-3.5 w-3.5 shrink-0 text-white/40" aria-label="Locked" /> : <Video className="h-3.5 w-3.5 shrink-0 text-white/70" aria-hidden />}
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-semibold leading-tight text-white">Video check</span>
           <span className={cn('block text-[11px] leading-snug tabular-nums', passed ? 'text-emerald-400' : 'text-white/60')}>
@@ -231,7 +242,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     );
     return (
       <div data-map-check={section}>
-        {closed(state) || pending
+        {closed(state) || state === 'reading-ahead' || pending
           ? <div aria-disabled="true" className={cn(className, pending && 'opacity-50')}>{body}</div>
           : <button type="button" className={cn(className, 'hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A00]')} onClick={() => setCheckOpen(section)}>{body}</button>}
       </div>
@@ -267,15 +278,41 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
     );
   };
 
-  const lockReason = (section: number) => stateOf(section) === 'locked' ? (
-    <p className="px-0.5 pb-2 text-[11px] leading-snug text-white/60">{chapterLockedLine(chapterList, indexOf(section), latestByChapter)}</p>
-  ) : null;
+  const lockReason = (section: number) => {
+    const state = stateOf(section);
+    const line = state === 'locked'
+      ? chapterReadLockedLine(chapterList, indexOf(section), latestByChapter)
+      : state === 'reading-ahead' ? readingAheadLine(chapterList, indexOf(section)) : '';
+    return line ? <p className="px-0.5 pb-2 text-[11px] leading-snug text-white/60">{line}</p> : null;
+  };
+
+  /** A first-year rep (and Rookie view) reads each section's state in words: Passed, Working on it, Reading ahead, Locked. */
+  const stateLabel = (section: number) => {
+    const state = stateOf(section);
+    if (allOpen || state === 'pending' || state === 'open') return null;
+    const own = state === 'current' ? 'working' : state;
+    return (
+      <span
+        data-state-label={own}
+        className={cn(
+          'shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold normal-case leading-none tracking-normal',
+          own === 'passed' && 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+          own === 'working' && 'border-transparent bg-[#FF6A00] text-black',
+          own === 'reading-ahead' && 'border-white/25 bg-white/[0.06] text-white/80',
+          own === 'locked' && 'border-white/15 text-white/50',
+        )}
+      >
+        {CHAPTER_STATE_LABELS[own]}
+      </span>
+    );
+  };
 
   const sectionTitle = (section: number, label: string, tone = 'text-[#FF8A33]') => (
     <>
     <p className={cn('flex min-w-0 items-center gap-1.5 px-0.5 pb-2 text-[11px] font-bold uppercase tracking-wide', tone)}>
       <span className="min-w-0 flex-1 break-words">{label}</span>
-      {stateOf(section) === 'current' && <span className="shrink-0 rounded-full bg-[#FF6A00] px-1.5 py-0.5 text-[9px] font-bold text-black">Now</span>}
+      {allOpen && stateOf(section) === 'current' && <span className="shrink-0 rounded-full bg-[#FF6A00] px-1.5 py-0.5 text-[9px] font-bold text-black">Now</span>}
+      {stateLabel(section)}
       <StateIcon state={stateOf(section)} />
     </p>
     {lockReason(section)}
@@ -302,6 +339,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
             <span className="min-w-0 flex-1 break-words">{style.shortLabel}</span>
             <StateIcon state={state} path={path} />
           </p>
+          {stateLabel(section) && <span className="self-start">{stateLabel(section)}</span>}
           {lockReason(section)}
           {startHere && <span className={cn('self-start rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none', style.pill)}>Start here</span>}
         </div>
@@ -327,6 +365,7 @@ export function PitchRoadmap({ steps, chapters, latestByChapter, allOpen = false
   return (
     <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-[#0A0A0A] p-2.5 text-white sm:p-4" aria-label="Pitch map" aria-busy={pending || undefined}>
       <section aria-label="Intro" data-map-section={INTRO} data-state={stateOf(INTRO)} className={sectionClass(INTRO, 'border-white/[0.08] bg-[#111113]')}>
+        {stateLabel(INTRO) && <p className="flex justify-end px-0.5 pb-2">{stateLabel(INTRO)}</p>}
         {stepNode({ key: 'intro', label: 'Intro' }, INTRO, { subtitle: `"${PITCH_FORK_QUESTION}"` })}
         <ul className="mt-2 list-none rounded-xl border border-white/10 bg-white/[0.03]">
           <ChapterVideoCheck

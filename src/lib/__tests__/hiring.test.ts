@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { canCancel, canResend, inviteName, inviteRoleLabel, inviteUrl, isValidInviteEmail, smsHref, statusCounts, HIRING_STATUSES } from '@/lib/hiring';
+import { canCancel, canDecideOffer, canResend, isDuplicateInviteError, isPendingOwnerResult, needsOwnerApproval, inviteName, inviteRoleLabel, inviteUrl, isValidInviteEmail, smsHref, statusCounts, HIRING_STATUSES } from '@/lib/hiring';
 import { desktopMain, hiringRow, manageRow } from '@/lib/appNav';
 
 describe('who gets the Hiring row', () => {
@@ -43,15 +43,42 @@ describe('sending an onboarding link by text', () => {
 
 describe('what can be done with a sent link', () => {
   it('only Sent and Opened links can be sent again', () => {
-    expect(HIRING_STATUSES.filter(canResend)).toEqual(['Sent', 'Opened']);
+    expect(HIRING_STATUSES.filter((status) => canResend({ hiring_status: status, token: 'abc' }))).toEqual(['Sent', 'Opened']);
   });
 
-  it('Signed and Cancelled links cannot be cancelled', () => {
-    expect(HIRING_STATUSES.filter(canCancel)).toEqual(['Sent', 'Opened', 'Expired']);
+  it('nothing can be sent without a link, and never while a Manager offer waits for the owner or after it was declined', () => {
+    for (const status of HIRING_STATUSES) expect(canResend({ hiring_status: status, token: null })).toBe(false);
+    expect(canResend({ hiring_status: 'Needs owner approval', token: 'abc' })).toBe(false);
+    expect(canResend({ hiring_status: 'Declined', token: 'abc' })).toBe(false);
+  });
+
+  it('only the owner approves or declines a waiting Manager offer; its creator can still cancel it', () => {
+    const pending = { hiring_status: 'Needs owner approval' as const };
+    expect(needsOwnerApproval(pending)).toBe(true);
+    expect(canDecideOffer(pending, 'owner')).toBe(true);
+    for (const role of ['admin', 'president', 'manager', 'rookie', null]) expect(canDecideOffer(pending, role)).toBe(false);
+    expect(canDecideOffer({ hiring_status: 'Sent' }, 'owner')).toBe(false);
+    expect(canCancel('Needs owner approval')).toBe(true);
+  });
+
+  it('knows a waiting Manager offer and a duplicate refusal from what the database answers', () => {
+    expect(isPendingOwnerResult({ approval_status: 'pending_owner' })).toBe(true);
+    expect(isPendingOwnerResult({ approval_status: 'pending_owner', token: null })).toBe(true);
+    expect(isPendingOwnerResult({ approval_status: 'approved', token: 'abc' })).toBe(false);
+    expect(isPendingOwnerResult({ token: 'abc' })).toBe(false);
+    expect(isDuplicateInviteError('Duplicate phone: already belongs to active rep Sam Lee')).toBe(true);
+    expect(isDuplicateInviteError('Duplicate email: already belongs to an open offer for Jo Park')).toBe(true);
+    expect(isDuplicateInviteError('Not allowed')).toBe(false);
+    expect(isDuplicateInviteError(null)).toBe(false);
+  });
+
+  it('Signed, Cancelled and Declined links cannot be cancelled', () => {
+    expect(HIRING_STATUSES.filter(canCancel)).toEqual(['Needs owner approval', 'Sent', 'Opened', 'Expired']);
   });
 
   it('counts each status for the filter pills', () => {
-    expect(statusCounts([{ hiring_status: 'Sent' }, { hiring_status: 'Sent' }, { hiring_status: 'Signed' }])).toEqual({ All: 3, Sent: 2, Opened: 0, Signed: 1, Expired: 0, Cancelled: 0 });
+    expect(statusCounts([{ hiring_status: 'Sent' }, { hiring_status: 'Sent' }, { hiring_status: 'Signed' }])).toEqual({ All: 3, 'Needs owner approval': 0, Sent: 2, Opened: 0, Signed: 1, Expired: 0, Cancelled: 0, Declined: 0 });
+    expect(statusCounts([{ hiring_status: 'Needs owner approval' }, { hiring_status: 'Declined' }])).toMatchObject({ All: 2, 'Needs owner approval': 1, Declined: 1 });
   });
 
   it('shows the typed name, then the joined name, and the role as Rookie or Manager', () => {

@@ -2,10 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { EXACT_LINES, PASS_SCORE, finalizeGrade } from "./grading.ts";
 
 // google/gemini-2.5-flash is retired on the gateway; this is the current Gemini Flash model that accepts video input.
 const MODEL = "google/gemini-3.8-flash";
-const PASS_SCORE = 75;
 const DAILY_CHECK_LIMIT = 10;
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const UNAVAILABLE = "AI grading is unavailable right now. Your video was not passed.";
@@ -24,7 +24,20 @@ const PITCH_CHAPTERS: { title: string; keys: string[] }[] = [
   { title: "Objections & New Closes", keys: ["objections", "new-closes"] },
 ];
 
-const SYSTEM_PROMPT = "You are a door-to-door pest control sales trainer grading a rep's end-of-chapter video. Watch the whole video: picture and sound. The rep delivers the whole chapter to camera, as if at the door. Grade on meaning and context, not exact wording. PRIMARY (about 60 points): the rep hits every part of this chapter cleanly in context and in a sensible order. For the Intro chapter the 4 core parts are: 1) Greeting, 2) Social proof (neighbors), 3) Mentioning bugs / pest control, 4) Close. For other chapters, the parts are the parts listed below, judged the same way. Do NOT penalize wording differences that do not change the meaning: different neighbor names or how many neighbors are named (for example 'John, Sally' instead of 'John, Sally, and Peter'), a different list of bugs (for example 'ants, spiders, wasps' instead of 'webs up in the peaks and a couple ants around the foundation'), dropped filler phrases, or natural paraphrasing. A part counts as hit when its meaning is delivered. SECONDARY (about 40 points): the rep is on camera, good energy, speaking clearly (not mumbling), and good eye contact with the camera (not looking away). Score 0-100. Hard cap: no person visible on camera at any point, max 40. In 'missed', list only parts or key ideas that are missing entirely; never list a script line as missed just because it was worded differently. Feedback: 2-4 short, specific, encouraging coaching notes tied to what you saw and heard, focused on the parts and the delivery checks. Never invent words that were not said.";
+const SYSTEM_PROMPT = [
+  "You are a door-to-door pest control sales trainer grading a rep's end-of-chapter video. Watch the whole video: picture and sound. The rep delivers the whole section to camera, as if at the door.",
+  "1. The score and the pass decision are about content only: did the rep deliver every beat of the section, in order? The beats are the parts listed below and the key ideas inside each part's script.",
+  "2. A beat counts when the rep says it in the script's words or in their own words with the same meaning. Swapping one example for another still counts: a different bug, a different neighbor name or number of neighbors, a different pest company name. Never list a beat as missed because it was worded differently.",
+  "3. Some lines must be said as written. When the request lists a required exact line, it must be spoken as written; put it in 'missed' if it is missing or materially altered. Small slips that keep every word of the meaning (a dropped 'guys', a contraction) are not a material change. Where the line shows [company], the rep must say a real company name such as Orkin or Terminix there.",
+  "4. Delivery (eye contact, energy, posture, fidgeting, filler words, pauses) is coaching feedback only. Put it in 'delivery_notes'. It must never lower the score.",
+  "5. Set person_visible to false only when no person is visible on camera at any point in the video.",
+  "6. Set narrated_customer_or_stage_directions to true when the rep says the customer's lines out loud or reads stage directions or parenthetical cues out loud, instead of speaking only their own lines.",
+  "7. Score 0-100 on content: 75 or more only when every beat was delivered in order and every required exact line was said as written. Each missed beat or missed exact line must bring the score under 75.",
+  "'missed': each beat or required exact line that was missing, out of order, or materially altered, named so the rep knows the exact line to fix. Empty when nothing was missed.",
+  "'feedback': at most 3 short lines on what was missed, most important first. Empty when nothing was missed.",
+  "'delivery_notes': 1 or 2 short, specific, encouraging notes on delivery.",
+  "Never invent words that were not said.",
+].join(" ");
 
 const BodySchema = z.object({
   chapter: z.number().int().min(1).max(7),
@@ -36,8 +49,10 @@ const GradeSchema = z.object({
   transcript: z.string().max(50000),
   score: z.number().int().min(0).max(100),
   missed: z.array(z.string().max(1000)).max(40),
-  feedback: z.array(z.string().max(1000)).min(2).max(4),
-  visual_notes: z.string().max(2000),
+  feedback: z.array(z.string().max(1000)).max(4),
+  delivery_notes: z.array(z.string().max(1000)).max(4),
+  person_visible: z.boolean(),
+  narrated_customer_or_stage_directions: z.boolean(),
 });
 
 interface StepRow {
@@ -172,6 +187,10 @@ Deno.serve(async (req) => {
       .map((step, index) =>
         `Part ${index + 1}: ${step.title}\n\nScript:\n${step.script_md?.trim() || "No script for this part."}\n\nCoaching notes:\n${step.coaching_md?.trim() || "No extra coaching notes."}`)
       .join("\n\n---\n\n");
+    const exactLine = EXACT_LINES[input.chapter];
+    const exactLineText = exactLine
+      ? `Required exact line for this chapter, to be said as written:\n"${exactLine}"`
+      : "This chapter has no required exact line.";
     const videoBase64 = encodeBase64(new Uint8Array(await videoFile.arrayBuffer()));
 
     const gatewayResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -189,7 +208,7 @@ Deno.serve(async (req) => {
             content: [
               {
                 type: "text",
-                text: `The attached video is the rep's end-of-chapter check. Return only the required grading tool call.\n\nChapter ${input.chapter}: ${chapterTitle}\n\nThe parts of this chapter, in order:\n\n${partsText}`,
+                text: `The attached video is the rep's end-of-chapter check. Return only the required grading tool call.\n\nChapter ${input.chapter}: ${chapterTitle}\n\n${exactLineText}\n\nThe parts of this chapter, in order:\n\n${partsText}`,
               },
               {
                 type: "video_url",
@@ -210,10 +229,12 @@ Deno.serve(async (req) => {
                   transcript: { type: "string" },
                   score: { type: "integer", minimum: 0, maximum: 100 },
                   missed: { type: "array", items: { type: "string" } },
-                  feedback: { type: "array", minItems: 2, maxItems: 4, items: { type: "string" } },
-                  visual_notes: { type: "string", description: "What was seen on camera" },
+                  feedback: { type: "array", maxItems: 3, items: { type: "string" }, description: "What was missed, most important first" },
+                  delivery_notes: { type: "array", maxItems: 2, items: { type: "string" }, description: "Delivery coaching only; never affects the score" },
+                  person_visible: { type: "boolean", description: "False only when no person is visible on camera at any point" },
+                  narrated_customer_or_stage_directions: { type: "boolean", description: "True when the rep said customer lines or read stage directions out loud" },
                 },
-                required: ["transcript", "score", "missed", "feedback", "visual_notes"],
+                required: ["transcript", "score", "missed", "feedback", "delivery_notes", "person_visible", "narrated_customer_or_stage_directions"],
                 additionalProperties: false,
               },
             },
@@ -244,16 +265,14 @@ Deno.serve(async (req) => {
     const grade = GradeSchema.safeParse(gradeInput);
     if (!grade.success) return json({ error: INVALID_GRADE }, 502);
 
-    const passed = grade.data.score >= PASS_SCORE;
-    const visualNotes = grade.data.visual_notes.trim();
-    const feedback = visualNotes ? [...grade.data.feedback, `On camera: ${visualNotes}`] : grade.data.feedback;
+    const { score, passed, feedback, missed } = finalizeGrade(grade.data);
     const { error: insertError } = await admin.from("pitch_chapter_checks").insert({
       user_id: userId,
       chapter: input.chapter,
-      score: grade.data.score,
+      score,
       passed,
       feedback,
-      missed: grade.data.missed,
+      missed,
       transcript: grade.data.transcript,
       storage_path: input.storage_path,
       duration_seconds: input.duration_seconds,
@@ -267,10 +286,10 @@ Deno.serve(async (req) => {
 
     return json({
       passed,
-      score: grade.data.score,
+      score,
       pass_score: PASS_SCORE,
       feedback,
-      missed: grade.data.missed,
+      missed,
     });
   } catch (error) {
     console.error("grade-pitch-chapter error:", error instanceof Error ? error.message : "Unknown error");
