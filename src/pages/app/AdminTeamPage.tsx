@@ -546,7 +546,8 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               <AdminUsersTab
                 users={allUsers.filter(u => !(u as any).archived)}
                 managers={managers}
-                teams={teamsSimple.map(t => ({ ...t, name: groupLabel(t.id) }))}
+                teams={teamsSimple}
+                teamLabels={Object.fromEntries(teamsSimple.map(t => [t.id, groupLabel(t.id)]))}
                 isAdmin={isAdmin}
                 isSuperAdmin={isSuperAdmin}
                 onRefresh={fetchData}

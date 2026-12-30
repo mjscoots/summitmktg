@@ -223,6 +223,7 @@ interface AdminUsersTabProps {
   users: UserRow[];
   managers: { user_id: string; full_name: string }[];
   teams: { id: string; name: string }[];
+  teamLabels?: Record<string, string>;
   isAdmin: boolean;
   isSuperAdmin: boolean;
   onRefresh: () => void;
@@ -295,6 +296,7 @@ export default function AdminUsersTab({
   users,
   managers,
   teams,
+  teamLabels = {},
   isAdmin,
   isSuperAdmin,
   onRefresh,
@@ -339,7 +341,7 @@ export default function AdminUsersTab({
 
   const getTeamName = (teamId: string | null | undefined) => {
     if (!teamId) return '-';
-    return teams.find((t) => t.id === teamId)?.name || '-';
+    return teamLabels[teamId] || (teams.some((t) => t.id === teamId) ? 'Summit Trinity' : '-');
   };
 
 
@@ -911,6 +913,7 @@ export default function AdminUsersTab({
               }))}
               managers={managers}
               teams={teams}
+              teamLabels={teamLabels}
               onRefresh={() => {
                 onRefresh();
                 setStatusFilter('active');
@@ -1049,7 +1052,7 @@ export default function AdminUsersTab({
                         <SelectContent>
                           <SelectItem value="__none__">No group</SelectItem>
                           {teams.map((t) => (
-                            <SelectItem key={t.id} value={t.id} className="text-xs">{t.name}</SelectItem>
+                            <SelectItem key={t.id} value={t.id} className="text-xs">{teamLabels[t.id] || 'Summit Trinity'}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

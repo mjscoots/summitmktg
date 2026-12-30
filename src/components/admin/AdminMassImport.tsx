@@ -14,6 +14,7 @@ interface MassImportProps {
   profiles: { user_id: string; full_name: string; email: string; phone?: string | null; region?: string | null; organization?: string | null; office_name?: string | null; direct_manager?: string | null; experience?: string | null; team_id?: string | null; onboarding_status?: string | null; status?: string | null; recruiter?: string | null; nickname?: string | null; role?: string | null }[];
   managers: { user_id: string; full_name: string }[];
   teams: { id: string; name: string }[];
+  teamLabels?: Record<string, string>;
   onRefresh: () => void;
 }
 
@@ -618,7 +619,7 @@ const LOADING_STEPS = [
 ];
 
 /* ── COMPONENT ── */
-export default function AdminMassImport({ profiles, managers, teams, onRefresh }: MassImportProps) {
+export default function AdminMassImport({ profiles, managers, teams, teamLabels = {}, onRefresh }: MassImportProps) {
   const [rawText, setRawText] = useState('');
   const [importing, setImporting] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -971,7 +972,7 @@ export default function AdminMassImport({ profiles, managers, teams, onRefresh }
                 <SelectValue placeholder="Select team..." />
               </SelectTrigger>
               <SelectContent>
-                {teams.map(t => <SelectItem key={t.id} value={t.name} className="text-xs">{t.name}</SelectItem>)}
+                {teams.map(t => <SelectItem key={t.id} value={t.name} className="text-xs">{teamLabels[t.id] || 'Summit Trinity'}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
