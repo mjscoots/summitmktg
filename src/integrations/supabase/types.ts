@@ -3366,6 +3366,22 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_welcome_posts: {
+        Row: {
+          posted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          posted_at?: string
+          user_id: string
+        }
+        Update: {
+          posted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       one_on_one_rep_order: {
         Row: {
           display_order: number
@@ -9314,6 +9330,7 @@ export type Database = {
       }
       points_season_start: { Args: Record<PropertyKey, never>; Returns: string }
       poll_channel_readable: { Args: { _poll_id: string }; Returns: boolean }
+      post_onboarding_welcome: { Args: { _uid: string }; Returns: undefined }
       post_weekly_awards: { Args: Record<PropertyKey, never>; Returns: Json }
       post_weekly_digest: { Args: Record<PropertyKey, never>; Returns: Json }
       prep_roster: {
