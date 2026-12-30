@@ -191,8 +191,8 @@ export function AnnouncementEditorModal({ open, onOpenChange, post, onSaved }: P
                 onChange={e => setAudienceTeamId(e.target.value)}
                 className="mt-2 w-full rounded-lg border border-border/30 bg-background/50 px-2.5 py-2 text-xs text-foreground"
               >
-                <option value="">Select a team...</option>
-                {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <option value="">Select a group...</option>
+                {teams.map((t, i) => <option key={t.id} value={t.id}>{"Summit Trinity group " + (i + 1)}</option>)}
               </select>
             )}
             <p className="mt-1 text-[10px] text-muted-foreground">Only the chosen audience sees the post and gets the notification.</p>

@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { tierOf, type Tier } from '@/lib/tiers';
+import { isManagerOrAbove } from '@/lib/roles';
 
 export interface NavDest {
   key: string;
@@ -372,8 +373,10 @@ export interface SidebarNav {
 export function sidebarNav(vertical: string | null | undefined, role?: string | null, experience?: string | null): SidebarNav {
   const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
   const manage = manageRow(role, experience);
+  // Same audience as the /app/hiring route (ManageAccessGate).
+  const hiring = isManagerOrAbove(role) || experience === 'veteran' ? ALL.hiring : null;
   return {
-    main: manage ? [...items, manage] : items,
+    main: [...items, ...(manage ? [manage] : []), ...(hiring ? [hiring] : [])],
     afterGap: [ALL.team],
     account: [ALL.profile, ALL.settings],
   };

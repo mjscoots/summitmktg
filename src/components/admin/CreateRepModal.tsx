@@ -189,10 +189,10 @@ export function CreateRepModal({ open, onOpenChange, managers, teams, onSuccess 
             </div>
 
             <div>
-              <Label className="text-white/60 text-xs">Team</Label>
+              <Label className="text-white/60 text-xs">Manager's group</Label>
               <Select value={teamId} onValueChange={setTeamId}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-white mt-1">
-                  <SelectValue placeholder="Select team" />
+                  <SelectValue placeholder="Select a manager's group" />
                 </SelectTrigger>
                 <SelectContent className="bg-black border-white/10">
                   {teams.map(t => (

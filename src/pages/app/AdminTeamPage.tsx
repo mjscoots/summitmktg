@@ -150,6 +150,14 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
   const [editTeam, setEditTeam] = useState<TeamRow | null>(null);
   const [editTeamName, setEditTeamName] = useState('');
   const [deleteTeam, setDeleteTeam] = useState<TeamRow | null>(null);
+  // Display label only. Team ids and data stay as they are.
+  const groupLabel = (id: string) => {
+    const team = teams.find((t) => t.id === id);
+    const manager = team?.leader_id ? managers.find((m) => m.user_id === team.leader_id)?.full_name : null;
+    if (manager) return manager + "'s group";
+    const idx = teamsSimple.findIndex((t) => t.id === id);
+    return idx >= 0 ? "Summit Trinity group " + (idx + 1) : "Summit Trinity group";
+  };
   const [reassignTeamId, setReassignTeamId] = useState('');
   const [approvalShowHistory, setApprovalShowHistory] = useState(false);
   const [decidedOpen, setDecidedOpen] = useState(false);
@@ -538,7 +546,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               <AdminUsersTab
                 users={allUsers.filter(u => !(u as any).archived)}
                 managers={managers}
-                teams={teamsSimple}
+                teams={teamsSimple.map(t => ({ ...t, name: groupLabel(t.id) }))}
                 isAdmin={isAdmin}
                 isSuperAdmin={isSuperAdmin}
                 onRefresh={fetchData}
@@ -998,7 +1006,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
         </Tabs>
 
         {/* Modals */}
-        <CreateRepModal open={createOpen} onOpenChange={setCreateOpen} managers={managers} teams={teamsSimple} onSuccess={fetchData} />
+        <CreateRepModal open={createOpen} onOpenChange={setCreateOpen} managers={managers} teams={teamsSimple.map(t => ({ ...t, name: groupLabel(t.id) }))} onSuccess={fetchData} />
 
         {/* Edit User Modal */}
         <Dialog open={!!editUser} onOpenChange={(open) => !open && setEditUser(null)}>
@@ -1084,13 +1092,13 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
         <AlertDialog open={!!deleteTeam} onOpenChange={(open) => !open && setDeleteTeam(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete Team: {deleteTeam?.name}?</AlertDialogTitle>
+              <AlertDialogTitle>Delete {deleteTeam ? groupLabel(deleteTeam.id) : 'group'}?</AlertDialogTitle>
               <AlertDialogDescription>
                 {deleteTeam && deleteTeam.member_count > 0 ? (
                   <>This team has {deleteTeam.member_count} member(s). Reassign them first:<br />
                     <select className="input-field w-full mt-2" value={reassignTeamId} onChange={e => setReassignTeamId(e.target.value)}>
-                      <option value="">Select team to reassign to...</option>
-                      {teamsSimple.filter(t => t.id !== deleteTeam?.id).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      <option value="">Select a manager's group to reassign to...</option>
+                      {teamsSimple.filter(t => t.id !== deleteTeam?.id).map(t => <option key={t.id} value={t.id}>{groupLabel(t.id)}</option>)}
                     </select>
                   </>
                 ) : 'This will permanently delete this team.'}

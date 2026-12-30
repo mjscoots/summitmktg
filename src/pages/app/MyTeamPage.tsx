@@ -1226,10 +1226,10 @@ export default function MyTeamPage() {
                   onChange={e => setTeamFilter(e.target.value)}
                   className="appearance-none w-full sm:w-auto pl-3 pr-9 py-2 text-sm rounded-md bg-card/50 border border-white/[0.08] text-foreground"
                 >
-                  <option value="all">All teams</option>
+                  <option value="all">All managers' groups</option>
                   {teams.map(t => (
                     <option key={t.id} value={t.id}>
-                      {t.name}
+                      {(t.leader_id && nameOfUser.get(t.leader_id)) ? nameOfUser.get(t.leader_id) + "'s group" : "Summit Trinity group " + (teams.indexOf(t) + 1)}
                     </option>
                   ))}
                 </select>

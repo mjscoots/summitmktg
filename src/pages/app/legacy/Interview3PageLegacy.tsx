@@ -57,7 +57,8 @@ export default function Interview3Page() {
   const navigate = useNavigate();
   const { profile, isLoading, user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
+  const [teams, setTeams] = useState<{ id: string; name: string; leader_id?: string | null }[]>([]);
+  const [teamLeaders, setTeamLeaders] = useState<Record<string, string>>({});
   const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
   const [filteredManagers, setFilteredManagers] = useState<ManagerOption[]>([]);
   const [managerSearch, setManagerSearch] = useState('');
@@ -99,8 +100,13 @@ export default function Interview3Page() {
 
   useEffect(() => {
     const fetchTeams = async () => {
-      const { data } = await supabase.from('teams').select('id, name').eq('retired', false).order('name');
+      const { data } = await supabase.from('teams').select('id, name, leader_id').eq('retired', false).order('name');
       setTeams(data || []);
+      const leaderIds = [...new Set((data || []).map((t) => t.leader_id).filter(Boolean))] as string[];
+      if (leaderIds.length) {
+        const { data: leaders } = await supabase.from('profiles').select('user_id, full_name').in('user_id', leaderIds);
+        setTeamLeaders(Object.fromEntries((leaders || []).filter((p) => p.full_name).map((p) => [p.user_id, p.full_name as string])));
+      }
     };
     fetchTeams();
   }, []);
@@ -131,7 +137,7 @@ export default function Interview3Page() {
   useEffect(() => {
     if (!managerSearch.trim()) { setFilteredManagers(managerOptions); return; }
     const q = managerSearch.toLowerCase();
-    setFilteredManagers(managerOptions.filter(m => m.full_name.toLowerCase().includes(q) || (m.team_name && m.team_name.toLowerCase().includes(q))).slice(0, 20));
+    setFilteredManagers(managerOptions.filter(m => m.full_name.toLowerCase().includes(q)).slice(0, 20));
   }, [managerSearch, managerOptions]);
 
   useEffect(() => {
@@ -172,7 +178,7 @@ export default function Interview3Page() {
           'Sent Intro': formData.sentIntroDone ? 'Yes' : 'No',
           'Other Questions': formData.otherQuestions,
           'Final Outcome': formData.outcome === 'contract_signed' ? 'Paperwork signed' : 'Paperwork sent, unsigned',
-          'Team Assignment': hasTeam ? `${teamName} → ${formData.reportsTo?.full_name}` : 'Not assigned',
+          'Team Assignment': hasTeam ? (formData.reportsTo?.full_name ? 'Summit Trinity → ' + formData.reportsTo.full_name : 'Summit Trinity') : 'Not assigned',
         },
       });
       localStorage.setItem('summit_interview_responses', JSON.stringify(responses));
@@ -186,7 +192,7 @@ export default function Interview3Page() {
         const teamWideExpiry = new Date(); teamWideExpiry.setDate(teamWideExpiry.getDate() + 7);
         notifPromises.push(supabase.from('team_notifications').insert({ team_id: formData.teamId, type: 'team_wide', signer_user_id: user?.id || '', signer_name: formData.interviewerName, new_rep_name: formData.recruitName, expires_at: teamWideExpiry.toISOString() }));
         await Promise.allSettled(notifPromises);
-        toast.success(`${formData.recruitName} added to ${teamName} under ${formData.reportsTo.full_name}`);
+        toast.success(`${formData.recruitName} added to Summit Trinity under ${formData.reportsTo.full_name}`);
       } else {
         toast.success('Interview submitted');
       }
@@ -354,22 +360,22 @@ export default function Interview3Page() {
 
           {/* Team Assignment */}
           <div className="pt-4 border-t border-border/40">
-            <p className="text-base font-semibold text-foreground mb-4">Team Assignment</p>
+            <p className="text-base font-semibold text-foreground mb-4">Manager Assignment</p>
             <div className="space-y-4">
               <div>
-                <FieldLabel required={false}>Assign to Team</FieldLabel>
+                <FieldLabel required={false}>Assign to Manager's Group</FieldLabel>
                 <Select value={formData.teamId} onValueChange={(v) => setFormData(prev => ({ ...prev, teamId: v, reportsTo: v === '__none__' ? null : prev.reportsTo }))}>
-                  <SelectTrigger><SelectValue placeholder="Select a team" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Select a manager group" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">Assign later</SelectItem>
-                    {teams.map(team => <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>)}
+                    {teams.map((team, i) => <SelectItem key={team.id} value={team.id}>{(team.leader_id && teamLeaders[team.leader_id]) ? teamLeaders[team.leader_id] + "'s group" : "Summit Trinity group " + (i + 1)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <FieldLabel required={false}>Direct Manager</FieldLabel>
                 {!hasTeam ? (
-                  <div className="px-3.5 py-2.5 bg-muted/20 border border-border/40 rounded-lg text-sm text-muted-foreground/50">Select a team first</div>
+                  <div className="px-3.5 py-2.5 bg-muted/20 border border-border/40 rounded-lg text-sm text-muted-foreground/50">Select a group first</div>
                 ) : (
                   <div ref={managerRef} className="relative">
                     {formData.reportsTo ? (
@@ -378,7 +384,7 @@ export default function Interview3Page() {
                           <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center"><User className="w-3.5 h-3.5 text-primary" /></div>
                           <div>
                             <p className="text-sm font-medium">{formData.reportsTo.full_name}</p>
-                            <p className="text-[11px] text-muted-foreground">{formData.reportsTo.role} • {formData.reportsTo.team_name}</p>
+                            <p className="text-[11px] text-muted-foreground">{formData.reportsTo.role}</p>
                           </div>
                         </div>
                         <button type="button" onClick={() => setFormData(prev => ({ ...prev, reportsTo: null }))} className="text-xs text-muted-foreground hover:text-foreground">Change</button>
@@ -401,7 +407,7 @@ export default function Interview3Page() {
                                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0"><User className="w-4 h-4 text-primary" /></div>
                                   <div className="flex-1 min-w-0">
                                     <p className="font-medium text-foreground truncate">{m.full_name}</p>
-                                    <p className="text-xs text-muted-foreground truncate">{m.role} • {m.team_name || 'No team'}</p>
+                                    <p className="text-xs text-muted-foreground truncate">{m.role}</p>
                                   </div>
                                 </button>
                               </li>

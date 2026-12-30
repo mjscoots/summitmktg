@@ -407,7 +407,7 @@ function generateInsights(
   const segments = [
     { name: 'Direct Rookies', earnings: totalRookieEarnings },
     { name: 'Direct Vets', earnings: totalVetEarnings },
-    ...teamResults.map((r, i) => ({ name: teamRows[i]?.name || `Team ${i + 1}`, earnings: r.earnings })),
+    ...teamResults.map((r, i) => ({ name: teamRows[i]?.name || `Group ${i + 1}`, earnings: r.earnings })),
   ].filter(s => s.earnings > 0);
 
   if (segments.length > 1) {
@@ -564,8 +564,8 @@ export default function DownlineGrowthCalculator() {
     attrition: v.attritionStr === '' ? -1 : (parseFloat(v.attritionStr) ?? -1),
   })), [vetRowStates]);
 
-  const teamRows: TeamRow[] = useMemo(() => teamRowStates.map(t => ({
-    id: t.id, name: t.name || 'Unnamed',
+  const teamRows: TeamRow[] = useMemo(() => teamRowStates.map((t, i) => ({
+    id: t.id, name: `Group ${i + 1}`,
     useManualRevenue: t.useManualRevenue,
     manualActiveRevenue: parseNum(t.manualActiveStr),
     numRookies: parseNum(t.numRookiesStr),
@@ -622,7 +622,7 @@ export default function DownlineGrowthCalculator() {
 
   const addTeam = () => {
     setTeamRowStates(p => [...p, {
-      id: nextId(), name: `Team ${p.length + 1}`, useManualRevenue: false,
+      id: nextId(), name: `Group ${p.length + 1}`, useManualRevenue: false,
       manualActiveStr: '', numRookiesStr: '5', numVetsStr: '0',
       avgRookieServicedStr: '150,000', avgVetActiveStr: '250,000',
       rookieAttrStr: '', vetAttrStr: '', cancelStr: '', leadRateStr: '', expanded: true,
@@ -638,7 +638,7 @@ export default function DownlineGrowthCalculator() {
   const allSegments = [
     { name: 'Direct Rookies', earnings: result.totalRookieEarnings },
     { name: 'Direct Vets', earnings: result.totalVetEarnings },
-    ...result.teamResults.map((r, i) => ({ name: teamRows[i]?.name || `Team ${i + 1}`, earnings: r.earnings })),
+    ...result.teamResults.map((r, i) => ({ name: teamRows[i]?.name || `Group ${i + 1}`, earnings: r.earnings })),
   ].filter(s => s.earnings > 0);
   const strongest = allSegments.length > 0 ? allSegments.reduce((a, b) => a.earnings > b.earnings ? a : b) : null;
   const weakest = allSegments.length > 1 ? allSegments.reduce((a, b) => a.earnings < b.earnings ? a : b) : null;
@@ -688,7 +688,7 @@ export default function DownlineGrowthCalculator() {
               ...(result.personalResult.earnings > 0 ? [{ label: 'Personal', value: fmt(result.personalResult.earnings), color: 'text-primary' }] : []),
               { label: 'From Rookies', value: fmt(result.totalRookieEarnings), color: 'text-blue-400' },
               { label: 'From Vets', value: fmt(result.totalVetEarnings), color: 'text-primary' },
-              { label: 'From Teams', value: fmt(result.totalTeamEarnings), color: 'text-primary' },
+              { label: 'From Groups', value: fmt(result.totalTeamEarnings), color: 'text-primary' },
             ].map(s => (
               <div key={s.label} className="rounded-lg p-2 text-center border border-border/10 bg-muted/5">
                 <p className="text-[8px] text-muted-foreground uppercase tracking-wider">{s.label}</p>
@@ -905,21 +905,21 @@ export default function DownlineGrowthCalculator() {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Target className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Teams</h3>
+            <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">Groups</h3>
             <InfoTip text="Teams with their own team lead. You earn the override spread: your deal minus their team deal." />
           </div>
           <button type="button" onClick={addTeam} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-500/10 text-primary text-[10px] font-bold uppercase tracking-wider hover:bg-purple-500/20 transition-all border border-purple-500/20">
-            <Plus className="w-3 h-3" /> Add Team
+            <Plus className="w-3 h-3" /> Add Group
           </button>
         </div>
 
         {teamRowStates.length === 0 && (
-          <p className="text-xs text-muted-foreground text-center py-3">No teams added. Tap "Add Team" to model team override earnings.</p>
+          <p className="text-xs text-muted-foreground text-center py-3">No groups added. Tap "Add Group" to model override earnings.</p>
         )}
 
         {teamRows.length > 0 && (
           <div className="flex items-center justify-between mb-3 px-2 py-1.5 rounded-lg bg-purple-500/5 border border-purple-500/10 text-[10px]">
-            <span className="text-muted-foreground uppercase font-semibold">Team Subtotal</span>
+            <span className="text-muted-foreground uppercase font-semibold">Group Subtotal</span>
             <span className="text-primary font-bold">{fmt(result.totalTeamEarnings)}</span>
           </div>
         )}
@@ -932,8 +932,7 @@ export default function DownlineGrowthCalculator() {
               <div key={t.id} {...(isLast ? { 'data-last-row': '' } : {})} className="rounded-xl border border-border/30 bg-muted/5 overflow-hidden">
                 <div className="flex items-center gap-2 p-3 cursor-pointer" onClick={() => updateTeam(t.id, 'expanded', !t.expanded)}>
                   {t.expanded ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-                  <input value={t.name} onChange={e => updateTeam(t.id, 'name', e.target.value)} onClick={e => e.stopPropagation()}
-                    className="bg-transparent text-xs font-bold text-foreground border-none outline-none w-28" />
+                  <span className="text-xs font-bold text-foreground w-28">Group {i + 1}</span>
                   {tr && (
                     <div className="ml-auto flex items-center gap-3 text-[10px]">
                       <span className="text-muted-foreground">Deal: <span className="text-foreground font-bold">{pct(tr.teamLeadDeal)}</span></span>
@@ -959,7 +958,7 @@ export default function DownlineGrowthCalculator() {
                     </div>
 
                     {t.useManualRevenue ? (
-                      <CurrencyInput small value={t.manualActiveStr} onChange={v => updateTeam(t.id, 'manualActiveStr', v)} label="Total Team Active Revenue" icon={DollarSign} placeholder="e.g. 1,000,000" />
+                      <CurrencyInput small value={t.manualActiveStr} onChange={v => updateTeam(t.id, 'manualActiveStr', v)} label="Total Group Active Revenue" icon={DollarSign} placeholder="e.g. 1,000,000" />
                     ) : (
                       <>
                         <div className="grid grid-cols-2 gap-2">
@@ -983,12 +982,12 @@ export default function DownlineGrowthCalculator() {
                       </>
                     )}
 
-                    <PctInput small value={t.leadRateStr} onChange={v => updateTeam(t.id, 'leadRateStr', v)} label="Team lead rate" hint="Optional. Leave blank to use the bracket table." />
+                    <PctInput small value={t.leadRateStr} onChange={v => updateTeam(t.id, 'leadRateStr', v)} label="Group lead rate" hint="Optional. Leave blank to use the bracket table." />
 
                     {tr && tr.teamActiveRevenue > 0 && (
                       <div className="p-2 rounded-lg bg-muted/10 border border-border/15 space-y-1 text-[10px] font-mono">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Team Active Revenue</span><span>{fmt(tr.teamActiveRevenue)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Team Lead Deal</span><span>{pct(tr.teamLeadDeal)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Group Active Revenue</span><span>{fmt(tr.teamActiveRevenue)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Group Lead Deal</span><span>{pct(tr.teamLeadDeal)}</span></div>
                         <div className="flex justify-between"><span className="text-muted-foreground">Your Deal</span><span>{pct(result.topDeal)}</span></div>
                         <div className="flex justify-between font-bold text-foreground border-t border-border/20 pt-1"><span>Override Spread</span><span>{pct(tr.overrideSpread)}</span></div>
                         <div className="flex justify-between font-bold text-primary"><span>Contribution</span><span>{fmt(tr.earnings)}</span></div>
@@ -1091,7 +1090,7 @@ export default function DownlineGrowthCalculator() {
                     )}
                     {opportunityMap.controllable.weakTeams > 0 && (
                       <div className="rounded-lg p-2 bg-primary/5 border border-primary/10 text-center">
-                        <p className="text-muted-foreground uppercase">Normalize Teams</p>
+                        <p className="text-muted-foreground uppercase">Normalize Groups</p>
                         <p className="text-primary font-bold">{fmt(opportunityMap.controllable.weakTeams)}</p>
                       </div>
                     )}
@@ -1135,7 +1134,7 @@ export default function DownlineGrowthCalculator() {
               {[
                 { label: '+1 Direct Rookie', apply: addRookie },
                 { label: '+1 Direct Vet', apply: addVet },
-                { label: '+1 New Team', apply: addTeam },
+                { label: '+1 New Group', apply: addTeam },
                 { label: 'Reduce Attrition 5%', apply: () => setAssumptions(a => ({ ...a, rookieAttrition: Math.max(0, a.rookieAttrition - 5), vetAttrition: Math.max(0, a.vetAttrition - 5) })) },
                 { label: 'Better Retention 5%', apply: () => setAssumptions(a => ({ ...a, cancellationReduction: Math.max(0, a.cancellationReduction - 5) })) },
               ].map(s => (

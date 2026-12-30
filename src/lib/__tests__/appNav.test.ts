@@ -29,19 +29,19 @@ describe('who gets Team and the one Manage row', () => {
     }
   });
 
-  it('Members is last in the sidebar list, straight after Manage, in every workspace', () => {
+  it('Members is last in the sidebar list, after Manage and Hiring, in every workspace', () => {
     for (const vertical of ['Pest', 'Fiber', 'Life']) {
       for (const role of ['manager', 'president', 'admin', 'owner']) {
         const main = desktopMain(vertical, role, 'veteran');
-        expect(labels(main).slice(-2)).toEqual(['Manage', 'Members']);
+        expect(labels(main).slice(-3)).toEqual(['Manage', 'Hiring', 'Members']);
         expect(paths(main).filter((path) => path === '/app/manage')).toHaveLength(1);
       }
       expect(labels(desktopMain(vertical, 'rookie', 'rookie')).slice(-1)).toEqual(['Members']);
     }
   });
 
-  it('Pest manager order is Home, Learn, Ask Trinity, Chat, Events, Leaderboard, Manage, then Members', () => {
-    expect(labels(desktopMain('Pest', 'manager', 'veteran'))).toEqual(['Home', 'Learn', 'Ask Trinity', 'Chat', 'Events', 'Leaderboard', 'Manage', 'Members']);
+  it('Pest manager order is Home, Learn, Ask Trinity, Chat, Events, Leaderboard, Manage, Hiring, then Members', () => {
+    expect(labels(desktopMain('Pest', 'manager', 'veteran'))).toEqual(['Home', 'Learn', 'Ask Trinity', 'Chat', 'Events', 'Leaderboard', 'Manage', 'Hiring', 'Members']);
     expect(labels(desktopMain('Pest', 'rookie', 'rookie'))).toEqual(['Home', 'Learn', 'Ask Trinity', 'Chat', 'Events', 'Leaderboard', 'Members']);
   });
 

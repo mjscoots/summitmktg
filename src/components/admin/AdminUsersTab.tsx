@@ -1041,13 +1041,13 @@ export default function AdminUsersTab({
                     </div>
 
                     <div className="p-3 bg-muted/30 rounded-lg space-y-2">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Change Team</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Change Group</p>
                       <Select onValueChange={(v) => handleUpdateTeam(detailUser.user_id, v)}>
                         <SelectTrigger className="h-8 bg-background/70 text-xs">
-                          <SelectValue placeholder="Select team..." />
+                          <SelectValue placeholder="Select a manager's group..." />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="__none__">No Team</SelectItem>
+                          <SelectItem value="__none__">No group</SelectItem>
                           {teams.map((t) => (
                             <SelectItem key={t.id} value={t.id} className="text-xs">{t.name}</SelectItem>
                           ))}
