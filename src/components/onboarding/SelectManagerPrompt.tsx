@@ -177,9 +177,9 @@ export function SelectManagerPrompt() {
                   <span className="block truncate text-sm font-medium">
                     {manager.full_name || 'Unnamed manager'}
                   </span>
-                  {(manager.team_name || manager.office_name) && (
+                  {manager.office_name && manager.office_name !== manager.team_name && (
                     <span className="block truncate text-xs text-muted-foreground">
-                      {manager.team_name || manager.office_name}
+                      {manager.office_name}
                     </span>
                   )}
                 </span>

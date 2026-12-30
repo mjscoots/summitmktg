@@ -625,15 +625,6 @@ export function MemberProfileModal({
                 </div>
               </div>
 
-              {/* Team */}
-              <div className="flex items-center gap-3 p-3 rounded-lg" style={{ background: `hsl(${teamColor.hsl} / 0.06)` }}>
-                <Building2 className={cn("w-5 h-5 flex-shrink-0", teamColor.text)} />
-                <div>
-                  <p className="text-xs text-muted-foreground">Team</p>
-                  <p className={cn("text-sm font-semibold", teamColor.text)}>{getPillarName(member.pillar)}</p>
-                </div>
-              </div>
-
               {/* Reports To */}
               <div className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg">
                 <UserCheck className="w-5 h-5 text-muted-foreground flex-shrink-0" />

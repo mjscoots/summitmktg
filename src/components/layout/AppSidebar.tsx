@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { useUnreadChat } from '@/hooks/useUnreadChat';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
-import { desktopMain, ownerAccessRow, type NavDest } from '@/lib/appNav';
+import { sidebarNav, ownerTabRow, type NavDest } from '@/lib/appNav';
 import { isLearnPath, isManagePath, isTeamPath, under } from '@/lib/navActive';
 
 
@@ -28,7 +28,7 @@ type NavItem = NavDest;
 export function AppSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { role, profile, signOut } = useAuth();
+  const { role, realRole, isViewingAs, profile, signOut } = useAuth();
   const { state, setOpenMobile, isMobile } = useSidebar();
   const collapsed = state === 'collapsed';
   const { unreadCount: unreadChat, markRead: markChatRead } = useUnreadChat();
@@ -80,8 +80,8 @@ export function AppSidebar() {
   };
 
   // One flat list: the main places, Team, then Manage last for everyone who is not a first-year rep.
-  const visibleMainNavItems: NavItem[] = desktopMain(activeVertical, role, profile?.experience);
-  const ownerAccess = ownerAccessRow(role);
+  const nav = sidebarNav(activeVertical, role, profile?.experience);
+  const ownerTab = ownerTabRow(realRole, isViewingAs);
 
 
 
@@ -167,11 +167,11 @@ export function AppSidebar() {
 
 
       <SidebarContent className="px-2 py-1 flex flex-col flex-1">
-        {/* Main nav */}
+        {/* Main nav: Home ... Leaderboard, Manage */}
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="space-y-0.5">
-              {visibleMainNavItems.map((item) => (
+              {nav.main.map((item) => (
                 <SidebarMenuItem key={item.path}>
                   <NavButton item={item} active={isActive(item.path)} badge={getBadge(item.path)} />
                 </SidebarMenuItem>
@@ -180,20 +180,34 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {ownerAccess && (
-          <SidebarGroup className="mt-1 border-t pt-2" style={{ borderColor: 'hsl(var(--border))' }}>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <NavButton item={ownerAccess} active={isActive(ownerAccess.path)} badge={0} />
+        {/* Visual gap, then Members */}
+        <SidebarGroup className="mt-3 border-t pt-3" style={{ borderColor: 'hsl(var(--border))' }} data-nav-gap>
+          <SidebarGroupContent>
+            <SidebarMenu className="space-y-0.5">
+              {nav.afterGap.map((item) => (
+                <SidebarMenuItem key={item.path}>
+                  <NavButton item={item} active={isActive(item.path)} badge={0} />
                 </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
         {/* Spacer */}
         <div className="flex-1" />
+
+        {/* Account at the bottom: Profile, Settings */}
+        <SidebarGroup className="border-t pt-2" style={{ borderColor: 'hsl(var(--border))' }}>
+          <SidebarGroupContent>
+            <SidebarMenu className="space-y-0.5">
+              {nav.account.map((item) => (
+                <SidebarMenuItem key={item.path}>
+                  <NavButton item={item} active={isActive(item.path)} badge={0} />
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
       </SidebarContent>
 
@@ -248,6 +262,32 @@ export function AppSidebar() {
           <LogOut className="w-4 h-4" strokeWidth={1.75} />
           {!collapsed && <span className="text-xs">Log out</span>}
         </button>
+      {/* OWNER: bright gold, the very bottom of the nav, owner login only */}
+        {ownerTab && (
+          <SidebarGroup className="pt-1" data-owner-tab>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <button
+                    data-tour="owner"
+                    data-active={isActive(ownerTab.path) ? 'true' : undefined}
+                    aria-current={isActive(ownerTab.path) ? 'page' : undefined}
+                    onClick={() => { navigate(ownerTab.path); if (isMobile) setOpenMobile(false); }}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-[13px] font-bold tracking-wide transition-colors',
+                      'border-[#FFD700]/60 bg-[#FFD700]/15 text-[#FFD700] hover:bg-[#FFD700]/25',
+                      collapsed && 'justify-center px-2'
+                    )}
+                  >
+                    <ownerTab.icon className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={2} />
+                    {!collapsed && <span className="truncate">{ownerTab.label}</span>}
+                  </button>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
       </SidebarFooter>
     </Sidebar>
   );

@@ -87,7 +87,6 @@ export function VerticalRequestsPanel() {
               <p className="text-sm font-semibold text-foreground">{r.rep_name || 'Rep'}</p>
               <p className="text-xs text-muted-foreground">
                 Asking for {r.vertical_name}
-                {r.team_name ? ` · ${r.team_name}` : ''}
                 {r.manager_name ? ` · manager ${r.manager_name}` : ''}
               </p>
             </div>

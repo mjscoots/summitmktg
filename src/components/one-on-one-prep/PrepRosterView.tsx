@@ -60,7 +60,6 @@ export function PrepRosterView({ groups, loggedIds, loading, search, setSearch, 
                         <span className="block truncate text-sm font-medium text-foreground">{p.full_name}</span>
                         <span className="block truncate text-[11px] text-muted-foreground">
                           {p.is_vet ? 'Vet' : 'Rookie'} · {nextYearLabel(p.rep_year)} for 2027
-                          {p.team_name ? ` · ${p.team_name}` : ''}
                         </span>
                       </span>
                       {done ? (

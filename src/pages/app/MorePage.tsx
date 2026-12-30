@@ -1,18 +1,15 @@
-import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, LogOut, MessageSquare } from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FeedbackDialog } from '@/components/feedback/FeedbackDialog';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
-import { hiringRow, manageRow, moreGroups, moreTopRows, ownerAccessRow, phoneBar, type NavDest } from '@/lib/appNav';
+import { sidebarNav, ownerTabRow, type NavDest } from '@/lib/appNav';
 import { WorkspaceSegmented } from '@/components/workspace/WorkspaceSegmented';
 import { InstallAppHint } from '@/components/shared/InstallAppHint';
 import { ViewAsSwitcher } from '@/components/layout/ViewAsSwitcher';
 
-const storeKey = (title: string) => `more:open:${title.toLowerCase().replace(/\s+/g, '-')}`;
 
 /**
  * More: everything the phone bar does not carry, grouped by the job it belongs
@@ -40,44 +37,10 @@ function PlainRow({ item, onOpen }: { item: NavDest; onOpen: (path: string) => v
 
 export default function MorePage() {
   const navigate = useNavigate();
-  const { role, profile, signOut } = useAuth();
+  const { role, realRole, isViewingAs, profile, signOut } = useAuth();
   const { activeVertical } = useWorkspace();
-  const topRows = moreTopRows(role, profile?.experience);
-  const manage = manageRow(role, profile?.experience);
-  const ownerAccess = ownerAccessRow(role);
-  const hiring = hiringRow(role, profile?.experience);
-  // Places already on the phone bar or in the first rows are not listed twice.
-  const shownElsewhere = new Set([...phoneBar(), ...topRows].map((item) => item.path));
-  const groups = moreGroups(activeVertical, role, profile?.experience)
-    .map((group) => ({ ...group, items: group.items.filter((item) => !shownElsewhere.has(item.path)) }))
-    .filter((group) => group.items.length > 0);
-
-  const [open, setOpen] = useState<Record<string, boolean>>(() => {
-    const next: Record<string, boolean> = {};
-    groups.forEach((g, i) => {
-      let stored: string | null = null;
-      try {
-        stored = localStorage.getItem(storeKey(g.title));
-      } catch {
-        stored = null;
-      }
-      next[g.title] = stored === null ? i === 0 : stored === '1';
-    });
-    return next;
-  });
-
-  const toggle = useCallback((title: string) => {
-    setOpen((prev) => {
-      const value = !prev[title];
-      try {
-        localStorage.setItem(storeKey(title), value ? '1' : '0');
-      } catch {
-        // A private window with no storage still toggles for this visit.
-      }
-      return { ...prev, [title]: value };
-    });
-  }, []);
-
+  const nav = sidebarNav(activeVertical, role, profile?.experience);
+  const ownerTab = ownerTabRow(realRole, isViewingAs);
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl space-y-8 px-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-8 md:space-y-12 md:px-8 md:pt-12 lg:pb-12">
@@ -89,78 +52,19 @@ export default function MorePage() {
           <WorkspaceSegmented />
         </div>
 
-        <div className="space-y-2">
-          {topRows.map((item) => <PlainRow key={item.key} item={item} onOpen={navigate} />)}
+        {/* Dec 30 2026 order: Home, Learn, Ask Trinity, Chat, Events, Leaderboard, Manage, gap, Members, Profile, Settings, then gold OWNER. */}
+        <div className="space-y-2" data-more-main>
+          {nav.main.map((item) => <PlainRow key={item.key} item={item} onOpen={navigate} />)}
         </div>
 
-        <div className="motion-stagger space-y-8">
-        {groups.map((group) => {
-          const isOpen = Boolean(open[group.title]);
-          return (
-            <Collapsible
-              key={group.title}
-              open={isOpen}
-              onOpenChange={() => toggle(group.title)}
-              className="space-y-2"
-            >
-              <CollapsibleTrigger className="press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 text-left transition-colors hover:bg-secondary">
-                <span className="flex-1 truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {group.title}
-                </span>
-                <span className="text-[13px] tabular-nums text-muted-foreground">{group.items.length}</span>
-                <ChevronRight
-                  className={
-                    'h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform duration-200 ' +
-                    (isOpen ? 'rotate-90' : '')
-                  }
-                />
-              </CollapsibleTrigger>
-
-              <CollapsibleContent className="overflow-hidden data-[state=open]:collapse-open data-[state=closed]:collapse-closed">
-                <div className="space-y-2">
-                  {group.items.map((item) => (
-                    <button
-                      key={item.key}
-                      onClick={() => navigate(item.path)}
-                      data-nav-row={item.key}
-                      className={
-                        'press flex min-h-[60px] w-full items-center gap-4 rounded bg-card px-5 py-3 text-left transition-colors hover:bg-secondary'
-                      }
-                    >
-                      <span
-                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
-                        style={{
-                          background: 'hsl(var(--secondary))',
-                          color: 'hsl(var(--primary))',
-                        }}
-                      >
-                        <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                      </span>
-                      <span className="min-w-0 flex-1" data-nav-label={item.key}>
-                        <span className="flex items-center gap-2 text-[15px] text-foreground">
-                          {item.label}
-                        </span>
-                        {item.purpose && (
-                          <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
-                            {item.purpose}
-                          </span>
-                        )}
-                      </span>
-                      <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                    </button>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          );
-        })}
+        <div className="space-y-2 border-t border-border/60 pt-6" data-more-members>
+          {nav.afterGap.map((item) => <PlainRow key={item.key} item={item} onOpen={navigate} />)}
         </div>
 
-        {hiring && <PlainRow item={hiring} onOpen={navigate} />}
-
-        {ownerAccess && <PlainRow item={ownerAccess} onOpen={navigate} />}
-
-        {manage && <PlainRow item={manage} onOpen={navigate} />}
+        <div className="space-y-2 border-t border-border/60 pt-6" data-more-account>
+          <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
+          {nav.account.map((item) => <PlainRow key={item.key} item={item} onOpen={navigate} />)}
+        </div>
 
         <ViewAsSwitcher />
 
@@ -188,6 +92,21 @@ export default function MorePage() {
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
           Log out
         </button>
+        {ownerTab && (
+          <button
+            onClick={() => navigate(ownerTab.path)}
+            data-nav-row="owner"
+            data-owner-tab
+            className="flex min-h-[60px] w-full items-center gap-4 rounded border border-[#FFD700]/60 bg-[#FFD700]/15 px-5 py-3 text-left transition-colors hover:bg-[#FFD700]/25"
+          >
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[#FFD700]/25 text-[#FFD700]">
+              <ownerTab.icon className="h-[18px] w-[18px]" strokeWidth={2} />
+            </span>
+            <span className="min-w-0 flex-1 text-[15px] font-bold tracking-wide text-[#FFD700]">{ownerTab.label}</span>
+            <ChevronRight className="h-4 w-4 flex-shrink-0 text-[#FFD700]" />
+          </button>
+        )}
+
       </div>
     </AppLayout>
   );

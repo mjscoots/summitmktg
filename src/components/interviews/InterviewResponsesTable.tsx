@@ -109,20 +109,7 @@ export function InterviewResponsesTable() {
           />
         </div>
 
-        {/* Pillar Filter */}
-        <Select value={pillarFilter} onValueChange={setPillarFilter}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Pillars" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Pillars</SelectItem>
-            {teams.map(team => (
-              <SelectItem key={team.slug} value={team.slug}>
-                {team.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+
 
         {/* Interview Filter */}
         <Select value={interviewFilter} onValueChange={setInterviewFilter}>

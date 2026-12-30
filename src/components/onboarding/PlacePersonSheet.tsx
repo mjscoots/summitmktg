@@ -86,7 +86,6 @@ export function PlacePersonSheet({ userId, fullName, open, onOpenChange, onPlace
                 {busy === m.user_id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 <span className="truncate">
                   {m.full_name || 'Unnamed'}
-                  {m.team_name ? ` · ${m.team_name}` : ''}
                 </span>
               </Button>
             ))}

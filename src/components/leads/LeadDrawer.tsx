@@ -147,7 +147,7 @@ export default function LeadDrawer({ leadId, tier, onClose, onChanged }: Props) 
             <SheetHeader className="text-left">
               <SheetTitle className="text-lg">{lead.full_name}</SheetTitle>
               <SheetDescription className="text-[12px]">
-                {[lead.team_name, lead.rep_year].filter(Boolean).join(' · ') || 'No team on file'}
+                {lead.rep_year || 'Summit Trinity'}
               </SheetDescription>
             </SheetHeader>
 
@@ -209,7 +209,6 @@ export default function LeadDrawer({ leadId, tier, onClose, onChanged }: Props) 
               <Field label="Calls logged" value={String(lead.call_count ?? 0)} />
               <Field label="Former manager" value={lead.former_manager_name || '-'} />
               <Field label="Recruiter" value={lead.recruiter_name || '-'} />
-              <Field label="Team" value={lead.team_name || '-'} />
               <Field label="Signed" value={lead.signed_2027 ? 'Yes' : 'No'} />
               <Field label="Designated to" value={detail?.designated_to_name || 'Free'} />
               <Field

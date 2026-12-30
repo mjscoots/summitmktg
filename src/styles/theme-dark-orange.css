@@ -1,0 +1,36 @@
+/* Dec 30 2026 (Mathew): darker orange accent for the signed-in app only.
+   Loaded after theme-orange.css. The public cover (/) never gets body.theme-orange,
+   and this scope also skips the public cover explicitly. Darker orange: #C2410C. */
+html body.theme-orange.app-dark-orange,
+html body.theme-orange.app-dark-orange .gold-world,
+html body.theme-orange.app-dark-orange.gold-world,
+html[data-appearance='light'] body.theme-orange.app-dark-orange .gold-world {
+  --primary: 17 88% 40%;
+  --primary-glow: 17 88% 40%;
+  --ring: 17 88% 40%;
+  --accent: 17 88% 40%;
+  --success: 17 88% 40%;
+  --ice: 17 88% 40%;
+  --violet: 17 88% 40%;
+  --bubble-blue: 17 88% 40%;
+  --fiber-mint: 17 88% 40%;
+  --workspace-accent: 17 88% 40%;
+  --rookie-accent: 17 88% 40%;
+  --rookie-glow: 17 88% 40%;
+  --manager-accent: 17 88% 40%;
+  --manager-glow: 17 88% 40%;
+  --sidebar-primary: 17 88% 40%;
+  --sidebar-ring: 17 88% 40%;
+  --primary-soft: 17 88% 40% / 0.12;
+  --primary-muted: 17 88% 40% / 0.18;
+  --gradient-brand: linear-gradient(135deg, #C2410C, #EA580C);
+  --background: 20 8% 5%;
+  --card: 20 7% 8%;
+  --sidebar-background: 20 8% 5%;
+}
+
+/* Hard-coded bright orange inside the signed-in app shifts to the darker accent. */
+html body.theme-orange.app-dark-orange .text-\[\#FF6A00\],
+html body.theme-orange.app-dark-orange [class*="text-[#FF6A00]"] { color: #C2410C; }
+html body.theme-orange.app-dark-orange [class*="bg-[#FF6A00]"] { background-color: #C2410C; }
+html body.theme-orange.app-dark-orange [data-phone-bar] .text-\[\#FF6A00\] { color: #EA580C; }

@@ -98,9 +98,7 @@ export function AwaitingIndustryPanel() {
                   Finished day one {format(new Date(r.day_one_done_at), 'MMM d, yyyy')}
                 </p>
               )}
-              {r.team_name && (
-                <p className="text-xs text-muted-foreground">Pillar {r.team_name}</p>
-              )}
+
 
               {r.manager_name && (
                 <p className="text-xs text-muted-foreground">Manager {r.manager_name}</p>

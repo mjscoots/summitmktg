@@ -7,7 +7,8 @@ describe('who gets the Hiring row', () => {
   it('managers, presidents, admins and the owner get it; a first-year rep never does', () => {
     for (const role of ['manager', 'president', 'admin', 'owner']) {
       expect(hiringRow(role, 'veteran')).toMatchObject({ label: 'Hiring', path: '/app/hiring' });
-      expect(desktopMain('Pest', role, 'veteran').map((item) => item.path)).toContain('/app/hiring');
+      // Dec 30 2026: Hiring lives under Manage, not in the nav.
+      expect(desktopMain('Pest', role, 'veteran').map((item) => item.path)).not.toContain('/app/hiring');
     }
     expect(hiringRow('rookie', 'rookie')).toBeNull();
     expect(hiringRow(null, null)).toBeNull();

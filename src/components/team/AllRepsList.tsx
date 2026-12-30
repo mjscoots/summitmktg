@@ -16,7 +16,7 @@ interface RepRow {
 }
 
 const PAGE = 1000;
-const LEADER_ROLES = ['manager', 'president', 'admin', 'owner'];
+const LEADER_ROLES = ['manager', 'president', 'admin'];
 
 /** Rookie, Veteran or Manager: a leader role wins over the experience on the profile. */
 export function repKind(role: string | undefined, experience: string | null): 'Manager' | 'Veteran' | 'Rookie' {
@@ -101,7 +101,7 @@ export function AllRepsList() {
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search a name, team or manager"
+          placeholder="Search a name or manager"
           className="h-11 pl-9"
           aria-label="Search every rep"
         />
@@ -118,7 +118,7 @@ export function AllRepsList() {
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-foreground">{rep.name}</span>
-              <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{rep.team} · Manager: {rep.manager}</span>
+              <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">Manager: {rep.manager}</span>
             </span>
             <span className="shrink-0 rounded-full border border-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-foreground">{rep.kind}</span>
           </button>

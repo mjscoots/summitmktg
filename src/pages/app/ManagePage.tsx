@@ -5,6 +5,8 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageBackButton } from '@/components/shared/PageBackButton';
 import { ManageForms } from '@/components/manage/ManageForms';
+import { ManageRepAnalytics } from '@/components/manage/ManageRepAnalytics';
+import { UserPlus } from 'lucide-react';
 import { PitchPracticeHistory } from '@/components/training/PitchPracticeHistory';
 import { useAuth } from '@/hooks/useAuth';
 import { isManagerOrAbove } from '@/lib/roles';
@@ -88,6 +90,18 @@ export default function ManagePage() {
         />
 
         <ManageForms />
+
+        {/* Dec 30 2026: Hiring (interview forms and onboarding links) lives under Manage. */}
+        <Link to="/app/hiring" data-manage-hiring className="mt-4 flex min-h-[64px] items-center gap-4 rounded-[var(--radius)] border border-border bg-card p-4 transition-colors hover:bg-secondary">
+          <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius)] bg-primary/15 text-primary"><UserPlus className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-foreground">Hiring</span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">Interview forms and onboarding links</span>
+          </span>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
+
+        <ManageRepAnalytics />
 
         {SHOW_MANAGE_LEARN && <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-manage">Learn</h2>

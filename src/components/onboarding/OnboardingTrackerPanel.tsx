@@ -150,7 +150,7 @@ export function OnboardingTrackerPanel({ canPlace = false }: { canPlace?: boolea
                     {row.full_name || 'Unnamed'}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
-                    {row.team_name || 'No pillar'} · {row.manager_name || 'No manager'} ·{' '}
+                    {row.manager_name || 'No manager'} ·{' '}
                     {row.is_active ? 'Active' : 'Inactive'}
                   </p>
                 </div>

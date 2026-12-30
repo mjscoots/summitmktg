@@ -325,7 +325,7 @@ export default function SeatsPanel() {
               <p className="mt-1 text-[12px] text-foreground">{activityText(row)}</p>
 
               <p className="mt-1 text-[12px] text-muted-foreground">
-                {row.team_name || 'No team'} · {row.manager_name || 'No manager'}
+                {row.manager_name || 'No manager'}
                 {row.manager_departed ? ' · Manager departed' : ''}
                 {row.vertical ? ` · ${row.vertical}` : ''}
               </p>

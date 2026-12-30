@@ -31,7 +31,6 @@ import { lazy, Suspense } from 'react';
 const DownlineGrowthCalculator = lazy(() => import("@/components/DownlineGrowthCalculator"));
 import { toast } from 'sonner';
 import { useMyTeam } from '@/hooks/useMyTeam';
-import { TeamCrestBadge } from '@/components/shared/TeamCrestBadge';
 import { ListTodo, GitBranch } from 'lucide-react';
 import { StreakCard, NextActionCard, MovementCard, type MovementRow } from '@/components/dashboard/HomeCockpit';
 import { OBSIDIAN } from '@/lib/obsidian';
@@ -219,14 +218,16 @@ export function ClassicDashboard() {
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-[calc(84px_+_env(safe-area-inset-bottom,0px))] sm:pt-6 lg:pb-6 space-y-3 [&>*]:!mb-0 animate-fade-in relative z-10">
         <OnboardingAlert />
 
-        <NewVideoBanner />
+        {/* Dec 30 2026: daily streak and welcome at the top of Home. */}
+        <div data-home-streak-top>
+          <StreakCard current={Number(streakData.currentStreak) || 0} longest={Math.max(Number(streakData.longestStreak) || 0, Number(streakData.currentStreak) || 0)} lastLoginDate={streakData.lastLoginDate} />
+        </div>
 
-        {/* Team crest header strip: the same for a rookie and a leader. */}
+        {/* Welcome header strip: the same for a rookie and a leader. Team crests are no longer shown. */}
         <header className={cn('relative overflow-hidden px-4 py-3.5', OBSIDIAN.card)} data-home-header>
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px]" style={{ backgroundColor: theme.accent }} />
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <h1 className="min-w-0 text-xl font-semibold tracking-tight text-foreground">Welcome back, {firstName}</h1>
-            <TeamCrestBadge theme={theme} logoUrl={team?.logo_url} size="sm" />
           </div>
           <dl className={cn('mt-3 grid grid-cols-3 gap-3 border-t pt-3', OBSIDIAN.hairline)}>
             {[
@@ -242,9 +243,9 @@ export function ClassicDashboard() {
           </dl>
         </header>
 
-        <NextActionCard />
+        <NewVideoBanner />
 
-        <StreakCard current={Number(streakData.currentStreak) || 0} longest={Math.max(Number(streakData.longestStreak) || 0, Number(streakData.currentStreak) || 0)} lastLoginDate={streakData.lastLoginDate} />
+        <NextActionCard />
 
         <MovementCard rows={movement} myUserId={user?.id} />
 

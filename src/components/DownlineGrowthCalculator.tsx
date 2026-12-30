@@ -456,7 +456,7 @@ function generateInsights(
     if (nextTier) {
       const gap = nextTier.min - tr.teamActiveRevenue;
       if (gap < tr.teamActiveRevenue * 0.5 && gap > 0) {
-        insights.push({ text: `${team.name} needs ${fmt(gap)} more active revenue to reach the next deal bracket (${pct(nextTier.rate)}). This would reduce your override spread but may signal a stronger team.`, type: 'controllable', value: gap });
+        insights.push({ text: `A group needs ${fmt(gap)} more active revenue to reach the next deal bracket (${pct(nextTier.rate)}). This would reduce your override spread but may signal a stronger team.`, type: 'controllable', value: gap });
       }
     }
   });

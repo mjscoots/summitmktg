@@ -196,7 +196,8 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
     const pending = realUsers.filter(
       r => !r.archived && r.approved === false && r.status !== 'nlc' && r.status !== 'rejected'
     );
-    const allOthers = realUsers.filter(r => !pending.includes(r));
+    // Dec 30 2026: the owner is not a rep and is not listed on the admin roster.
+    const allOthers = realUsers.filter(r => !pending.includes(r) && r.role !== 'owner');
     setPendingUsers(pending);
     setAllUsers(allOthers);
 
@@ -565,19 +566,19 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
             </div>
             {isSuperAdmin && (
               <div className="flex gap-2 mb-4">
-                <Input value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="New team name..." className="bg-card/50 border-border/30 max-w-xs" />
-                <Button onClick={handleCreateTeam} disabled={!newTeamName.trim()} className="gap-1"><Plus className="w-4 h-4" /> Create Team</Button>
+                <Input value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="New group name..." className="bg-card/50 border-border/30 max-w-xs" />
+                <Button onClick={handleCreateTeam} disabled={!newTeamName.trim()} className="gap-1"><Plus className="w-4 h-4" /> Create group</Button>
               </div>
             )}
             <div className="relative mb-4">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={teamSearch} onChange={e => setTeamSearch(e.target.value)} placeholder="Search teams..." className="pl-9 bg-card/50 border-border/30" />
+              <Input value={teamSearch} onChange={e => setTeamSearch(e.target.value)} placeholder="Search managers..." className="pl-9 bg-card/50 border-border/30" />
             </div>
             <div className="border border-border/30 rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/20 bg-card/30">
-                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Team</th>
+                    <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Manager</th>
                     <th className="text-left px-4 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Team Leader</th>
                     <th className="text-center px-3 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Members</th>
                     <th className="text-center px-3 py-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Active</th>
@@ -589,7 +590,7 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
                 <tbody>
                   {filteredTeams.map(team => (
                     <tr key={team.id} className="border-b border-border/10 hover:bg-card/20">
-                      <td className="px-4 py-3 font-medium text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-primary/60" />{team.name}
+                      <td className="px-4 py-3 font-medium text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-primary/60" />{managers.find(m => m.user_id === team.leader_id)?.full_name ? `${managers.find(m => m.user_id === team.leader_id)?.full_name}'s members` : 'Summit Trinity'}
                         {team.retired && <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-muted/40 text-muted-foreground">Retired</span>}
                       </td>
                       <td className="px-4 py-3">
@@ -720,7 +721,6 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
                             <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
                               {[
                                 user.direct_manager ? `Manager ${user.direct_manager}` : 'No manager assigned',
-                                getTeamName(user.team_id),
                                 user.created_at ? format(new Date(user.created_at), 'MMM d, yyyy') : null,
                               ].filter(Boolean).join(' · ')}
                             </p>
@@ -1008,8 +1008,6 @@ export default function AdminTeamPage({ section = 'requests' }: { section?: Admi
               <div><label className="block text-sm font-medium text-foreground mb-1">Full Name</label><Input value={editForm.full_name} onChange={e => setEditForm(f => ({ ...f, full_name: e.target.value }))} /></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Email</label><Input value={editForm.email} onChange={e => setEditForm(f => ({ ...f, email: e.target.value }))} /></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Phone</label><Input value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))} /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Team</label>
-                <select className="input-field w-full" value={editForm.team_id} onChange={e => setEditForm(f => ({ ...f, team_id: e.target.value }))}><option value="">None</option>{teamsSimple.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Assigned Manager</label>
                 <select className="input-field w-full" value={editForm.direct_manager} onChange={e => setEditForm(f => ({ ...f, direct_manager: e.target.value }))}><option value="">None</option>{managers.map(m => <option key={m.user_id} value={m.full_name}>{m.full_name}</option>)}</select></div>
               <div><label className="block text-sm font-medium text-foreground mb-1">Role</label>

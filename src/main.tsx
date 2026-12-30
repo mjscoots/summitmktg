@@ -4,6 +4,7 @@ import App from "./App.tsx";
 // display swap and a system fallback. No self-hosted faces remain.
 import "./index.css";
 import "./styles/theme-orange.css";
+import "./styles/theme-dark-orange.css";
 import { registerServiceWorker } from "./lib/registerSW";
 import { rememberCodeFromUrl } from "./lib/source";
 import './lib/installPrompt';

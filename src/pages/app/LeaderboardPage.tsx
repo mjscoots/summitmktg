@@ -11,6 +11,9 @@ import { FiberBoardToday } from '@/components/fiber/FiberBoardToday';
 import { PointSystemModal } from '@/components/points/PointSystemModal';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { cn } from '@/lib/utils';
+import { RewardsContent } from '@/pages/app/RewardsPage';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 
 type LeaderboardTab = 'weekly' | 'overall';
 
@@ -29,6 +32,13 @@ export default function LeaderboardPage() {
   const { active, activeVertical } = useWorkspace();
   const isPest = activeVertical === 'Pest';
   const [showPointSystem, setShowPointSystem] = useState(false);
+  const location = useLocation();
+  // Old /app/rewards links land on the Rewards section of this page.
+  useEffect(() => {
+    if (location.hash !== '#rewards') return;
+    const t = window.setTimeout(() => document.getElementById('rewards')?.scrollIntoView({ block: 'start' }), 300);
+    return () => window.clearTimeout(t);
+  }, [location.hash]);
 
   return (
     <AppLayout>
@@ -89,6 +99,10 @@ export default function LeaderboardPage() {
             {isPest && <TrainingLeaderboard key={activeTab} mode={activeTab} />}
           </div>
         </main>
+      </div>
+
+      <div className="mx-auto max-w-3xl px-4 pb-6">
+        <RewardsContent embedded />
       </div>
 
       <PointSystemModal open={showPointSystem} onOpenChange={setShowPointSystem} />

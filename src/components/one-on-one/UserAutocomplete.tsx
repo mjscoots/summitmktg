@@ -189,7 +189,6 @@ export function UserAutocomplete({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {getRoleLabel(user.role)}
-                    {user.team_name && ` • ${user.team_name}`}
                   </p>
                 </div>
               </button>

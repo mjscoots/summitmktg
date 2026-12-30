@@ -174,7 +174,6 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
     if (!lastName.trim()) newErrors.lastName = 'Last name is required';
     if (!email.trim()) newErrors.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = 'Invalid email';
-    if (!selectedTeamId) newErrors.team = 'Team is required';
     if (!reportsTo) newErrors.reportsTo = 'Reports To is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -196,7 +195,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
           full_name: fullName,
           phone: phone.replace(/\D/g, ''),
           role: selectedRole,
-          team_id: selectedTeamId,
+          team_id: selectedTeamId || reportsTo?.team_id || teams[0]?.id || '',
           direct_manager: reportsTo?.full_name || '',
           manager_user_id: reportsTo?.user_id || undefined,
 
@@ -209,7 +208,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
       const errMsg = data?.error || error?.message || (error && typeof error === 'object' && 'context' in error ? (error as any).context?.body?.error : null);
       if (error || data?.error) throw new Error(errMsg || 'Failed to create account');
 
-      toast.success(`${fullName} added to ${teamName} under ${reportsTo?.full_name}`);
+      toast.success(`${fullName} added under ${reportsTo?.full_name}`);
       onMemberAdded();
       onClose();
     } catch (err: any) {
@@ -301,21 +300,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
             </Select>
           </div>
 
-          {/* Team */}
-          <div className="space-y-1.5">
-            <Label>Team *</Label>
-            <Select value={selectedTeamId} onValueChange={setSelectedTeamId} disabled={isSaving}>
-              <SelectTrigger className={cn(errors.team && 'border-destructive')}>
-                <SelectValue placeholder="Select team..." />
-              </SelectTrigger>
-              <SelectContent>
-                {teams.map(t => (
-                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.team && <p className="text-xs text-destructive">{errors.team}</p>}
-          </div>
+          {/* Dec 30 2026: team names are hidden. The new person joins the manager they report to. */}
 
           {/* Reports To */}
           <div className="space-y-1.5">
@@ -329,7 +314,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
                     </div>
                     <div>
                       <p className="text-sm font-medium">{reportsTo.full_name}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{reportsTo.role} - {reportsTo.team_name}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{reportsTo.role}</p>
                     </div>
                   </div>
                   <button
@@ -371,7 +356,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
                         <li key={m.user_id}>
                           <button
                             type="button"
-                            onClick={() => { setReportsTo(m); setShowManagerDropdown(false); setManagerSearch(''); }}
+                            onClick={() => { setReportsTo(m); if (m.team_id) setSelectedTeamId(m.team_id); setShowManagerDropdown(false); setManagerSearch(''); }}
                             className="w-full text-left px-3 py-2.5 hover:bg-muted/50 flex items-center gap-3 text-sm"
                           >
                             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -380,7 +365,7 @@ export function AddMemberModal({ open, onClose, onMemberAdded, teams }: AddMembe
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-foreground truncate">{m.full_name}</p>
                               <p className="text-xs text-muted-foreground capitalize truncate">
-                                {m.role} • {m.team_name || 'No team'}
+                                {m.role}
                               </p>
                             </div>
                           </button>

@@ -26,7 +26,7 @@ export function ProfilePhotoBanner() {
   return (
     <div role="status" data-photo-banner className="flex items-center gap-3 border-b border-white/[0.08] bg-[#111113] px-4 py-2 lg:px-8 [.light_&]:border-border [.light_&]:bg-card">
       <Camera className="h-4 w-4 shrink-0 text-[#FF6A00]" strokeWidth={1.75} aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">Add a profile photo to show up on the Active Roster</p>
+      <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">Add a profile photo to finish onboarding</p>
       <Link to="/app/profile" className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[#FF6A00] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#FF7A1A]">
         Upload Photo
       </Link>

@@ -131,7 +131,7 @@ export function buildOwnerAccess(input: OwnerAccessInput): { signed: SignedContr
     .sort((a, b) => (a.acceptance.accepted_at < b.acceptance.accepted_at ? 1 : -1));
 
   const unsigned: UnsignedRow[] = input.profiles
-    .filter((profile) => profile.archived !== true && !best.has(profile.user_id) && roleByUser.get(profile.user_id) !== 'owner')
+    .filter((profile) => profile.archived !== true && !best.has(profile.user_id) && roleByUser.get(profile.user_id) !== 'owner' && (profile.email || '').toLowerCase() !== 'mjscoots9@gmail.com')
     .map((profile) => ({ ...person(profile.user_id, ''), status: statusLabel(profile.status) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 

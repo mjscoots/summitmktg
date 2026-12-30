@@ -303,8 +303,8 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
         {weeklyBoardNudge}
         <EmptyState
           icon={Users}
-          title="Nothing from your team yet"
-          description="Your team appears here once someone logs points."
+          title="Nothing here yet"
+          description="People appear here once someone logs points."
         />
       </div>
     );
@@ -362,7 +362,6 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                       <RankMark rankName={rankLabels[row.entry.user_id]} />
                     </span>
                     <RoleBadge role={row.entry.role} />
-                    <TeamCrestBadge theme={getTeamTheme({ name: row.entry.teamName })} size="xs" />
 
                     <CountUp
                       value={row.entry.totalPoints}
@@ -428,7 +427,6 @@ export function TrainingLeaderboard({ mode = 'overall', scope = 'summit' }: Trai
                   </span>
 
                   <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-                    <TeamCrestBadge theme={getTeamTheme({ name: entry.teamName })} size="xs" />
                     {isWeekly && <StreakChip days={entry.streakDays} className="shrink-0" />}
                   </span>
                 </span>

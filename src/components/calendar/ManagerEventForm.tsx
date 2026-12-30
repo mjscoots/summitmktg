@@ -589,7 +589,7 @@ export function ManagerEventForm({ isOpen, onClose, onSave, event, prefillDate }
                   <p className="text-xs text-muted-foreground text-center py-8">No members found</p>
                 ) : (
                   <>
-                    {uniqueTeams.length > 1 && (
+                    {false && uniqueTeams.length > 1 && (
                       <div className="flex flex-wrap gap-1 px-2.5 py-2 border-b border-border/20">
                         {uniqueTeams.slice(0, 4).map(teamName => (
                           <button key={teamName} type="button" onClick={() => {
@@ -618,7 +618,6 @@ export function ManagerEventForm({ isOpen, onClose, onSave, event, prefillDate }
                           <UserAvatar avatarUrl={member.avatar_url} fullName={member.full_name} size="sm" />
                           <div className="flex-1 min-w-0">
                             <span className="text-xs font-medium truncate block text-foreground">{member.full_name}</span>
-                            {member.team_name && <span className="text-[10px] text-muted-foreground">{member.team_name}</span>}
                           </div>
                           <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-medium",
                             member.role === 'rookie' ? "bg-success/10 text-success" : "bg-primary/10 text-primary"

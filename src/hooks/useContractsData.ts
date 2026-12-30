@@ -73,7 +73,7 @@ async function loadContracts(scope: ContractsScope): Promise<ContractsData> {
   }
 
   const rows: ContractRow[] = (people.data ?? [])
-    .filter(p => p.status !== 'nlc' && p.status !== 'rejected')
+    .filter(p => p.status !== 'nlc' && p.status !== 'rejected' && roleByUser.get(p.user_id) !== 'owner')
     .map(p => ({
       user_id: p.user_id,
       name: getDisplayName(p.full_name) || 'Unnamed',

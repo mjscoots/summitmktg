@@ -50,7 +50,7 @@ export const SECTION_TABS: Record<AdminSection, AdminTabDef[]> = {
   people: [
     { value: 'users', label: 'Roster' },
     { value: 'connect-managers', label: 'Connect managers', adminOnly: true },
-    { value: 'teams', label: 'Teams and regions' },
+    { value: 'teams', label: 'Managers and regions' },
     { value: 'tiers', label: 'Access tiers' },
     { value: 'seats', label: 'Seats' },
     { value: 'restore', label: 'Restore access' },

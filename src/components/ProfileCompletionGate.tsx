@@ -79,7 +79,7 @@ function ProfileSetupScreen() {
         <div className="space-y-1.5">
           <h1 id="profile-setup-title" className="text-xl font-semibold text-foreground">Finish your profile</h1>
           <p className="text-sm text-muted-foreground">
-            Your team needs your name, phone number and a photo before you can use the app.
+            Summit Trinity needs your name, phone number and a photo before you can use the app.
           </p>
         </div>
 

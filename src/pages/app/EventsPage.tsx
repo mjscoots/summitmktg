@@ -190,7 +190,7 @@ const EventCard = memo(function EventCard({
           <p className="text-[14px] font-semibold text-foreground">{ev.title}</p>
           <p className="mt-1 text-[12px] tabular-nums text-muted-foreground">
             {fmtRange(ev.event_date, ev.end_date)} · {kindLabel(ev.event_kind)}
-            {ev.scope === 'team' && ev.team_name ? ` · ${ev.team_name}` : ''}
+            {ev.scope === 'team' ? ' · One group' : ''}
             {ev.scope === 'managers' ? ' · Managers and above' : ''}
             {ev.is_series ? ' · Weekly' : ''}
           </p>
@@ -369,7 +369,13 @@ export default function EventsPage() {
 
   useEffect(() => {
     if (!isManager) return;
-    supabase.from('teams').select('id, name').eq('retired', false).order('name').then(({ data }) => {
+    Promise.all([
+      supabase.from('teams').select('id, name, leader_id').eq('retired', false).order('name'),
+      supabase.from('profiles').select('user_id, full_name'),
+    ]).then(([{ data: teamRows }, { data: peopleRows }]) => {
+      const names = new Map((peopleRows || []).map((p) => [p.user_id, p.full_name]));
+      // Dec 30 2026: team names are hidden. A team-scoped event is labeled by its manager.
+      const data = (teamRows || []).map((t) => ({ id: t.id, name: names.get(t.leader_id || '') ? `${names.get(t.leader_id || '')}'s group` : 'Summit Trinity' }));
       setTeams((data as { id: string; name: string }[]) || []);
     });
   }, [isManager]);
@@ -742,7 +748,7 @@ export default function EventsPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-[13px] font-medium text-foreground">{r.full_name ?? 'Unnamed'}</span>
                     <span className="block text-[11px] text-muted-foreground">
-                      {r.team_name ?? 'No team'} · {r.rsvp === 'attending' ? 'Going' : r.rsvp === 'not_attending' ? "Can't make it" : 'No RSVP'}
+                      {r.rsvp === 'attending' ? 'Going' : r.rsvp === 'not_attending' ? "Can't make it" : 'No RSVP'}
                     </span>
                   </span>
                   <span className={cn('text-[12px] font-semibold', r.present ? 'text-primary' : 'text-muted-foreground')}>

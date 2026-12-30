@@ -135,8 +135,7 @@ export default function RestoreAccessPanel() {
                 <th className="p-2">Name</th>
                 <th className="p-2">Previous role</th>
                 <th className="p-2">Manager</th>
-                <th className="p-2">Team</th>
-                <th className="p-2">Rank</th>
+                                <th className="p-2">Rank</th>
                 <th className="p-2">Industry</th>
                 <th className="p-2">Last active</th>
                 <th className="p-2">Revenue</th>
@@ -175,8 +174,7 @@ export default function RestoreAccessPanel() {
                     </td>
                     <td className="p-2">{(r.roles || []).join(', ') || 'rookie'}</td>
                     <td className="p-2">{r.direct_manager || '-'}</td>
-                    <td className="p-2">{r.team_name || '-'}</td>
-                    <td className="p-2">{r.rank_name || '-'}</td>
+                                        <td className="p-2">{r.rank_name || '-'}</td>
                     <td className="p-2">{r.vertical || '-'}</td>
                     <td className="p-2">
                       {r.last_active_at ? format(new Date(r.last_active_at), 'MMM d') : '-'}

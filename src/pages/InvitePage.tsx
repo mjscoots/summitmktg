@@ -213,7 +213,6 @@ const InvitePage = () => {
 
   const details = [
     preview.vertical ? VERTICAL_LABELS[preview.vertical] || preview.vertical : null,
-    preview.team_name,
     preview.region,
     ROLE_LABELS[preview.role] || preview.role,
   ].filter(Boolean) as string[];

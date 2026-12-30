@@ -441,7 +441,6 @@ export function InviteDialog({ triggerLabel = 'Invite', triggerVariant = 'outlin
                       <p className="truncate text-foreground">
                         {[r.first_name, r.last_name].filter(Boolean).join(' ') || 'No name'}
                         {r.vertical ? ` · ${r.vertical}` : ''}
-                        {r.team_name ? ` · ${r.team_name}` : ''}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {r.inviter_name ? `From ${r.inviter_name} · ` : ''}

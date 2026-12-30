@@ -85,12 +85,7 @@ export function ManagerPrepForm({
             <span className="text-muted-foreground">Manager:</span>
             <span className="font-medium text-foreground">{rep.full_name}</span>
           </div>
-          {rep.team_name && (
-            <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">Team:</span>
-              <span className="font-medium text-foreground">{rep.team_name}</span>
-            </div>
-          )}
+
         </div>
       ) : null}
 

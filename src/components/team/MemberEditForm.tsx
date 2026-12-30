@@ -450,9 +450,7 @@ export function MemberEditForm({
                   </div>
                   <div>
                     <p className="text-sm font-medium text-foreground">{formData.direct_manager.full_name}</p>
-                    {formData.direct_manager.team_name && (
-                      <p className="text-xs text-muted-foreground">{formData.direct_manager.team_name}</p>
-                    )}
+
                   </div>
                 </div>
                 <button
@@ -508,7 +506,7 @@ export function MemberEditForm({
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">{manager.full_name}</p>
                             <p className="text-xs text-muted-foreground truncate">
-                              Manager • {manager.team_name || manager.email}
+                              Manager
                             </p>
                           </div>
                         </button>
@@ -537,48 +535,7 @@ export function MemberEditForm({
         )}
       </div>
 
-      {/* Team Assignment */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Label>Team Assignment</Label>
-          {!canEditHierarchy && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Only pillar leaders and the owner can change team assignment</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </div>
-        {canEditHierarchy ? (
-          <Select
-            value={formData.pillar_slug}
-            onValueChange={handleTeamChange}
-            disabled={isSaving}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select team..." />
-            </SelectTrigger>
-            <SelectContent>
-              {teams.map((team) => (
-                <SelectItem key={team.id} value={team.slug}>
-                  {team.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div className="px-4 py-2.5 bg-muted/30 border border-border rounded-lg">
-            <p className="text-sm font-medium text-foreground">
-              {teams.find(t => t.slug === formData.pillar_slug)?.name || 'Unassigned'}
-            </p>
-          </div>
-        )}
-      </div>
+      {/* Dec 30 2026: team names are hidden. The saved team assignment is left as it is. */}
 
       {/* Action Buttons */}
       <div className="flex justify-end gap-3 pt-4 border-t border-border/50">

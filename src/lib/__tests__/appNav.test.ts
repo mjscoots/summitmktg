@@ -29,15 +29,20 @@ describe('who gets Team and the one Manage row', () => {
     }
   });
 
-  it('Manage is the last item in the sidebar list, straight after Team, in every workspace', () => {
+  it('Members is last in the sidebar list, straight after Manage, in every workspace', () => {
     for (const vertical of ['Pest', 'Fiber', 'Life']) {
       for (const role of ['manager', 'president', 'admin', 'owner']) {
         const main = desktopMain(vertical, role, 'veteran');
-        expect(labels(main).slice(-2)).toEqual(['Team', 'Manage']);
+        expect(labels(main).slice(-2)).toEqual(['Manage', 'Members']);
         expect(paths(main).filter((path) => path === '/app/manage')).toHaveLength(1);
       }
-      expect(labels(desktopMain(vertical, 'rookie', 'rookie')).slice(-1)).toEqual(['Team']);
+      expect(labels(desktopMain(vertical, 'rookie', 'rookie')).slice(-1)).toEqual(['Members']);
     }
+  });
+
+  it('Pest manager order is Home, Learn, Ask Trinity, Chat, Events, Leaderboard, Manage, then Members', () => {
+    expect(labels(desktopMain('Pest', 'manager', 'veteran'))).toEqual(['Home', 'Learn', 'Ask Trinity', 'Chat', 'Events', 'Leaderboard', 'Manage', 'Members']);
+    expect(labels(desktopMain('Pest', 'rookie', 'rookie'))).toEqual(['Home', 'Learn', 'Ask Trinity', 'Chat', 'Events', 'Leaderboard', 'Members']);
   });
 
   it('the More page has no Manage group for anyone', () => {

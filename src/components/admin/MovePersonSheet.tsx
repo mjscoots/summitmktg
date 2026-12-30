@@ -120,7 +120,6 @@ export function MovePersonSheet({ userId, fullName, open, onOpenChange, onMoved 
                   {managers.map((m) => (
                     <SelectItem key={m.user_id} value={m.user_id} className="text-[13px]">
                       {m.full_name || 'Unnamed'}
-                      {m.team_name ? ` · ${m.team_name}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>

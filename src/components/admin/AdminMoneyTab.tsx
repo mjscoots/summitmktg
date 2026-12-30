@@ -278,7 +278,7 @@ export function AdminMoneyTab() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{rep.full_name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{teamName(rep.team_id)}</p>
+                      <p className="text-xs text-muted-foreground truncate">Summit Trinity</p>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0 text-xs">
                       <span className="text-muted-foreground hidden sm:inline">{PAY_SCALE_LABELS[scale]}</span>

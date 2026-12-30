@@ -66,7 +66,7 @@ const MORE_TOP: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'ask', label: 'Ask', path: '/app/ask', icon: Sparkles },
 ];
-const MORE_TEAM: NavDest = { key: 'team', label: 'Team', path: '/app/team', icon: Users };
+const MORE_TEAM: NavDest = { key: 'team', label: 'Members', path: '/app/team', icon: Users };
 
 /** Managers and up, plus returning reps (veterans). First-year reps never. */
 export function canOpenManage(role: string | null | undefined, experience?: string | null): boolean {
@@ -89,7 +89,7 @@ export function moreTopRows(_role?: string | null, _experience?: string | null):
 export const DESTINATIONS: NavDest[] = [
   { key: 'events', label: 'Events', path: '/app/events', icon: CalendarClock },
   { key: 'leaderboard', label: 'Leaderboard', path: '/app/leaderboard', icon: Trophy },
-  { key: 'team', label: 'Team', path: '/app/team', icon: Users, minTier: 'manager' },
+  { key: 'team', label: 'Members', path: '/app/team', icon: Users, minTier: 'manager' },
   { key: 'profile', label: 'Profile', path: '/app/profile', icon: User },
 ];
 
@@ -150,7 +150,7 @@ const ALL: Record<string, NavDest> = {
   },
   team: {
     key: 'team',
-    label: 'Team',
+    label: 'Members',
     path: '/app/team',
     icon: Users,
     purpose: 'Your roster, the structure under you, and the war room.',
@@ -302,10 +302,10 @@ export function moreGroups(
   // Screens that are empty by construction for a workspace never appear in it.
   const workspaceKeys =
     w === 'fiber'
-      ? ['leaderboard', 'rewards', 'installs', 'stacks']
+      ? ['leaderboard', 'installs', 'stacks']
       : w === 'life'
-        ? ['pipeline', 'leaderboard', 'rewards']
-        : ['leaderboard', 'rewards'];
+        ? ['pipeline', 'leaderboard']
+        : ['leaderboard'];
 
   const teamKeys = ['team'];
 
@@ -330,10 +330,10 @@ function ws(vertical: string | null | undefined): Workspace {
 
 /** The main group per workspace: every surface shows the same set. */
 const MAIN_KEYS: Record<Workspace, string[]> = {
-  pest: ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard', 'rewards'],
+  pest: ['home', 'learn', 'ask', 'chat', 'events', 'leaderboard'],
   // Fiber Learn only appears once the Fiber training has published content.
-  fiber: ['home', 'ask', 'chat', 'events', 'board', 'rewards'],
-  life: ['home', 'pipeline', 'chat', 'learn', 'ask', 'events', 'rewards'],
+  fiber: ['home', 'ask', 'chat', 'events', 'board'],
+  life: ['home', 'pipeline', 'chat', 'learn', 'ask', 'events'],
 };
 
 /**
@@ -355,18 +355,39 @@ export function ownerAccessRow(role: string | null | undefined): NavDest | null 
   return role === 'owner' ? ALL.ownerAccess : null;
 }
 
-/** The sidebar list: the workspace's main places, Hiring for those who may open it, Team for everyone, then Manage last. */
-export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
+export interface SidebarNav {
+  /** Main places, then Manage for everyone who is not a first-year rep. */
+  main: NavDest[];
+  /** After the visual gap: Members. */
+  afterGap: NavDest[];
+  /** Account rows at the bottom: Profile and Settings. */
+  account: NavDest[];
+}
+
+/**
+ * Dec 30 2026 (Mathew): Home, Learn, Ask Trinity, Chat, Events, Leaderboard, Manage,
+ * then a gap, then Members, then Profile and Settings at the bottom, then OWNER (owner only).
+ * Rewards now lives inside Leaderboard. Hiring is reached from Manage.
+ */
+export function sidebarNav(vertical: string | null | undefined, role?: string | null, experience?: string | null): SidebarNav {
   const items = MAIN_KEYS[ws(vertical)].map((k) => ALL[k]);
   const manage = manageRow(role, experience);
-  const hiring = hiringRow(role, experience);
-  const main = hiring ? [...items, hiring, ALL.team] : [...items, ALL.team];
-  return manage ? [...main, manage] : main;
+  return {
+    main: manage ? [...items, manage] : items,
+    afterGap: [ALL.team],
+    account: [ALL.profile, ALL.settings],
+  };
+}
+
+/** The sidebar list as one flat array, in display order. */
+export function desktopMain(vertical: string | null | undefined, role?: string | null, experience?: string | null): NavDest[] {
+  const nav = sidebarNav(vertical, role, experience);
+  return [...nav.main, ...nav.afterGap];
 }
 
 /**
  * Every destination for a workspace and role, in one order:
- * the main group (Manage last), then Profile.
+ * the main group, Members, then Profile.
  */
 export function destinations(
   vertical: string | null | undefined,
@@ -378,10 +399,7 @@ export function destinations(
   return [...desktopMain(vertical, role, experience), ...tail];
 }
 
-/**
- * The phone drawer list, in the owner's order: the main destinations first,
- * then Manage, then Admin and Profile.
- */
+/** The phone drawer list, in the owner's order. */
 export function drawerDestinations(
   role: string | null | undefined,
   vertical?: string | null,
@@ -399,6 +417,11 @@ export function sheetDestinations(
   return destinations(vertical, role, experience);
 }
 
+/** The gold OWNER tab: the signed-in owner's real role only, never while previewing another role. */
+export function ownerTabRow(realRole: string | null | undefined, isViewingAs?: boolean): NavDest | null {
+  if (realRole !== 'owner' || isViewingAs) return null;
+  return { key: 'owner', label: 'OWNER', path: '/app/owner', icon: ShieldCheck, purpose: 'Every owner view and tool in one place.' };
+}
 
 export function canSeeAdmin(role: string | null | undefined): boolean {
   const tier = tierOf(role);

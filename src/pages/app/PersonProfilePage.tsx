@@ -347,7 +347,6 @@ export default function PersonProfilePage() {
 
         <div className="mt-3">
           <Row label="Manager" value={h.manager} />
-          <Row label="Team" value={h.team} />
           <Row label="Office" value={h.office} />
           <Row label="Rank" value={h.rank_label} />
           <Row

@@ -189,7 +189,7 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
         </div>
       )}
       <div className="bg-card rounded-xl border border-border/50 overflow-x-auto">
-        <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 px-4 py-2.5 border-b border-border/30 bg-muted/30 min-w-[560px]">
+        <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 px-4 py-2.5 border-b border-border/30 bg-muted/30">
           {headers.map(h => (
             <button key={h.key} onClick={() => handleSort(h.key)} className={cn("text-[10px] font-bold uppercase tracking-wider text-left transition-colors flex items-center gap-1", sortKey === h.key ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               {h.label}
@@ -205,7 +205,7 @@ export function DownlineTab({ managerName, userId }: { managerName: string; user
           const isInactive3Plus = daysInactive >= 3;
           const teamColor = getTeamColor(m.teamName);
           return (
-            <div key={m.user_id} className={cn("border-b border-border/10 min-w-[560px]", isInactive3Plus && "bg-destructive/5 border-l-2 border-l-destructive/40")}>
+            <div key={m.user_id} className={cn("border-b border-border/10", isInactive3Plus && "bg-destructive/5 border-l-2 border-l-destructive/40")}>
             <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 px-4 py-2.5 hover:bg-muted/20 transition-colors items-center">
               <button onClick={() => setSelectedMember(toTeamMember(m))} className={cn("text-sm font-bold hover:underline truncate text-left", teamColor.text)}>{getDisplayName(m.full_name)}</button>
               <div className="flex items-center gap-2 min-w-[100px]">

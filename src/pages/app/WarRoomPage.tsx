@@ -26,7 +26,7 @@ export default function WarRoomPage() {
     <AppLayout>
       <div className="phone-bar-clear h-full overflow-y-auto">
         <div className="max-w-6xl mx-auto px-4 py-6">
-          <PageBackButton to="/app/team" label="Team" />
+          <PageBackButton to="/app/team" label="Members" />
 
           <PageHeader
             title="Team stats"

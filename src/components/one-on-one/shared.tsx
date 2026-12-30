@@ -161,7 +161,7 @@ export function RookieManagerForm({
           rookie_name: formData.rookie_name,
           rookie_user_id: formData.rookie_user_id,
           manager_name: formData.manager_name,
-          team: formData.team,
+          team: formData.team || 'Summit Trinity',
           week_description: formData.week_description,
           big_win: formData.big_win,
           completed_challenge: formData.completed_challenge,
@@ -234,23 +234,8 @@ export function RookieManagerForm({
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="team">
-            What Team system are they apart of? <span className="text-destructive">*</span>
-          </Label>
-          <select
-            id="team"
-            value={formData.team}
-            onChange={e => setFormData({ ...formData, team: e.target.value })}
-            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-            required
-          >
-            <option value="">Select your team</option>
-            {teams.map(team => (
-              <option key={team.id} value={team.name}>{team.name}</option>
-            ))}
-          </select>
-        </div>
+        {/* Dec 30 2026: team names are hidden. Saved as Summit Trinity. */}
+        <input type="hidden" id="team" value={formData.team || 'Summit Trinity'} />
 
         <div className="space-y-2">
           <Label htmlFor="week_description">
@@ -407,7 +392,7 @@ export function ManagerForm({
           manager_name: formData.manager_name,
           manager_user_id: formData.manager_user_id,
           interviewer_name: formData.interviewer_name,
-          team: formData.team,
+          team: formData.team || 'Summit Trinity',
           rep_relationship: formData.rep_relationship,
           obstacles_encountered: formData.obstacles_encountered,
           obstacles_review: formData.obstacles_review,
@@ -496,23 +481,8 @@ export function ManagerForm({
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="team_mgr">
-            What Team system are you part of? <span className="text-destructive">*</span>
-          </Label>
-          <select
-            id="team_mgr"
-            value={formData.team}
-            onChange={e => setFormData({ ...formData, team: e.target.value })}
-            className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-            required
-          >
-            <option value="">Choose</option>
-            {teams.map(team => (
-              <option key={team.id} value={team.name}>{team.name}</option>
-            ))}
-          </select>
-        </div>
+        {/* Dec 30 2026: team names are hidden. Saved as Summit Trinity. */}
+        <input type="hidden" id="team_mgr" value={formData.team || 'Summit Trinity'} />
 
         <div className="space-y-2">
           <Label htmlFor="rep_relationship">
@@ -814,19 +784,7 @@ export function ResponsesTab({ teams }: { teams: Team[] }) {
             </select>
           </div>
 
-          <div className="space-y-1.5 min-w-[150px]">
-            <Label className="text-xs text-muted-foreground">Team</Label>
-            <select
-              value={filters.team}
-              onChange={e => setFilters({ ...filters, team: e.target.value })}
-              className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="all">All Teams</option>
-              {uniqueTeams.map(team => (
-                <option key={team} value={team}>{team}</option>
-              ))}
-            </select>
-          </div>
+
 
           <div className="space-y-1.5 min-w-[150px]">
             <Label className="text-xs text-muted-foreground">Date Range</Label>
@@ -889,9 +847,6 @@ export function ResponsesTab({ teams }: { teams: Team[] }) {
                           : "bg-primary/10 text-primary"
                       )}>
                         {response.form_type === 'rookie' ? 'Rookie 1:1' : 'Manager 1:1'}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {response.team}
                       </span>
                     </div>
                     {response.form_type === 'rookie' ? (
@@ -980,7 +935,6 @@ export function ResponseDetailModal({ response, onClose }: { response: ResponseD
               <>
                 <DetailRow label="Rookie Name" value={response.rookie_name} />
                 <DetailRow label="Manager Name" value={response.manager_name} />
-                <DetailRow label="Team" value={response.team} />
                 <DetailRow label="Week Description" value={response.week_description} />
                 <DetailRow label="Big Win" value={response.big_win} />
                 <DetailRow label="Completed Last Week's Challenge" value={response.completed_challenge} />
@@ -992,7 +946,6 @@ export function ResponseDetailModal({ response, onClose }: { response: ResponseD
               <>
                 <DetailRow label="Manager Name" value={response.manager_name} />
                 <DetailRow label="Interviewer" value={response.interviewer_name} />
-                <DetailRow label="Team" value={response.team} />
                 <DetailRow label="Rep Relationship" value={response.rep_relationship} />
                 <DetailRow label="Obstacles Encountered" value={response.obstacles_encountered} />
                 <DetailRow label="Last Week's Obstacles Review" value={response.obstacles_review} />

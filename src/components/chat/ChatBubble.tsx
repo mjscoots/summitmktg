@@ -358,11 +358,6 @@ function ChatBubbleImpl({
               >
                 {(profile.full_name || '').trim().split(/\s+/)[0] || profile.full_name}
               </button>
-              {profile.team_name && (
-                <span className="shrink-0 rounded-full border border-border/60 bg-muted/30 px-1.5 text-[11px] text-muted-foreground">
-                  {profile.team_name}
-                </span>
-              )}
               <RoleChip userId={message.user_id} />
               <RankInsignia role={profile.role} size="sm" className="shrink-0" />
 

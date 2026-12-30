@@ -93,7 +93,7 @@ function ContactCard({
         <div className="min-w-0">
           <p className="truncate text-[15px] font-semibold text-foreground">{person.full_name}</p>
           <p className="truncate text-[12px] capitalize text-muted-foreground">
-            {[person.role, person.team_name].filter(Boolean).join(' · ') || 'Roster'}
+            {person.role || 'Roster'}
           </p>
         </div>
       </div>
@@ -243,7 +243,7 @@ export function PeopleSearch({
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{p.full_name}</span>
                     <span className="block truncate text-[12px] capitalize text-muted-foreground">
-                      {[p.role, p.team_name].filter(Boolean).join(' · ') || 'Roster'}
+                      {p.role || 'Roster'}
                     </span>
                   </span>
                 </button>

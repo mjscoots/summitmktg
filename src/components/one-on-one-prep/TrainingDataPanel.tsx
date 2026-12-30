@@ -199,7 +199,7 @@ export function TrainingDataPanel({
         <h4 className="text-xs font-semibold text-foreground">Peer Comparison</h4>
         <p className="text-xs text-muted-foreground">
           Rank: <span className="text-foreground font-medium">#{rep.peerRank}</span> of {rep.peerTotal}
-          {rep.team_name && <span> on {rep.team_name}</span>}
+          
         </p>
         <p className="text-xs text-muted-foreground">
           vs Team Avg: <span className="text-foreground font-medium">{teamAvgPct}%</span> ({formatMinutes(Math.round(rep.teamAvgMinutes))} avg)

@@ -77,7 +77,7 @@ function emailBadge(status: string | null) {
 
 const versionLabel = (row: SignedContractRow) => (row.version ? `v${row.version.version.replace(/^v/i, '')}` : 'Unknown version');
 const placement = (row: { team: string | null; manager: string | null }) =>
-  [row.team ?? 'No team', row.manager ? `Manager: ${row.manager}` : 'No manager'].join(' · ');
+  row.manager ? `Manager: ${row.manager}` : 'Summit Trinity';
 
 function DownloadButton({ row, className }: { row: SignedContractRow; className?: string }) {
   const [busy, setBusy] = useState(false);
@@ -317,7 +317,7 @@ export default function OwnerAccessPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setParam('q', event.target.value || null)}
-                placeholder="Search name, email, team or manager"
+                placeholder="Search name, email or manager"
                 className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
               />
             </label>

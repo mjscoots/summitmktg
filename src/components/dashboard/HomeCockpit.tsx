@@ -121,7 +121,6 @@ export function MovementCard({ rows, myUserId }: { rows: MovementRow[] | null; m
               <UserAvatar avatarUrl={row.avatar_url} fullName={row.full_name || 'Unnamed'} size="sm" className="h-8 w-8 shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-sm font-semibold text-foreground">{getDisplayName(row.full_name || '') || 'Unnamed'}</span>
-                <TeamCrestBadge theme={getTeamTheme(row.team_name ? { name: row.team_name } : null)} size="xs" className="self-start" />
               </span>
               <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">
                 {Number(row.total_points).toLocaleString()} <span className="text-[11px] font-medium text-muted-foreground">pts</span>

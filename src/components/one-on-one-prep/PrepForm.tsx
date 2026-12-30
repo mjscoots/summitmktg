@@ -39,7 +39,7 @@ export function PrepForm({
             <span className="text-muted-foreground">Rookie:</span>
             <span className="font-medium text-foreground">{rep.full_name}</span>
           </div>
-          {rep.team_name && (
+          {false && rep.team_name && (
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">Team:</span>
               <span className="font-medium text-foreground">{rep.team_name}</span>

@@ -23,7 +23,8 @@ export function NewChatSheet({
   onOpenRoom: (slug: string) => void;
 }) {
   const { user, role } = useAuth();
-  const canGroup = isManagerOrAbove(role);
+  // Dec 30 2026: anyone can start their own group chat.
+  const canGroup = Boolean(user);
   const [tab, setTab] = useState<'group' | 'dm'>(canGroup ? 'group' : 'dm');
   const [label, setLabel] = useState('');
   const [picked, setPicked] = useState<string[]>([]);

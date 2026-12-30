@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Lock } from 'lucide-react';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ProgressRing } from '@/components/shared/ProgressRing';
 import { FLAGSHIP_ROOKIE_REWARD, SWAG_REWARDS } from '@/config/swagRewards';
@@ -68,7 +67,7 @@ function MilestoneRow({ item }: { item: Milestone }) {
   );
 }
 
-export default function RewardsPage() {
+export function RewardsContent({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const next = useNextTrainingStep();
   const rewards = useQuery({
@@ -93,9 +92,15 @@ export default function RewardsPage() {
   const progress = tierProgress(milestones);
 
   return (
-    <AppLayout>
+    <>
+      {embedded ? (
+        <section id="rewards" aria-label="Rewards" className="mt-8 scroll-mt-4" data-leaderboard-rewards>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Rewards</h2>
+          <p className="text-sm text-muted-foreground">Pre-season progress, from your real numbers.</p>
+        </section>
+      ) : null}
       <main className={cn('mx-auto min-w-0 min-h-full w-full max-w-full overflow-x-hidden px-4 py-4 sm:max-w-3xl sm:px-6 sm:py-6', OBSIDIAN.page)}>
-        <PageHeader title="Rewards" context="Pre-season progress, from your real numbers." className="border-none pb-0" />
+        {!embedded && <PageHeader title="Rewards" context="Pre-season progress, from your real numbers." className="border-none pb-0" />}
 
         {rewards.isError ? (
           <p className={cn('mt-4 px-4 py-8 text-center text-sm text-muted-foreground', OBSIDIAN.card)}>Could not load your rewards. Pull down to refresh or try again in a moment.</p>
@@ -166,6 +171,10 @@ export default function RewardsPage() {
           </>
         )}
       </main>
-    </AppLayout>
+    </>
   );
+}
+
+export default function RewardsPage() {
+  return <RewardsContent />;
 }

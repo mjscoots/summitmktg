@@ -203,13 +203,8 @@ export default function MyTeamPage() {
   // Who signed is for the owner and admins, the only people the database lets read it: never a manager, a rookie or any preview.
   // A manager's Signed Contracts view holds their own invite counts and nobody's paperwork.
   const inPreview = isViewingAs || isRookieView;
-  const contractsScope: ContractsScope | null = inPreview
-    ? null
-    : realRole === 'owner' || realRole === 'admin'
-      ? 'full'
-      : role === 'manager'
-        ? 'invites'
-        : null;
+  // Dec 30 2026: signed contracts are visible only to the owner.
+  const contractsScope: ContractsScope | null = !inPreview && realRole === 'owner' ? 'full' : null;
   const showContracts = contractsScope !== null;
   const contracts = useContractsData(contractsScope);
 
@@ -273,8 +268,11 @@ export default function MyTeamPage() {
       // People who have not signed paperwork are not listed here, for anyone.
       const directoryRows = await keepVisibleMembers((dir.data as DirectoryRow[] | null) ?? []);
       const fullRows = await keepVisibleMembers(((p.data as ProfileRow[] | null) ?? []).filter(x => x.status !== 'nlc'));
+      // Dec 30 2026: the owner is not a rep and is never listed on the roster or members list.
+      const notOwner = (id: string) => roleOfDirectory.get(id) !== 'owner';
+      const roleOfDirectory = new Map(directoryRows.map(row => [row.user_id, row.role]));
       setProfiles(
-        isManagerRole
+        (isManagerRole
           ? fullRows
           : directoryRows.map(row => ({
               id: row.user_id,
@@ -289,7 +287,7 @@ export default function MyTeamPage() {
               manager_id: null,
               direct_manager: null,
               last_active_at: row.last_active_at,
-            }))
+            }))).filter(row => notOwner(row.user_id))
       );
       setTeams((t.data as TeamRow[]) ?? []);
       setDownlineEdges((d.data as DownlineEdgeRow[] | null) ?? []);
@@ -436,7 +434,41 @@ export default function MyTeamPage() {
     return { with: withPhoto, missing: profiles.length - withPhoto, all: profiles.length };
   }, [profiles]);
   /** The people the roster and the member list show under the photo filter; scopes and manager pickers keep using everyone. */
-  const rosterProfiles = useMemo(() => filterByPhoto(profiles, photoFilter), [profiles, photoFilter]);
+  const rosterProfiles = useMemo(() => profiles.filter(p => hasProfilePhoto(p.avatar_url)), [profiles]);
+  const notOnboarded = useMemo(() => profiles.filter(p => !hasProfilePhoto(p.avatar_url)), [profiles]);
+  /** Direct manager per person, from the manages edges (the shared directory carries no manager_id). */
+  const managerOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of downlineEdges) if (!map.has(e.child_user_id)) map.set(e.child_user_id, e.parent_user_id);
+    for (const p of profiles) if (p.manager_id) map.set(p.user_id, p.manager_id);
+    return map;
+  }, [downlineEdges, profiles]);
+  const nameOfUser = useMemo(() => new Map(profiles.map(p => [p.user_id, getDisplayName(p.full_name)])), [profiles]);
+  const managerNameOf = (userId: string) => {
+    const m = managerOf.get(userId);
+    return (m && nameOfUser.get(m)) || null;
+  };
+  /** Members grouped by their direct manager's name. Team names are not shown. */
+  const managerGroups = useMemo(() => {
+    const groups = new Map<string, { id: string; name: string; members: ProfileRow[] }>();
+    for (const p of rosterProfiles) {
+      const mid = managerOf.get(p.user_id) ?? null;
+      const isManagerSelf = managerIds.has(p.user_id);
+      // A manager heads their own group; everyone else sits under their direct manager.
+      const key = isManagerSelf ? p.user_id : (mid ?? '__none__');
+      const name = key === '__none__' ? 'No manager set' : `${nameOfUser.get(key) || 'Manager'}'s members`;
+      if (!groups.has(key)) groups.set(key, { id: key, name, members: [] });
+      groups.get(key)!.members.push(p);
+    }
+    for (const g of groups.values()) {
+      g.members.sort((a, b) => {
+        if (a.user_id === g.id) return -1;
+        if (b.user_id === g.id) return 1;
+        return (a.full_name || '').localeCompare(b.full_name || '');
+      });
+    }
+    return [...groups.values()].sort((a, b) => (a.id === '__none__' ? 1 : b.id === '__none__' ? -1 : a.name.localeCompare(b.name)));
+  }, [rosterProfiles, managerOf, managerIds, nameOfUser]);
 
   const teamCards = useMemo(() => {
     return teams
@@ -808,7 +840,7 @@ export default function MyTeamPage() {
       <AppLayout>
         <main className="mx-auto min-w-0 w-full max-w-full overflow-x-hidden space-y-4 px-4 py-6 sm:max-w-3xl sm:px-6 sm:py-8">
           <PageHeader
-            title="Team"
+            title="Members"
             context="Your region, by installs this week."
             action={isManagerRole ? (
               <div className="flex items-center gap-2">
@@ -847,8 +879,8 @@ export default function MyTeamPage() {
         {/* Header */}
         <header className="mb-5">
           <PageHeader
-            title="Team"
-            context={`${profiles.length} active ${profiles.length === 1 ? 'rep' : 'reps'} across ${teams.length} ${teams.length === 1 ? 'team' : 'teams'}`}
+            title="Members"
+            context={`${rosterProfiles.length} onboarded ${rosterProfiles.length === 1 ? 'member' : 'members'} in Summit Trinity`}
             className="border-none pb-0"
             action={
               <div className="flex items-center gap-2">
@@ -883,9 +915,9 @@ export default function MyTeamPage() {
             {([
               {
                 key: 'roster' as const,
-                label: 'Active Roster',
-                value: loading ? '-' : `${photoCounts.all}`,
-                sub: loading ? 'Loading' : `${photoCounts.with} with photo · ${photoCounts.missing} missing`,
+                label: 'All members',
+                value: loading ? '-' : `${rosterProfiles.length}`,
+                sub: loading ? 'Loading' : notOnboarded.length > 0 ? `${notOnboarded.length} not onboarded` : 'Onboarded members',
               },
               ...(showContracts ? [{
                 key: 'contracts' as const,
@@ -923,10 +955,10 @@ export default function MyTeamPage() {
 
           {/* By Team or every rep */}
           {canSeeAllReps && viewMode !== 'contracts' && (
-          <div role="tablist" aria-label="Team view" className="mt-4 grid max-w-md grid-cols-2 gap-1 rounded-xl border border-white/[0.06] bg-card/40 p-1">
+          <div role="tablist" aria-label="Members view" className="mt-4 grid max-w-md grid-cols-2 gap-1 rounded-xl border border-white/[0.06] bg-card/40 p-1">
             {([
-              { all: false, label: 'By Team' },
-              { all: true, label: 'All Reps (Every Rep)' },
+              { all: false, label: 'By manager' },
+              { all: true, label: 'All members' },
             ]).map((option) => (
               <button
                 key={option.label}
@@ -945,7 +977,7 @@ export default function MyTeamPage() {
           )}
 
           {/* View toggle */}
-          <div className={cn('mt-4 inline-flex', (allReps || viewMode === 'contracts') && 'hidden')}>
+          <div className={cn('mt-4 inline-flex', 'hidden')}>
           <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-card/40 border border-white/[0.06]">
             {([
               'teams',
@@ -1054,20 +1086,6 @@ export default function MyTeamPage() {
         )}
 
 
-        {!loading && (viewMode === 'teams' || viewMode === 'members') && (
-          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Profile photo filter">
-            {([
-              ['with', 'With Photo'],
-              ['missing', 'Missing Photo'],
-              ['all', 'All Active'],
-            ] as const).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={photoFilter === key} onClick={() => setPhotoFilter(key)} className={cn(OBSIDIAN.pill, photoFilter === key ? OBSIDIAN.pillOn : OBSIDIAN.pillOff)}>
-                {label} <span className="tabular-nums opacity-80">{photoCounts[key]}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {loading ? (
           <LoadingList rows={6} />
         ) : viewMode === 'contracts' && contractsScope ? (
@@ -1076,10 +1094,10 @@ export default function MyTeamPage() {
         ) : viewMode === 'teams' ? (
           /* ===== ROSTER: Team -> Manager -> Reps (Dec 4 2026) ===== */
           <div className="space-y-3">
-            {rosterGroups.map(group => {
+            {managerGroups.map(group => {
               const isOpen = !collapsedTeams.has(group.id);
               const isRenaming = editingTeamId === group.id;
-              const canRename = group.id !== '__unassigned__' && group.id !== '__unassigned' && (isAdmin || user?.id === group.leaderId);
+              const canRename = false;
               return (
                 <section key={group.id} className={cn(CARD, 'overflow-hidden')} data-roster-team={group.name}>
                   <div className="relative px-4 py-3 transition-colors hover:bg-white/[0.03]">
@@ -1098,132 +1116,16 @@ export default function MyTeamPage() {
                       className="absolute inset-0 h-full w-full text-left"
                     />
                     <div className="pointer-events-none relative flex items-center gap-3">
-                      <div className={cn(
-                        'w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0',
-                        group.logoUrl && !brokenLogoIds.has(group.id)
-                          ? 'border border-white/15 bg-white/[0.04]'
-                          : 'bg-primary/30 border border-primary/20'
-                      )}>
-                        {group.logoUrl && !brokenLogoIds.has(group.id) ? (
-                          <img
-                            src={group.logoUrl}
-                            alt={`${group.name} logo`}
-                            className="w-full h-full object-cover"
-                            onError={() => setBrokenLogoIds(prev => {
-                              const next = new Set(prev);
-                              next.add(group.id);
-                              return next;
-                            })}
-                          />
-                        ) : (
-                          <Users className="w-4 h-4 text-primary" />
-                        )}
+                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/15">
+                        <Users className="h-4 w-4 text-primary" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        {isRenaming ? (
-                          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5" onClick={event => event.stopPropagation()}>
-                            <Input
-                              value={editingTeamName}
-                              onChange={event => setEditingTeamName(event.target.value)}
-                              onClick={event => event.stopPropagation()}
-                              onKeyDown={event => {
-                                event.stopPropagation();
-                                if (event.key === 'Enter') {
-                                  event.preventDefault();
-                                  void saveTeamName(group);
-                                } else if (event.key === 'Escape') {
-                                  event.preventDefault();
-                                  setEditingTeamId(null);
-                                  setEditingTeamName('');
-                                }
-                              }}
-                              maxLength={60}
-                              autoFocus
-                              disabled={savingTeamName}
-                              aria-label="Team name"
-                              className="h-9 min-w-0 flex-1 px-2 text-sm"
-                            />
-                            <button
-                              type="button"
-                              aria-label="Save team name"
-                              title="Save team name"
-                              disabled={savingTeamName}
-                              onClick={event => {
-                                event.stopPropagation();
-                                void saveTeamName(group);
-                              }}
-                              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
-                            >
-                              <Check className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Cancel team rename"
-                              title="Cancel"
-                              disabled={savingTeamName}
-                              onClick={event => {
-                                event.stopPropagation();
-                                setEditingTeamId(null);
-                                setEditingTeamName('');
-                              }}
-                              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground disabled:opacity-50"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="flex min-w-0 items-center gap-1">
-                              <p className="min-w-0 truncate text-[15px] font-semibold text-foreground">{group.name}</p>
-                              {canRename && (
-                                <>
-                                  <button
-                                    type="button"
-                                    aria-label="Rename team"
-                                    title="Rename team"
-                                    onClick={event => {
-                                      event.stopPropagation();
-                                      setEditingTeamId(group.id);
-                                      setEditingTeamName(group.name);
-                                    }}
-                                    className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    aria-label="Upload team logo"
-                                    title="Upload team logo"
-                                    disabled={uploadingLogoTeamId === group.id}
-                                    onClick={event => {
-                                      event.stopPropagation();
-                                      logoUploadTargetRef.current = { id: group.id, name: group.name };
-                                      logoInputRef.current?.click();
-                                    }}
-                                    className="pointer-events-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:bg-white/[0.06] hover:text-foreground disabled:opacity-50"
-                                  >
-                                    {uploadingLogoTeamId === group.id ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                    ) : (
-                                      <Camera className="h-3.5 w-3.5" />
-                                    )}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {group.managerName ? `Manager: ${getDisplayName(group.managerName)}` : 'No manager set'}
-                            </p>
-                          </>
-                        )}
+                        <p className="min-w-0 truncate text-[15px] font-semibold text-foreground">{group.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">Grouped by direct manager</p>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-bold text-foreground tabular-nums">{group.repCount}</p>
-                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">reps</p>
-                      </div>
-                      <div className="hidden text-right flex-shrink-0 w-16 sm:block">
-                        <p className="text-sm font-bold text-primary tabular-nums">{group.points}</p>
-                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">pts/wk</p>
+                        <p className="text-sm font-bold text-foreground tabular-nums">{group.members.length}</p>
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">members</p>
                       </div>
                       <ChevronDown className={cn('w-4 h-4 text-muted-foreground flex-shrink-0 transition-transform', !isOpen && '-rotate-90')} />
                     </div>
@@ -1233,7 +1135,7 @@ export default function MyTeamPage() {
                     <div className="border-t border-white/[0.06]">
                       {group.members.length === 0 ? (
                         <p className="px-4 py-4 text-sm text-muted-foreground">
-                          {photoFilter === 'all' ? 'No reps on this team yet.' : photoFilter === 'with' ? 'No one on this team has a profile photo yet.' : 'Everyone on this team has a profile photo.'}
+                          No members here yet.
                         </p>
                       ) : (
                         <>
@@ -1255,7 +1157,6 @@ export default function MyTeamPage() {
                                   <span className="min-w-0">
                                     <span className="flex min-w-0 items-center gap-1.5">
                                       <span className="min-w-0 truncate text-[14px] font-semibold text-foreground">{getDisplayName(m.full_name)}</span>
-                                      {!hasProfilePhoto(m.avatar_url) && <NoPhotoTag />}
                                     </span>
                                     <span className="mt-0.5 flex items-center gap-1.5 sm:hidden">
                                       <LastActive at={m.last_active_at} />
@@ -1263,7 +1164,7 @@ export default function MyTeamPage() {
                                     </span>
                                   </span>
                                 </button>
-                                {renderRole(m, group.leaderId)}
+                                {renderRole(m, group.id)}
                                 <LastActive at={m.last_active_at} className="hidden w-[76px] sm:inline-flex" />
                                 {isManagerRole && <span className="hidden w-[70px] truncate text-[12px] text-muted-foreground sm:block">{statusLabel(m.status)}</span>}
                                 {renderRepControls(m)}
@@ -1277,8 +1178,33 @@ export default function MyTeamPage() {
                 </section>
               );
             })}
-            {rosterGroups.length === 0 && (
-              <p className={cn(CARD, 'px-4 py-10 text-center text-sm text-muted-foreground')}>No teams yet.</p>
+            {managerGroups.length === 0 && (
+              <p className={cn(CARD, 'px-4 py-10 text-center text-sm text-muted-foreground')}>No members yet.</p>
+            )}
+            {notOnboarded.length > 0 && (
+              <section className={cn(CARD, 'overflow-hidden')} data-not-onboarded aria-label="Not onboarded">
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold text-foreground">Not onboarded</p>
+                    <p className="text-xs text-muted-foreground">No profile photo yet. They finish onboarding by adding one.</p>
+                  </div>
+                  <p className="text-sm font-bold tabular-nums text-foreground">{notOnboarded.length}</p>
+                </div>
+                <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
+                  {notOnboarded.map(m => (
+                    <li key={m.user_id} className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
+                      <button onClick={() => setSheetMember(m)} className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left">
+                        <UserAvatar avatarUrl={null} fullName={m.full_name || 'Unnamed'} size="sm" className="h-9 w-9 flex-shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-[14px] font-semibold text-foreground">{getDisplayName(m.full_name)}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">{roleLabel(m.user_id)}{managerNameOf(m.user_id) ? ` · Manager: ${managerNameOf(m.user_id)}` : ''}</span>
+                        </span>
+                      </button>
+                      <span className="flex-shrink-0 rounded-full border border-white/[0.1] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Not onboarded</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
         ) : (
@@ -1340,7 +1266,6 @@ export default function MyTeamPage() {
                       <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
                         <p className="truncate text-sm font-medium text-foreground">{getDisplayName(m.full_name)}</p>
                         <RankInsignia role={managerIds.has(m.user_id) ? 'manager' : 'rookie'} size="sm" />
-                        {!hasProfilePhoto(m.avatar_url) && <NoPhotoTag />}
                         {isManagerRole && incompleteProfiles.has(m.user_id) && (
                           <span
                             title={`Missing: ${(incompleteProfiles.get(m.user_id) ?? []).join(', ')}`}
@@ -1359,7 +1284,7 @@ export default function MyTeamPage() {
                         )}
                       </div>
                       <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="truncate">{teamName(m.team_id)}</span>
+                        <span className="truncate">{managerNameOf(m.user_id) ? `Manager: ${managerNameOf(m.user_id)}` : 'Summit Trinity'}</span>
                         <span aria-hidden="true">·</span>
                         <LastActive at={m.last_active_at} className="flex-shrink-0 text-xs" />
                       </p>
@@ -1414,7 +1339,7 @@ export default function MyTeamPage() {
                       {getDisplayName(sheetMember.full_name)}
                     </p>
                     <p className="text-sm text-muted-foreground truncate">
-                      {roleLabel(sheetMember.user_id)} · {teamName(sheetMember.team_id)}
+                      {roleLabel(sheetMember.user_id)}{managerNameOf(sheetMember.user_id) ? ` · Manager: ${managerNameOf(sheetMember.user_id)}` : ''}
                     </p>
                   </div>
                 </div>

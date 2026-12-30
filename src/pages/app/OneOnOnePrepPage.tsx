@@ -269,7 +269,6 @@ export default function OneOnOnePrepPage() {
           <div className="mb-5">
             <p className="mb-3 text-[12px] text-muted-foreground">
               {person.is_vet ? 'Vet' : 'Rookie'} · {nextYearLabel(person.rep_year)} for 2027
-              {person.team_name ? ` · ${person.team_name}` : ''}
             </p>
             <RepFactsCard userId={person.user_id} mode={mode} />
             <div className="h-3" />

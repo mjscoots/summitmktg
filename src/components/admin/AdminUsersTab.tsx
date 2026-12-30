@@ -287,7 +287,7 @@ type SortOption = 'name' | 'team' | 'progress' | 'recent';
 const SORT_OPTIONS = [
   { key: 'progress' as SortOption, label: 'Progress' },
   { key: 'name' as SortOption, label: 'Name' },
-  { key: 'team' as SortOption, label: 'Team' },
+  
   { key: 'recent' as SortOption, label: 'Recently Updated' },
 ];
 
@@ -644,18 +644,7 @@ export default function AdminUsersTab({
           </SelectContent>
         </Select>
 
-        <Select value={teamFilter} onValueChange={setTeamFilter}>
-          <SelectTrigger className="h-8 w-[110px] sm:w-[130px] bg-card/40 border-border/30 text-xs">
-            <SelectValue placeholder="Team" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Teams</SelectItem>
-            <SelectItem value="none">No Team</SelectItem>
-            {teams.map((team) => (
-              <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+
 
         <Select value={officeFilter} onValueChange={setOfficeFilter}>
           <SelectTrigger className="h-8 w-[110px] sm:w-[130px] bg-card/40 border-border/30 text-xs">
@@ -742,7 +731,6 @@ export default function AdminUsersTab({
               <tr className="border-b border-border/20 bg-background/40">
                 <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '22%' }}>Name</th>
                 <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '18%' }}>Manager</th>
-                <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '14%' }}>Team</th>
                 <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '14%' }}>Progress</th>
                 <th className="text-center px-2 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '7%' }}>Status</th>
                 <th className="text-center px-2 py-2.5 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider" style={{ width: '10%' }}>App</th>
@@ -794,9 +782,7 @@ export default function AdminUsersTab({
                       {managerName || <span className="text-primary/70 text-[10px]">No Manager</span>}
                     </td>
 
-                    <td className="px-3 py-2.5 text-xs text-muted-foreground truncate">
-                      {getTeamName(u.team_id)}
-                    </td>
+
 
                     <td className="px-3 py-2.5">
                       <PipelineBadge status={u.onboarding_status || 'pending'} />
@@ -956,7 +942,6 @@ export default function AdminUsersTab({
                     <span className="block text-foreground">{displayName(detailUser.full_name)}</span>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       <RoleBadge role={detailUser.role || 'rookie'} />
-                      <span className="text-xs text-muted-foreground">{getTeamName(detailUser.team_id)}</span>
                       <AppStatusBadge approved={detailUser.approved} />
                     </div>
                   </div>

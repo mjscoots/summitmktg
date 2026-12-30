@@ -52,7 +52,10 @@ export function useChatChannels() {
     if (!user) return;
     const { data, error } = await loadConversations(user.id);
     if (error || !data) { setLoading(false); return; }
-    const list = ((data.conversations || []) as ChatConversation[]).map((c) => ({ ...c, unread: c.unread || 0 }));
+    // Dec 30 2026: team-named rooms are hidden from the list. Nothing is deleted.
+    const list = ((data.conversations || []) as ChatConversation[])
+      .filter((c) => !c.slug.startsWith('team-'))
+      .map((c) => ({ ...c, unread: c.unread || 0 }));
     setChannels(list);
     setTotalUnread(Number(data.total_unread) || 0);
     setLoading(false);

@@ -103,7 +103,7 @@ export function ActivityTab({ managerName, userId }: { managerName: string; user
   return (
     <div>
       <div className="bg-card rounded-xl border border-border/50 overflow-x-auto">
-        <div className="grid grid-cols-4 gap-2 px-4 py-2.5 border-b border-border/30 bg-muted/30 min-w-[500px]">
+        <div className="grid grid-cols-4 gap-2 px-4 py-2.5 border-b border-border/30 bg-muted/30">
           {activityHeaders.map(h => (
             <button key={h.key} onClick={() => handleSort(h.key)} className={cn("text-[10px] font-bold uppercase tracking-wider text-left transition-colors flex items-center gap-1", sortKey === h.key ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               {h.label}
@@ -117,7 +117,7 @@ export function ActivityTab({ managerName, userId }: { managerName: string; user
           const isBottom = bottomThree.includes(e.user_id);
           const teamColor = getTeamColor(e.teamName);
           return (
-            <div key={e.user_id} className={cn("grid grid-cols-4 gap-2 px-4 py-2.5 border-b border-border/10 items-center transition-colors min-w-[500px]", isBottom ? "bg-destructive/5 border-l-2 border-l-destructive/50" : "hover:bg-muted/20")}>
+            <div key={e.user_id} className={cn("grid grid-cols-4 gap-2 px-4 py-2.5 border-b border-border/10 items-center transition-colors", isBottom ? "bg-destructive/5 border-l-2 border-l-destructive/50" : "hover:bg-muted/20")}>
               <button onClick={() => setSelectedMember(toTeamMember(e))} className={cn("text-sm font-bold hover:underline truncate text-left", teamColor.text)}>{e.full_name}</button>
               <span className="text-xs font-bold tabular-nums text-foreground">{formatTime(e.totalMinutes)}</span>
               <span className={cn("text-xs font-bold tabular-nums", e.status === 'acceptable' ? "text-success" : "text-destructive")}>{formatTime(e.weeklyMinutes)}</span>

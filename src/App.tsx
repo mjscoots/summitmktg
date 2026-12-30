@@ -26,6 +26,9 @@ function ThemeOrangeScope() {
   const { pathname } = useLocation();
   useEffect(() => {
     document.body.classList.toggle("theme-orange", pathname !== "/");
+    // Dec 30 2026: darker orange accent inside the signed-in app only.
+    const inApp = pathname.startsWith("/app") || pathname.startsWith("/admin") || pathname.startsWith("/command") || pathname.startsWith("/bootcamp") || pathname.startsWith("/recruit-course") || pathname.startsWith("/summer-checklist");
+    document.body.classList.toggle("app-dark-orange", inApp);
   }, [pathname]);
   return null;
 }
@@ -95,6 +98,7 @@ const MyTeamPage = lazyRoute(() => import("./pages/app/MyTeamPage"));
 const MyTreePage = lazyRoute(() => import('./pages/app/MyTreePage'));
 const HiringPage = lazyRoute(() => import('./pages/app/HiringPage'));
 const OwnerAccessPage = lazyRoute(() => import('./pages/app/OwnerAccessPage'));
+const OwnerHubPage = lazyRoute(() => import('./pages/app/OwnerHubPage'));
 const PersonAppLayout = lazyRoute(() => import('./components/layout/AppLayout').then((module) => ({ default: module.AppLayout })));
 
 const ProfilePage = lazyRoute(() => import("./pages/app/ProfilePage"));
@@ -432,11 +436,8 @@ function LazyFallback() {
                  <ProgressPage />
                </ProtectedRoute>
              } />
-             <Route path="/app/rewards" element={
-               <ProtectedRoute>
-                 <RewardsPage />
-               </ProtectedRoute>
-             } />
+             {/* Dec 30 2026: Rewards merged into Leaderboard. */}
+             <Route path="/app/rewards" element={<Navigate to="/app/leaderboard#rewards" replace />} />
 
               {/* More - every destination the phone bar does not carry */}
               <Route path="/app/more" element={
@@ -530,6 +531,8 @@ function LazyFallback() {
               <Route path="/app/tree" element={<ProtectedRoute requiredRole="manager"><MyTreePage /></ProtectedRoute>} />
               {/* Owner Access: every signed contract and who has not signed; the owner only */}
               <Route path="/app/owner-access" element={<ProtectedRoute requiredRole="owner"><OwnerAccessPage /></ProtectedRoute>} />
+              {/* OWNER hub: every owner view and tool; the owner only */}
+              <Route path="/app/owner" element={<ProtectedRoute requiredRole="owner"><OwnerHubPage /></ProtectedRoute>} />
               <Route path="/app/team" element={
                 <ProtectedRoute>
                   <MyTeamPage />
