@@ -23,6 +23,15 @@ export function inviteStatusLine(status: string | null | undefined): string {
   return 'This invite link is not valid.';
 }
 
+/** What a rejected password really means, in words a rep can act on. */
+export function inviteErrorText(message: string | null | undefined): string {
+  const text = (message || '').toLowerCase();
+  if (text.includes('weak') || text.includes('leaked') || text.includes('easy to guess') || text.includes('pwned') || text.includes('data breach')) {
+    return 'That password is on a leaked password list. Pick a different one.';
+  }
+  return message || 'This link did not work.';
+}
+
 const VERTICAL_LABELS: Record<string, string> = {
   pest: 'Pest control',
   fiber: 'Fiber internet',
@@ -148,7 +157,7 @@ const InvitePage = () => {
       } else if (result.status === 'used' || result.status === 'revoked' || result.status === 'expired' || result.status === 'declined') {
         setPreview({ status: result.status });
       } else {
-        setError(result.message || 'This link did not work.');
+        setError(inviteErrorText(result.message));
       }
       return;
     }

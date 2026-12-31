@@ -8,6 +8,7 @@ mock.module('@/integrations/supabase/client', () => ({ supabase: { rpc: async (n
 } } }));
 mock.module('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 const { inviteResult, inviteStatusLine } = await import('../InvitePage');
+const { inviteErrorText } = await import('../InvitePage');
 const { synchronizedWorkspace, persistWorkspace } = await import('@/contexts/WorkspaceContext');
 
 describe('Project monitoring regressions', () => {
@@ -51,5 +52,12 @@ describe('what an invite link that cannot be used says', () => {
     expect(inviteStatusLine('revoked')).toBe('This invite was cancelled.');
     expect(inviteStatusLine('expired')).toBe('This invite has expired.');
     for (const other of ['invalid', '', null, undefined]) expect(inviteStatusLine(other)).toBe('This invite link is not valid.');
+  });
+});
+
+describe('what a rejected password says', () => {
+  it('names a leaked password list instead of quoting the server, and passes other reasons through', () => {
+    expect(inviteErrorText('Password is known to be weak and easy to guess, please choose a different one.')).toBe('That password is on a leaked password list. Pick a different one.');
+    expect(inviteErrorText('Could not create the account')).toBe('Could not create the account');
   });
 });
