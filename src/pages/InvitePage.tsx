@@ -190,8 +190,18 @@ const InvitePage = () => {
     const line = inviteStatusLine(preview?.status);
     return shell(
       <div className="public-surface p-6">
-        <p className="text-foreground">{line}</p>
-        <p className="mt-4 text-sm text-muted-foreground">Ask your direct manager for your team onboarding link.</p>
+        {preview?.status === 'expired' || preview?.status === 'used' ? (
+          <p className="text-foreground">This invite has expired or was already used. Ask your manager to send you a new one.</p>
+        ) : (
+          <>
+            <p className="text-foreground">{line}</p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {preview?.status === 'revoked' || preview?.status === 'declined'
+                ? 'Ask your manager to send you a new personal invite.'
+                : 'Your manager will text you a personal invite link.'}
+            </p>
+          </>
+        )}
         <Button className="mt-4 min-h-12 w-full" onClick={() => navigate('/login')}>
           Sign in
         </Button>

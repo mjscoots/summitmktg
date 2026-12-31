@@ -220,7 +220,7 @@ const AuthPage = () => {
 
         {mode === 'signin' && (
           <p className="mt-5 rounded-lg border border-white/[0.06] bg-muted/20 px-4 py-3 text-center text-sm text-muted-foreground">
-            Don't have an account? Ask your direct manager for your team onboarding link.
+            Don't have an account? Your manager will text you a personal invite link.
           </p>
         )}
 
